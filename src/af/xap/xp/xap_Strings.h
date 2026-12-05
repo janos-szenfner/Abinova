@@ -73,7 +73,7 @@ public:
 
 protected:
 	XAP_App *					m_pApp;
-	const gchar *			m_szLanguageName;
+	gchar *				m_szLanguageName;
 
  private:
 	std::string m_encoding ;

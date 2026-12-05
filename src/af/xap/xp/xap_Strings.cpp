@@ -53,7 +53,7 @@ XAP_StringSet::XAP_StringSet(XAP_App * pApp, const gchar * szLanguageName)
 XAP_StringSet::~XAP_StringSet(void)
 {
 	if (m_szLanguageName)
-		g_free(const_cast<gchar *>(m_szLanguageName));
+		g_free(m_szLanguageName);
 }
 
 const gchar * XAP_StringSet::getLanguageName(void) const
