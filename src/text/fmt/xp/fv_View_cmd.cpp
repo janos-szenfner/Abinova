@@ -10596,7 +10596,7 @@ UT_uint32 FV_View::_pageOfDocPosition(PT_DocPosition pos) const
 	UT_sint32 x, y, x2, y2;
 	UT_uint32 h;
 	bool bDir;
-	const_cast<FV_View *>(this)->_findPositionCoords(
+	_findPositionCoords(
 		pos, false, x, y, x2, y2, h, bDir, &pBlock, &pRun);
 	if(!pRun || !pRun->getLine() || !pRun->getLine()->getContainer()
 	   || !pRun->getLine()->getContainer()->getPage())
@@ -12053,7 +12053,7 @@ bool FV_View::cmdOutlineSelectSubtree(void)
 /*!
  * The plain text of a block, trimmed.
  */
-static UT_UTF8String s_blockText(FV_View * pView, fl_BlockLayout * pBlock)
+static UT_UTF8String s_blockText(const FV_View * pView, fl_BlockLayout * pBlock)
 {
 	UT_UCS4Char * pText = pView->getTextBetweenPos(
 		pBlock->getPosition(false),
@@ -12188,7 +12188,7 @@ void FV_View::getXRefTargets(const char * szTo,
 			else
 			{
 				UT_UTF8String sText = s_blockText(
-					const_cast<FV_View *>(this), pBlock);
+					this, pBlock);
 				UT_UTF8String sLab;
 				if(!s_blockCaptionLabel(pBlock, sLab, sText) ||
 				   sLabel != sLab.utf8_str())
@@ -12197,7 +12197,7 @@ void FV_View::getXRefTargets(const char * szTo,
 				}
 			}
 			UT_UTF8String sText = s_blockText(
-				const_cast<FV_View *>(this), pBlock);
+				this, pBlock);
 			if(sText.size())
 			{
 				targets.push_back(sText.utf8_str());
@@ -12226,7 +12226,7 @@ void FV_View::getXRefCaptionLabels(std::vector<std::string> & labels) const
 			}
 			fl_BlockLayout * pBlock = static_cast<fl_BlockLayout *>(pL);
 			UT_UTF8String sText = s_blockText(
-				const_cast<FV_View *>(this), pBlock);
+				this, pBlock);
 			UT_UTF8String sLab;
 			if(!s_blockCaptionLabel(pBlock, sLab, sText))
 			{
@@ -12279,7 +12279,7 @@ fl_BlockLayout * FV_View::_findXRefBlock(const char * szTo,
 			else
 			{
 				UT_UTF8String sText = s_blockText(
-					const_cast<FV_View *>(this), pBlock);
+					this, pBlock);
 				UT_UTF8String sLab;
 				const char * szLabel =
 					(0 == strncmp(szTo, "label:", 6)) ? szTo + 6 :
@@ -12295,7 +12295,7 @@ fl_BlockLayout * FV_View::_findXRefBlock(const char * szTo,
 				continue;
 			}
 			UT_UTF8String sText = s_blockText(
-				const_cast<FV_View *>(this), pBlock);
+				this, pBlock);
 			if(0 == strcmp(sText.utf8_str(), szTarget))
 			{
 				return pBlock;

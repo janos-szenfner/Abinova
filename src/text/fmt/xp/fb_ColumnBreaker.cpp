@@ -603,23 +603,15 @@ UT_sint32 fb_ColumnBreaker::_breakSection(fp_Page * pStartPage)
 		xxx_UT_DEBUGMSG(("Layout from page %x \n",pStartPage));
 		pCurColumn = pStartPage->getNthColumnLeader(0);
 		pOuterContainer = pCurColumn->getFirstContainer();
-		if(pOuterContainer && pOuterContainer->getContainerType() == FP_CONTAINER_LINE)
-		{
-			pFirstLayout = static_cast<fl_ContainerLayout *>(static_cast<fp_Line *>(pOuterContainer)->getBlock());
-		}
-		else if(pOuterContainer && pOuterContainer->getContainerType() == FP_CONTAINER_ENDNOTE)
-		{
-			pFirstLayout = static_cast<fl_ContainerLayout *>(pOuterContainer->getSectionLayout());
-		}
-		else if(pOuterContainer &&pOuterContainer->getContainerType() == FP_CONTAINER_TABLE )
+		if(pOuterContainer && pOuterContainer->getContainerType() == FP_CONTAINER_TABLE )
 		{
 			UT_ASSERT(pOuterContainer->getContainerType() == FP_CONTAINER_TABLE);
-			pFirstLayout = static_cast<fl_ContainerLayout *>(pOuterContainer->getSectionLayout());
 		}
-		else if(pOuterContainer)
+		else if(pOuterContainer
+				&& pOuterContainer->getContainerType() != FP_CONTAINER_LINE
+				&& pOuterContainer->getContainerType() != FP_CONTAINER_ENDNOTE)
 		{
 			UT_ASSERT(pOuterContainer->getContainerType() == FP_CONTAINER_TOC);
-			pFirstLayout = static_cast<fl_ContainerLayout *>(pOuterContainer->getSectionLayout());
 		}
 	}
 	fp_Page * pPrevPage = nullptr;
