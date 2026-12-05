@@ -368,7 +368,7 @@ bool AP_Dialog_Spell::inChangeAll(void)
 		return false;
 	else {
 		makeWordVisible();
-		bool bRes = changeWordWith( const_cast<UT_UCS4Char*>( (ent) )); 
+		bool bRes = changeWordWith(  (ent) ); 
 		return bRes;
 	}
 }

@@ -1827,7 +1827,7 @@ abi_widget_load_file_from_memory(AbiWidget * w, const gchar * extension_or_mimet
 	UT_return_val_if_fail(w && w->priv, false);
     UT_return_val_if_fail(buf && length > 0, false);
 	
-	UT_GsfInputPtr source(gsf_input_memory_new(const_cast<guint8 *>(reinterpret_cast<const guint8*>(buf)), length, false));
+	UT_GsfInputPtr source(gsf_input_memory_new(reinterpret_cast<const guint8*>(buf), length, false));
 	UT_return_val_if_fail(source, false);
 
 	IEFileType ieft = s_abi_widget_get_file_type(extension_or_mimetype, buf, length, true);
@@ -2810,7 +2810,7 @@ abi_widget_set_current_page(AbiWidget * w, guint32 curpage)
 	UT_DEBUGMSG(("Telling the view to jump to page %u!\n", curpage));
 	
 	UT_UCS4String pageUCS4Str( UT_UTF8String_sprintf( "%u", curpage ).utf8_str(), 0 );
-	pView->gotoTarget( AP_JUMPTARGET_PAGE, const_cast<UT_UCS4Char*>( pageUCS4Str.ucs4_str() ));
+	pView->gotoTarget( AP_JUMPTARGET_PAGE,  pageUCS4Str.ucs4_str() );
 }
 
 extern "C" guint32

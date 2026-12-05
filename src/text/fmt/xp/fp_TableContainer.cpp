@@ -3373,7 +3373,7 @@ UT_sint32 fp_TableContainer::getXOfColumn(UT_sint32 col) const
 static UT_sint32 compareCellPosBinary(const void * vX1, const void * vX2)
 {
 	const UT_Point *pt = static_cast<const UT_Point *>(vX1);
-	const fp_ContainerObject *pc = *const_cast<fp_ContainerObject **>(static_cast<const fp_ContainerObject * const*>((vX2)));
+	const fp_ContainerObject *pc = *static_cast<const fp_ContainerObject * const*>((vX2));
 	const fp_CellContainer *pCell = static_cast<const fp_CellContainer *>(pc);
 
 	if((pCell->getTopAttach()) <= pt->y && (pCell->getBottomAttach() > pt->y)

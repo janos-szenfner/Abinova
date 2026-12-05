@@ -1286,7 +1286,7 @@ bool UT_bidiReorderString(const UT_UCS4Char * pStrIn, UT_uint32 len, UT_BidiChar
 	}
 	else
 	{
-		return (0 != fribidi_log2vis (pStrIn, len, &baseDir, const_cast<FriBidiChar*>(pStrOut), nullptr, nullptr, nullptr));
+		return (0 != fribidi_log2vis (pStrIn, len, &baseDir, pStrOut, nullptr, nullptr, nullptr));
 	}
 	
 #else

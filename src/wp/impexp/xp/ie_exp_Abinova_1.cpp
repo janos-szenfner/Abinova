@@ -1204,7 +1204,7 @@ void s_Abinova_1_Listener::_handleStyles(void)
 		pStyle = (*pStyles)[k];
 		UT_continue_if_fail( pStyle );
 
-		if (!pStyle->isUserDefined() || (std::find(vecStyles.begin(), vecStyles.end(), const_cast<PD_Style*>(pStyle)) != vecStyles.end()))
+		if (!pStyle->isUserDefined() || (std::find(vecStyles.begin(), vecStyles.end(), pStyle) != vecStyles.end()))
 			continue;
 
 		if (!bWroteOpenStyleSection)

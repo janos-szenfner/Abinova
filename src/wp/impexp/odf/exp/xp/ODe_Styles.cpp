@@ -102,7 +102,7 @@ bool ODe_Styles::fetchRegularStyleStyles() {
         }
 
         if (!pStyle->isUserDefined() ||
-            (std::find(vecStyles.begin(), vecStyles.end(), const_cast<PD_Style*>(pStyle)) != vecStyles.end()))
+            (std::find(vecStyles.begin(), vecStyles.end(), pStyle) != vecStyles.end()))
             continue;
 
         api = pStyle->getIndexAP();

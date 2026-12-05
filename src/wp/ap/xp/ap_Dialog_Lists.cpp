@@ -1055,7 +1055,7 @@ UT_sint32  AP_Dialog_Lists::findVecItem(std::vector<const gchar*> * v, const cha
 	const char * pszV = nullptr;
 	for(j= 0; j<i ;j=j+2)
 	{
-		pszV = const_cast<char *>( (*v)[j]);
+		pszV =  (*v)[j];
 		if( (pszV != nullptr) && (strcmp( pszV,key) == 0))
 			break;
 	}

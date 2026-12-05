@@ -2493,7 +2493,7 @@ bool FV_View::cmdSplitTable(void)
 			// every block inside the cell keeps its own format + text
 			const pf_Frag_Strux* endCell =
 				m_pDoc->getEndCellStruxFromCellStrux(cell);
-			for (pf_Frag* pf = const_cast<pf_Frag_Strux*>(cell)->getNext();
+			for (pf_Frag* pf = cell->getNext();
 				 pf && pf != endCell; pf = pf->getNext())
 			{
 				if (pf->getType() != pf_Frag::PFT_Strux ||
@@ -2844,7 +2844,7 @@ bool FV_View::cmdTableCellAlign(UT_sint32 iVert, const char * szAlign)
 
 		// every block inside the cell gets the horizontal alignment
 		const pf_Frag_Strux* endSDH = m_pDoc->getEndCellStruxFromCellStrux(cellSDH);
-		for (pf_Frag* pf = const_cast<pf_Frag_Strux*>(cellSDH)->getNext();
+		for (pf_Frag* pf = cellSDH->getNext();
 			 pf && pf != endSDH; pf = pf->getNext())
 		{
 			if (pf->getType() == pf_Frag::PFT_Strux &&
@@ -2990,7 +2990,7 @@ bool FV_View::cmdCellTextDirection(const char * szDir)
 	{
 		const pf_Frag_Strux* cellSDH = vCells[i];
 		const pf_Frag_Strux* endSDH = m_pDoc->getEndCellStruxFromCellStrux(cellSDH);
-		for (pf_Frag* pf = const_cast<pf_Frag_Strux*>(cellSDH)->getNext();
+		for (pf_Frag* pf = cellSDH->getNext();
 			 pf && pf != endSDH; pf = pf->getNext())
 		{
 			if (pf->getType() == pf_Frag::PFT_Strux &&
@@ -10625,7 +10625,7 @@ bool FV_View::_blockHeadingLevel(const fl_BlockLayout * pBlock,
 								 UT_sint32 & iLevel) const
 {
 	const PP_AttrProp * pAP = nullptr;
-	if(const_cast<fl_BlockLayout *>(pBlock)->getAP(pAP) != FP_VISIBLE)
+	if(pBlock->getAP(pAP) != FP_VISIBLE)
 	{
 		return false;
 	}
@@ -10640,7 +10640,7 @@ bool FV_View::_blockHeadingLevel(const fl_BlockLayout * pBlock,
 		}
 	}
 	UT_UTF8String sStyle;
-	const_cast<fl_BlockLayout *>(pBlock)->getStyle(sStyle);
+	pBlock->getStyle(sStyle);
 	if(0 == strncmp(sStyle.utf8_str(), "Heading ", 8) &&
 	   sStyle.utf8_str()[8] >= '1' && sStyle.utf8_str()[8] <= '9' &&
 	   sStyle.utf8_str()[9] == 0)
@@ -10918,7 +10918,7 @@ UT_sint32 FV_View::getOutlineIndentDepth(const fl_BlockLayout * pBL) const
 		return 0;
 	}
 	fl_ContainerLayout * pCL =
-		const_cast<fl_BlockLayout *>(pBL)->myContainingLayout();
+		pBL->myContainingLayout();
 	if(!pCL || (pCL->getContainerType() != FL_CONTAINER_DOCSECTION))
 	{
 		return 0;

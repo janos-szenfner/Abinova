@@ -511,7 +511,7 @@ void ODi_StreamListener::_resumeParsing(ODi_Postpone_ListenerState* pPostponeSta
         UT_nonnull_or_continue(call);
         switch ( call->getType() ) {
             case ODi_XMLRecorder::XMLCallType_StartElement:
-                pStartCall = const_cast<ODi_XMLRecorder::StartElementCall*>(static_cast<const ODi_XMLRecorder::StartElementCall*>(call));
+                pStartCall = static_cast<const ODi_XMLRecorder::StartElementCall*>(call);
 
                 streamListener.startElement(
                                    pStartCall->m_pName,
@@ -519,13 +519,13 @@ void ODi_StreamListener::_resumeParsing(ODi_Postpone_ListenerState* pPostponeSta
                 break;
 
             case ODi_XMLRecorder::XMLCallType_EndElement:
-                pEndCall = const_cast<ODi_XMLRecorder::EndElementCall*>(static_cast<const ODi_XMLRecorder::EndElementCall*>(call));
+                pEndCall = static_cast<const ODi_XMLRecorder::EndElementCall*>(call);
 
                 streamListener.endElement(pEndCall->m_pName);
                 break;
 
             case ODi_XMLRecorder::XMLCallType_CharData:
-                pCharDataCall = const_cast<ODi_XMLRecorder::CharDataCall*>(static_cast<const ODi_XMLRecorder::CharDataCall*>(call));
+                pCharDataCall = static_cast<const ODi_XMLRecorder::CharDataCall*>(call);
 
                 streamListener.charData(pCharDataCall->m_pBuffer,
                                          pCharDataCall->m_length);
@@ -558,20 +558,20 @@ void ODi_StreamListener::_playRecordedElement() {
         switch ( call->getType() ) {
             
             case ODi_XMLRecorder::XMLCallType_StartElement:
-                pStartCall = const_cast<ODi_XMLRecorder::StartElementCall*>(static_cast<const ODi_XMLRecorder::StartElementCall*>(call));
+                pStartCall = static_cast<const ODi_XMLRecorder::StartElementCall*>(call);
 
                 this->startElement(pStartCall->m_pName,
                                    const_cast<const gchar**>( pStartCall->m_ppAtts));
                 break;
                 
             case ODi_XMLRecorder::XMLCallType_EndElement:
-                pEndCall = const_cast<ODi_XMLRecorder::EndElementCall*>(static_cast<const ODi_XMLRecorder::EndElementCall*>(call));
+                pEndCall = static_cast<const ODi_XMLRecorder::EndElementCall*>(call);
 
                 this->endElement(pEndCall->m_pName);
                 break;
                 
             case ODi_XMLRecorder::XMLCallType_CharData:
-                pCharDataCall = const_cast<ODi_XMLRecorder::CharDataCall*>(static_cast<const ODi_XMLRecorder::CharDataCall*>(call));
+                pCharDataCall = static_cast<const ODi_XMLRecorder::CharDataCall*>(call);
 
                 this->charData(pCharDataCall->m_pBuffer, pCharDataCall->m_length);
                 break;

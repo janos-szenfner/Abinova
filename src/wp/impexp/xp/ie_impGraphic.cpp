@@ -308,7 +308,7 @@ IEGraphicFileType IE_ImpGraphic::fileTypeForSuffix(const char * szSuffix)
 	
 IEGraphicFileType IE_ImpGraphic::fileTypeForContents(const char * szBuf, UT_uint32 iNumbytes)
 {
-	GsfInput * input = gsf_input_memory_new (const_cast<guint8 *>(reinterpret_cast<const guint8*>(szBuf)), static_cast<gsf_off_t>(iNumbytes), FALSE);
+	GsfInput * input = gsf_input_memory_new (reinterpret_cast<const guint8*>(szBuf), static_cast<gsf_off_t>(iNumbytes), FALSE);
 	if (!input)
 		return IEGFT_Unknown;
 

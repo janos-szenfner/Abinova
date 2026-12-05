@@ -224,8 +224,8 @@ UT_ScreenshotResult s_gnome_capture(std::string & outPath)
 	g_close(fd, nullptr);
 
 	/* argv form: no shell parsing or quoting involved */
-	gchar * argv[] = { shot, const_cast<gchar *>("-a"),
-					   const_cast<gchar *>("-f"), tmp, nullptr };
+	gchar * argv[] = { shot, "-a",
+					   "-f", tmp, nullptr };
 	GPid pid = 0;
 	gboolean ok = g_spawn_async(nullptr, argv, nullptr,
 								static_cast<GSpawnFlags>(
