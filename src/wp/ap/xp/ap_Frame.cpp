@@ -551,6 +551,11 @@ UT_Error AP_Frame::importDocument(const char * szFilename, int ieft, bool markCl
  */
 UT_uint32 AP_Frame::getNewZoom(XAP_Frame::tZoomType * tZoom)
 {
+	// guarantee a defined zoom type on every exit path — early
+	// returns (e.g. the no-app failure path) must not leave the
+	// caller's zoom type uninitialized
+	if (tZoom)
+		*tZoom = XAP_Frame::z_PERCENT;
 	/* a document saved at a specific zoom (OOXML w:zoom percent,
 	 * stored as the document-zoom doc property) opens at that
 	 * zoom, like Word — otherwise fall through to the inherited

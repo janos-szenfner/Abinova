@@ -6,6 +6,34 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
+## [4.1] — in progress
+
+### Bug fixes
+
+- **Static-analysis correctness pass (SonarLint, 790 translation
+  units)** — first batch:
+  - `AP_Frame::getNewZoom` can no longer return without writing
+    the caller's zoom type — the no-app failure path left it
+    uninitialized and the value was consumed by `setZoomType`.
+  - `UT_CRC32::Fill` no longer copies the input into a padded
+    heap buffer before checksumming; the padding was never read,
+    and the rewrite matches the streaming `UpdateByte` semantics.
+  - `UT_splitPropsToArray` bounds its fill writes against the
+    counted allocation, so a count/fill disagreement truncates
+    instead of overrunning the heap.
+  - GdkPixbuf image-format tables bound their fill pass against
+    the dry-run allocation for the same reason.
+  - `xap_UnixEncodingManager` widens the ISO-8859 encoding-name
+    buffer — two hyphen insertions plus the terminator rode the
+    exact edge of the allocation.
+  - JPEG CMYK decode scratch memory is released with the matching
+    allocator (`g_free` for `g_malloc`).
+  - Removed unreachable code after `abort()` and collapsed eight
+    if/else structures whose branches were identical (menu radio
+    grouping, UUID temporal compares, column-order setup, top
+    ruler cell status, ODF list style creation, OpenXML/RTF
+    import tails).
+
 ## [4.0.18] — 2026-11-27
 
 ### Bug fixes

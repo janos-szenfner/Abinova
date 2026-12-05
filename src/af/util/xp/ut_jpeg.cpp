@@ -265,7 +265,8 @@ bool UT_JPEG_getRGBData(const UT_ConstByteBufPtr & pBB, UT_Byte* pDest,
 		}
 	}
 
-	FREEP(pCYMK);
+	g_free(pCYMK);
+	pCYMK = nullptr;
 
 	/* This is an important step since it will release a good deal of memory. */
 	_JPEG_destroy_decompress(&cinfo);

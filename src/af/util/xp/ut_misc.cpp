@@ -485,6 +485,10 @@ const gchar ** UT_splitPropsToArray(gchar * pProps)
 		{
 			if(pProps[i] == 0)
 			{
+				// never write past the counted allocation — a
+				// count/fill disagreement must truncate, not overrun
+				if(j + 2 >= 2 * iPropCount + 1)
+					break;
 				pPropsArray[j++] = pStart;
 				char * colon = const_cast<char *>(  strchr(pStart, ':'));
 				if(!colon)

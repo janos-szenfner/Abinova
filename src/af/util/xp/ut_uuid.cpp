@@ -531,12 +531,7 @@ bool UT_UUID::isYounger(const UT_UUID &u) const
 	else if(m_uuid.time_mid < u.m_uuid.time_mid)
 		return false;
 	   
-	if(m_uuid.time_low > u.m_uuid.time_low)
-		return true;
-	if(m_uuid.time_low < u.m_uuid.time_low)
-		return false;
-
-	return false;
+	return m_uuid.time_low > u.m_uuid.time_low;
 }
 
 bool UT_UUID::isOlder(const UT_UUID &u) const
@@ -551,12 +546,7 @@ bool UT_UUID::isOlder(const UT_UUID &u) const
 	else if(m_uuid.time_mid > u.m_uuid.time_mid)
 		return false;
 	   
-	if(m_uuid.time_low < u.m_uuid.time_low)
-		return true;
-	if(m_uuid.time_low > u.m_uuid.time_low)
-		return false;
-
-	return false;
+	return m_uuid.time_low < u.m_uuid.time_low;
 }
 
 bool UT_UUID::isOfSameAge(const UT_UUID &u) const

@@ -494,7 +494,7 @@ void  XAP_UnixEncodingManager::initialize()
 			if (cs[1])
 			{
 				int length = strlen (cs + 1);
-				char * name = static_cast<char *>(g_try_malloc (length + 3));
+				char * name = static_cast<char *>(g_try_malloc (length + 5));
 				if (name)
 				{
 					strcpy (name, cs + 1);

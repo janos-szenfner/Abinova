@@ -938,11 +938,7 @@ bool EV_UnixMenu::_refreshMenu(AV_View * pView)
 		EV_Menu_LayoutFlags flags = pLayoutItem->getMenuLayoutFlags();
 		if (flags != EV_MLF_Normal && flags != EV_MLF_BeginSubMenu)
 		{
-			if (flags != EV_MLF_EndSubMenu && flags != EV_MLF_Separator &&
-				flags != EV_MLF_BeginPopupMenu && flags != EV_MLF_EndPopupMenu)
-				radioGroup = nullptr;
-			else
-				radioGroup = nullptr;
+			radioGroup = nullptr;
 			continue;
 		}
 

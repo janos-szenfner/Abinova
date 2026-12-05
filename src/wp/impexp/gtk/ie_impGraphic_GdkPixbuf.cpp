@@ -106,6 +106,11 @@ s_getSuffixInfo (void)
 		const gchar *primaryMime = (mimes && mimes[0]) ? mimes[0] : "";
 		extensionsIter = extensions = gdk_pixbuf_format_get_extensions (format);
 		while (*extensionsIter) {
+			// hard bound against the dry-run allocation — if a loader
+			// ever reports a different extension set between the two
+			// passes the write must stop instead of overrunning the heap
+			if (idx >= static_cast<gsize>(suffixInfo.count))
+				break;
 			suffixInfo.suffixes[idx] = g_strdup(*extensionsIter);
 			// a format can declare several mime types (heif loader:
 			// image/heif + image/heic + image/avif); pick the one that

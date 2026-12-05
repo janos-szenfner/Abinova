@@ -1834,14 +1834,7 @@ bool AP_TopRuler::isMouseOverTab(UT_uint32 x, UT_uint32 y)
 			if(rCell.containsPoint(x,y))
 			{
 				m_pG->setCursor(GR_Graphics::GR_CURSOR_LEFTRIGHT);
-				if(iCell < nCells)
-			{
 				_displayStatusMessage(AP_STRING_ID_ColumnStatus, iCell, "");
-			}
-			else
-			{
-				_displayStatusMessage(AP_STRING_ID_ColumnStatus, iCell, "");
-			}
 				return true;
 			}
 		}

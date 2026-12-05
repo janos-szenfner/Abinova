@@ -100,7 +100,6 @@ int UT_UnixAssertMsg(const char * szMsg, const char * szFile, int iLine)
 		case 'n':
 		case 'N':
 			abort();					// kill the application
-			return 0;
 
 		case 'i':
 		case 'I':

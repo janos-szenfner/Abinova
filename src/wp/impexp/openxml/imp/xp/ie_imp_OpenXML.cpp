@@ -285,11 +285,7 @@ UT_Error IE_Imp_OpenXML::_loadFile (GsfInput * oo_src)
 	}
 
 	//This call builds the piecetable from the data model
-	if (UT_OK != (ret = doc->addToPT( getDoc() ))) 
-	{
-		_cleanup();
-		return ret;
-	}
+	ret = doc->addToPT( getDoc() );
 
 	_cleanup();
 

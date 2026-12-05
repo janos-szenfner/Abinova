@@ -137,26 +137,10 @@ void UT_CRC32::Fill(const char *s, UT_uint32 n)
 void UT_CRC32::Fill(const unsigned char *s, UT_uint32 n)
 {
         UT_uint32 crc = 0;
-        UT_uint32 * p = new UT_uint32 [n/4 + 2];
-        UT_uint32 i = 0;
-        unsigned char * q = reinterpret_cast<unsigned char *>(p);
-
-        for(i=0; i < n+4 ; i++)
-          {
-            if(i<n)
-              {
-                          q[i] = s[i];
-              }
-            else
-              { 
-                          q[i] = static_cast<unsigned char>(0);
-              }
-          }
-        for(; n > 0; n--)
-                crc = m_tab[CRC32_INDEX(crc) ^ *q++] ^ CRC32_SHIFTED(crc);
+        for (UT_uint32 i = 0; i < n; i++)
+                crc = m_tab[CRC32_INDEX(crc) ^ s[i]] ^ CRC32_SHIFTED(crc);
 
         m_crc = crc;
-        delete [] p;
 }
   
 #endif /* UT_CRC32_H */

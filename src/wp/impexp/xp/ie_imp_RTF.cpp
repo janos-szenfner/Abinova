@@ -2806,10 +2806,6 @@ bool IE_Imp_RTF::isPastedTableOpen(void)
 	{
 		return true;
 	}
-	if(!pPaste->m_bHasPastedTableStrux)
-	{
-		return false;
-	}
 	return false;
 }
 
