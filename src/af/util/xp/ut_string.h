@@ -120,8 +120,8 @@ ABI_EXPORT bool UT_UCS4_isspace(UT_UCS4Char c);
 // the naming convention has deviated from the above.  it's kind
 // of a mutant libc/C++ naming convention.
 ABI_EXPORT UT_sint32 		 UT_UCS4_strcmp(const UT_UCS4Char* left, const UT_UCS4Char* right);
-ABI_EXPORT UT_UCS4Char * 	 UT_UCS4_strstr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle);
-ABI_EXPORT UT_UCS4Char * 	 UT_UCS4_stristr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle);
+ABI_EXPORT const UT_UCS4Char * 	 UT_UCS4_strstr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle);
+ABI_EXPORT const UT_UCS4Char * 	 UT_UCS4_stristr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle);
 ABI_EXPORT UT_uint32 		 UT_UCS4_strlen(const UT_UCS4Char * string);
 ABI_EXPORT UT_uint32		 UT_UCS4_strlen_as_char(const UT_UCS4Char * string);
 ABI_EXPORT UT_UCS4Char * 	 UT_UCS4_strcpy(UT_UCS4Char * dest, const UT_UCS4Char * src) ABI_NONNULL(1, 2);

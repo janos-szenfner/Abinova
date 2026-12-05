@@ -1138,7 +1138,7 @@ void AP_Lists_preview::setData(const gchar * pszFont,float fAlign,float fIndent)
 	}
 	else
 	{
-		m_pFont = m_gc->findFont(const_cast<char *>(reinterpret_cast<const char*>(pszFont)), "normal", "", "normal",
+		m_pFont = m_gc->findFont(pszFont, "normal", "", "normal",
 								 "", "16pt", nullptr);
 	}	
 	UT_ASSERT_HARMLESS(m_pFont);

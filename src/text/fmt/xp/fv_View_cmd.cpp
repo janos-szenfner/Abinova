@@ -2905,7 +2905,7 @@ UT_sint32 FV_View::_cellsInSelection(std::vector<const pf_Frag_Strux*> & vCells)
 	else
 	{
 		std::vector<fl_BlockLayout*> vBlock;
-		const_cast<FV_View *>(this)->getBlocksInSelection(&vBlock);
+		getBlocksInSelection(&vBlock);
 		for (UT_sint32 i = 0; i < static_cast<UT_sint32>(vBlock.size()); ++i)
 		{
 			const pf_Frag_Strux* cellSDH = nullptr;

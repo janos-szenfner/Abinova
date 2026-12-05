@@ -647,10 +647,10 @@ UT_UCS4Char * UT_UCS4_strnrev(UT_UCS4Char * src, UT_uint32 n)
 }
 
 
-UT_UCS4Char * UT_UCS4_strstr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle)
+const UT_UCS4Char * UT_UCS4_strstr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle)
 {
 	if (*pneedle == 0)
-		return const_cast<UT_UCS4Char *>(phaystack);
+		return phaystack;
 
 	for (const UT_UCS4Char *haystack = phaystack; *haystack; ++haystack)
 	{
@@ -662,7 +662,7 @@ UT_UCS4Char * UT_UCS4_strstr(const UT_UCS4Char * phaystack, const UT_UCS4Char * 
 			++n;
 		}
 		if (*n == 0)
-			return const_cast<UT_UCS4Char *>(haystack);
+			return haystack;
 		if (*h == 0)
 			break;
 	}
@@ -752,10 +752,10 @@ UT_UCS4Char UT_UCS4_tolower(UT_UCS4Char c)
 	This function created by Pierre Sarrazin 1999-02-06
 */
 
-UT_UCS4Char * UT_UCS4_stristr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle)
+const UT_UCS4Char * UT_UCS4_stristr(const UT_UCS4Char * phaystack, const UT_UCS4Char * pneedle)
 {
 	if (*pneedle == 0)
-		return const_cast<UT_UCS4Char *>(phaystack);
+		return phaystack;
 
 	for (const UT_UCS4Char *haystack = phaystack; *haystack; ++haystack)
 	{
@@ -767,7 +767,7 @@ UT_UCS4Char * UT_UCS4_stristr(const UT_UCS4Char * phaystack, const UT_UCS4Char *
 			++n;
 		}
 		if (*n == 0)
-			return const_cast<UT_UCS4Char *>(haystack);
+			return haystack;
 		if (*h == 0)
 			break;
 	}
@@ -1286,7 +1286,7 @@ bool UT_bidiReorderString(const UT_UCS4Char * pStrIn, UT_uint32 len, UT_BidiChar
 	}
 	else
 	{
-		return (0 != fribidi_log2vis (const_cast<FriBidiChar *>(reinterpret_cast<const FriBidiChar*>(pStrIn)), len, &baseDir, const_cast<FriBidiChar*>(pStrOut), nullptr, nullptr, nullptr));
+		return (0 != fribidi_log2vis (pStrIn, len, &baseDir, const_cast<FriBidiChar*>(pStrOut), nullptr, nullptr, nullptr));
 	}
 	
 #else
@@ -1306,7 +1306,7 @@ bool UT_bidiMapLog2Vis(const UT_UCS4Char * pStrIn, UT_uint32 len, UT_BidiCharTyp
 #ifndef NO_BIDI_SUPPORT
 	// if this assert fails, we have a serious problem ...
 	UT_ASSERT_HARMLESS( sizeof(UT_UCS4Char) == sizeof(FriBidiChar) );
-	return (0 != fribidi_log2vis (const_cast<FriBidiChar *>(reinterpret_cast<const FriBidiChar*>(pStrIn)), len, &baseDir,
+	return (0 != fribidi_log2vis (pStrIn, len, &baseDir,
 								  nullptr, reinterpret_cast<FriBidiStrIndex*>(pL2V), reinterpret_cast<FriBidiStrIndex*>(pV2L), reinterpret_cast<FriBidiLevel*>(pEmbed)));
 #else
 	UT_return_val_if_fail( pL2V && pV2L && pEmbed, false );

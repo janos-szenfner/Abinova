@@ -389,7 +389,7 @@ bool fl_DocListener::populateStrux(pf_Frag_Strux* sdh,
 					const gchar* pszID = nullptr;
 					pAP->getAttribute("id", pszID);
 					UT_DEBUGMSG(("Populating header/footer header strux \n"));
-					fl_DocSectionLayout* pDocSL = m_pLayout->findSectionForHdrFtr(const_cast<char*>(reinterpret_cast<const char*>(pszID)));
+					fl_DocSectionLayout* pDocSL = m_pLayout->findSectionForHdrFtr(pszID);
 					UT_ASSERT(pDocSL);
 			
 					// Append a HdrFtrSectionLayout to this DocLayout
@@ -594,7 +594,7 @@ bool fl_DocListener::populateStrux(pf_Frag_Strux* sdh,
 
 					fl_DocSectionLayout* pDocSL = nullptr;
 					if(pszID)
-						pDocSL = m_pLayout->findSectionForHdrFtr(const_cast<char*>(reinterpret_cast<const char*>(pszID)));
+						pDocSL = m_pLayout->findSectionForHdrFtr(pszID);
 					if (pDocSL == nullptr)
 					{
 						UT_DEBUGMSG(("Could not find HeaderFooter %s\n",static_cast<char*>(pszID)));
@@ -1394,7 +1394,7 @@ bool fl_DocListener::change(fl_ContainerLayout* sfh,
 				const gchar* pszID = nullptr;
 				pAP->getAttribute("id", pszID);
 
-				fl_DocSectionLayout* pDocSL = m_pLayout->findSectionForHdrFtr(const_cast<char*>(reinterpret_cast<const char*>(pszID)));
+				fl_DocSectionLayout* pDocSL = m_pLayout->findSectionForHdrFtr(pszID);
 				UT_ASSERT(pDocSL); 
 			        
 				// Append a HdrFtrSectionLayout to this DocLayout
@@ -1508,7 +1508,7 @@ bool fl_DocListener::change(fl_ContainerLayout* sfh,
 				const gchar* pszHFID = nullptr;
 				pHFAP->getAttribute("id", pszHFID);
 
-				fl_DocSectionLayout* pDocSL = m_pLayout->findSectionForHdrFtr(const_cast<char*>(reinterpret_cast<const char*>(pszHFID)));
+				fl_DocSectionLayout* pDocSL = m_pLayout->findSectionForHdrFtr(pszHFID);
 				
 				UT_ASSERT(pDocSL); 
 			        
