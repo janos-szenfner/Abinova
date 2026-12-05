@@ -123,7 +123,7 @@ bool BarbarismChecker::suggestExactWord(const UT_UCS4Char *word32, size_t length
 	if (!vec)
 		return false;
 
-	const UT_uint32 nItems = vec->size();
+	const UT_uint32 nItems = static_cast<const UT_uint32>(vec->size());
 
 	if (!nItems)
 		return false;
@@ -208,7 +208,7 @@ bool BarbarismChecker::suggestWord(const UT_UCS4Char *word32, size_t length, std
 
 		if ((bIsBarbarism = suggestExactWord(wordsearch,  length, vecsugg)))
 		{
-			const UT_uint32 nItems = vecsugg.size();
+			const UT_uint32 nItems = static_cast<const UT_uint32>(vecsugg.size());
 			UT_UCS4Char* pSug;
 
 			/* Make the first letter of all the results uppercase */

@@ -234,8 +234,8 @@ void FV_Selection::pasteRowOrCol(void)
 		UT_sint32 iLeft,iRight,iTop,iBot;
 		posCell = 0;
 		m_pView->getCellParams(pos, &iLeft, &iRight,&iTop,&iBot);
-		bool bRes = getDoc()->getStruxOfTypeFromPosition(pos,PTX_SectionCell,&cellSDH);
-		bRes = getDoc()->getStruxOfTypeFromPosition(pos,PTX_SectionTable,&tableSDH);
+		getDoc()->getStruxOfTypeFromPosition(pos,PTX_SectionCell,&cellSDH);
+		bool bRes = getDoc()->getStruxOfTypeFromPosition(pos,PTX_SectionTable,&tableSDH);
 		UT_return_if_fail(bRes);
 		posTable = getDoc()->getStruxPosition(tableSDH) + 1;
 		UT_sint32 numRows = 0;

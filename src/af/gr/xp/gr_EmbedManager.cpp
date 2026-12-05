@@ -225,7 +225,7 @@ UT_sint32 GR_EmbedManager::makeEmbedView(AD_Document * pDoc, UT_uint32  api, con
 {
   GR_EmbedView * pEmV= new GR_EmbedView(pDoc,api);
   m_vecSnapshots.push_back(pEmV);
-  UT_sint32 iNew = m_vecSnapshots.size()-1;
+  UT_sint32 iNew = static_cast<UT_sint32>(m_vecSnapshots.size()-1);
   /* the dataid attribute is document-controlled and can be absent —
    * assigning null to m_sDataID would crash */
   pEmV->m_sDataID = szDataID ? szDataID : "";

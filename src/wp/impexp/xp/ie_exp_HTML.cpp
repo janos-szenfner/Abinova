@@ -235,7 +235,7 @@ UT_Error IE_Exp_HTML::copyToBuffer(PD_DocumentRange * pDocRange,UT_ByteBuf *  bu
         {
             const UT_Byte * pData = gsf_input_read(fData, static_cast<gsize>(htmlSize), nullptr);
             if (pData)
-                bufHTML->append( pData, static_cast<gsize>(htmlSize));
+                bufHTML->append( pData, static_cast<UT_uint32>(static_cast<gsize>(htmlSize)));
         }
 
         g_object_unref(fData);
@@ -256,7 +256,7 @@ void IE_Exp_HTML::_buildStyleTree()
     std::vector<PD_Style*> * pStyles = nullptr;
     getDoc()->enumStyles(pStyles);
     UT_return_if_fail(pStyles);
-    UT_uint32 iStyleCount = getDoc()->getStyleCount();
+    UT_uint32 iStyleCount = static_cast<UT_uint32>(getDoc()->getStyleCount());
 
     for (size_t n = 0; n < iStyleCount; n++)
     {
@@ -501,12 +501,12 @@ UT_Error IE_Exp_HTML::_writeDocument()
                 if (!fname.empty())
                 {
                     const gchar * base = UT_basename(fname.c_str());
-                    UT_uint32 iNameLen = strlen(base);
+                    UT_uint32 iNameLen = static_cast<UT_uint32>(strlen(base));
 
                     const gchar * dot = strrchr(base, '.');
                     if (dot)
                     {
-                        iNameLen = dot - base;
+                        iNameLen = static_cast<UT_uint32>(dot - base);
                     }
 
                     switch (c)
@@ -567,7 +567,7 @@ UT_Error IE_Exp_HTML::_writeDocument()
     declaration += s_DTD_XHTML;
     declaration += ">" MYEOL;
 
-    write(declaration.utf8_str(), declaration.byteLength());
+    write(declaration.utf8_str(), static_cast<UT_uint32>(declaration.byteLength()));
 
 //    IE_Exp_HTML_TemplateHandler TH(getDoc(), this);
 
@@ -854,8 +854,8 @@ void IE_Exp_HTML::_createMultipart()
      UT_UTF8String header = pDataExporter->generateHeader(index, mime);
     
    
-    write(header.utf8_str(), header.byteLength());
-    write(buffer.utf8_str(), buffer.byteLength());
+    write(header.utf8_str(), static_cast<UT_uint32>(header.byteLength()));
+    write(buffer.utf8_str(), static_cast<UT_uint32>(buffer.byteLength()));
 
     // every part (incl. the document part above) ends with a newline, so
     // the closing delimiter lands at a line start per RFC 2046 5.1.1
@@ -863,7 +863,7 @@ void IE_Exp_HTML::_createMultipart()
     closer += MULTIPART_BOUNDARY;
     closer += "--";
     closer += MYEOL;
-    write(closer.utf8_str(), closer.byteLength());
+    write(closer.utf8_str(), static_cast<UT_uint32>(closer.byteLength()));
     
     DELETEP(pHeaderFooterListener);
     DELETEP(pListener);

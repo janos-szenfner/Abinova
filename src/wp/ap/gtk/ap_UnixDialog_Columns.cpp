@@ -725,23 +725,23 @@ void AP_UnixDialog_Columns::_connectsignals(void)
 {
 
 	// the control buttons
-	m_oneHandlerID = g_signal_connect(G_OBJECT(m_wtoggleOne),
+	m_oneHandlerID = (guint) g_signal_connect(G_OBJECT(m_wtoggleOne),
 					   "clicked",
 					   G_CALLBACK(s_one_clicked),
 					   reinterpret_cast<gpointer>(this));
 
-	m_twoHandlerID = g_signal_connect(G_OBJECT(m_wtoggleTwo),
+	m_twoHandlerID = (guint) g_signal_connect(G_OBJECT(m_wtoggleTwo),
 					   "clicked",
 					   G_CALLBACK(s_two_clicked),
 					   reinterpret_cast<gpointer>(this));
 
-	m_threeHandlerID = g_signal_connect(G_OBJECT(m_wtoggleThree),
+	m_threeHandlerID = (guint) g_signal_connect(G_OBJECT(m_wtoggleThree),
 					   "clicked",
 					   G_CALLBACK(s_three_clicked),
 					   reinterpret_cast<gpointer>(this));
 
 
-	m_spinHandlerID = g_signal_connect(G_OBJECT(m_wSpin),
+	m_spinHandlerID = (guint) g_signal_connect(G_OBJECT(m_wSpin),
 					   "changed",
 					   G_CALLBACK(s_spin_changed),
 					   reinterpret_cast<gpointer>(this));
@@ -758,13 +758,13 @@ void AP_UnixDialog_Columns::_connectsignals(void)
 					  G_CALLBACK(s_HeightSpin_changed),
 					   reinterpret_cast<gpointer>(this));
 
-	m_iSpaceAfterID = g_signal_connect(G_OBJECT(m_wSpaceAfterEntry),
+	m_iSpaceAfterID = (guint) g_signal_connect(G_OBJECT(m_wSpaceAfterEntry),
 					   "changed",
 					  G_CALLBACK(s_SpaceAfterEntry_changed),
 					   reinterpret_cast<gpointer>(this));
 
 
-	m_iMaxColumnHeightID = g_signal_connect(G_OBJECT(m_wMaxColumnHeightEntry),
+	m_iMaxColumnHeightID = (guint) g_signal_connect(G_OBJECT(m_wMaxColumnHeightEntry),
 					   "changed",
 					  G_CALLBACK(s_MaxHeightEntry_changed),
 					   reinterpret_cast<gpointer>(this));

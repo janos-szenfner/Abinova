@@ -86,7 +86,7 @@ void ODi_Frame_ListenerState::startElement (const gchar* pName,
         }
 
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>("<"), 1);
-        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), strlen(pName) - 5); //build the mathml
+        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), static_cast<UT_uint32>(strlen(pName) - 5)); //build the mathml
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
         return;
     }
@@ -154,7 +154,7 @@ void ODi_Frame_ListenerState::endElement (const gchar* pName,
         }
 
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>("</"), 2);
-        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), strlen(pName) - 5); //build the mathml
+        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), static_cast<UT_uint32>(strlen(pName) - 5)); //build the mathml
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
         return;
     }
@@ -449,7 +449,7 @@ void ODi_Frame_ListenerState::_finishBinaryImage ()
 	UT_ByteBufPtr encoded(new UT_ByteBuf);
 	encoded->ins(0,
 		reinterpret_cast<const UT_Byte *>(m_sBinaryData.data()),
-		m_sBinaryData.size());
+		static_cast<UT_uint32>(m_sBinaryData.size()));
 
 	UT_ByteBufPtr img_buf(new UT_ByteBuf);
 	if (!UT_Base64Decode(img_buf, encoded))

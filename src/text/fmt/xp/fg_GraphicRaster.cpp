@@ -249,8 +249,8 @@ FG_GraphicPtr FG_GraphicRaster::createFromStrux(const fl_ContainerLayout* pFL)
             }
 
 		}
-		pFG->m_iWidth = UT_convertToPoints(pFG->getWidthProp());
-		pFG->m_iHeight = UT_convertToPoints(pFG->getHeightProp());
+		pFG->m_iWidth = static_cast<UT_sint32>(UT_convertToPoints(pFG->getWidthProp()));
+		pFG->m_iHeight = static_cast<UT_sint32>(UT_convertToPoints(pFG->getHeightProp()));
 	}
 
 	if (!bFoundDataItem) {

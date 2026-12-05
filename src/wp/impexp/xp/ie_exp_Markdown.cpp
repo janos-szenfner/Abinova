@@ -160,7 +160,7 @@ public:
 				if (field->getValue())
 				{
 					UT_UCS4String ws(field->getValue());
-					_output(_ucsToUtf8(ws.ucs4_str(), ws.length()), true);
+					_output(_ucsToUtf8(ws.ucs4_str(), static_cast<UT_uint32>(ws.length())), true);
 				}
 				return true;
 			}
@@ -505,7 +505,7 @@ private:
 	{
 		std::string t = escape ? _escapeText(s) : s;
 		if (t.empty()) return;
-		m_pie->write(t.c_str(), t.size());
+		m_pie->write(t.c_str(), static_cast<UT_uint32>(t.size()));
 		m_bEmittedAnything = true;
 	}
 

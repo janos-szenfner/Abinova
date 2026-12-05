@@ -103,7 +103,7 @@ void setEntry( GtkEntry* w, time_t v )
 void setEntry( GtkEntry* w, double v )
 {
     UT_DEBUGMSG(("setEntry(double) v:%f str:%s\n", v, tostr(v).c_str()));
-    XAP_gtk_entry_set_text(GTK_EDITABLE(w), tostr(v).c_str());
+    XAP_gtk_entry_set_text(GTK_EDITABLE(w), tostr(static_cast<long>(v)).c_str());
 }
 
 
@@ -145,7 +145,7 @@ UT_runDialog_AskForPathname::appendFiletype( const std::string desc,
                                              UT_sint32 n )
 {
     if( !n )
-        n = m_filetypes.size();
+        n = static_cast<UT_sint32>(m_filetypes.size());
     
     m_filetypes.push_back( Filetype( desc, ext, n ) );
     return n;
@@ -303,7 +303,7 @@ UT_runDialog_AskForPathname::run( XAP_Frame * pFrame )
     }
 
     // FIXME: file types
-    FileTypeArray fta( m_filetypes.size() );
+    FileTypeArray fta( static_cast<int>(m_filetypes.size()) );
     fta.setup( m_filetypes );
     pDialog->setFileTypeList( fta.szDescList,
                               fta.szSuffixList,

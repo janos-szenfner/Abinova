@@ -198,7 +198,7 @@ static GdkContentFormats * s_getDropFormats()
 	for (gsize i = 0; i < G_N_ELEMENTS(textMimes); i++)
 		mimes.push_back(textMimes[i]);
 
-	formats = gdk_content_formats_new(mimes.data(), mimes.size());
+	formats = gdk_content_formats_new(mimes.data(), static_cast<guint>(mimes.size()));
 	// Each gtk_drop_target_async_new() consumes the formats it is
 	// given — hand every caller its own ref, else the second window
 	// created (File>Open's newFrame path) unrefs a dead pointer.
@@ -494,14 +494,14 @@ s_dropDispatch(XAP_Frame * pFrame, const char * targetName, int target,
 	else if (target == TARGET_DOCUMENT)
 	{
 		UT_DEBUGMSG(("JK: Document target as data buffer\n"));
-		s_pasteText (pFrame, targetName, data, len);
+		s_pasteText (pFrame, targetName, data, static_cast<UT_uint32>(len));
 	}
 	else if (target == TARGET_IMAGE)
 	{
-		UT_ByteBufPtr bytes(new UT_ByteBuf(len));
+		UT_ByteBufPtr bytes(new UT_ByteBuf(static_cast<UT_uint32>(len)));
 
 		UT_DEBUGMSG(("JK: Image target\n"));
-		bytes->append (data, len);
+		bytes->append (data, static_cast<UT_uint32>(len));
 		s_loadImage (bytes, pView,pFrame,static_cast<gint>(x),static_cast<gint>(y));
 	}
 	else if (target == TARGET_URL)
@@ -626,7 +626,7 @@ static void s_drop_chunk_cb(GObject *src, GAsyncResult *res, gpointer data)
 		}
 		else
 		{
-			ctx->out->append(ctx->buf, n);
+			ctx->out->append(ctx->buf, static_cast<UT_uint32>(n));
 			s_drop_issue_chunk(ctx);
 			return;
 		}
@@ -1500,10 +1500,10 @@ void XAP_UnixFrameImpl::_fe::draw(GtkDrawingArea * /*area*/, cairo_t *cr,
 		if (pGr->getPaintCount () > 0)
 			return;
 		xxx_UT_DEBUGMSG(("Expose area: x %g y %g width %g  height %g \n",x,y,width,height));
-		rClip.left = pGr->tlu(x);
-		rClip.top = pGr->tlu(y);
-		rClip.width = pGr->tlu(width);
-		rClip.height = pGr->tlu(height);
+		rClip.left = pGr->tlu(static_cast<UT_sint32>(x));
+		rClip.top = pGr->tlu(static_cast<UT_sint32>(y));
+		rClip.width = pGr->tlu(static_cast<UT_sint32>(width));
+		rClip.height = pGr->tlu(static_cast<UT_sint32>(height));
 		GR_UnixCairoGraphics *pUGr = static_cast<GR_UnixCairoGraphics*>(pGr);
 		pUGr->beginFrame();
 		pView->drawImmediate(&rClip);
@@ -1995,7 +1995,7 @@ void XAP_UnixFrameImpl::_imPreeditChanged_cb (GtkIMContext *context,
 	len = strlen(text);
 	if (len > 0) {
 		pImpl->m_iPreeditStart = pView->getInsPoint ();
-		pImpl->m_iPreeditLen   = g_utf8_strlen (text, -1);
+		pImpl->m_iPreeditLen   = static_cast<UT_uint32>(g_utf8_strlen (text, -1));
 
 		pUnixKeyboard->charDataEvent(pView, static_cast<EV_EditBits>(0),
 									 text, len);
@@ -2044,9 +2044,9 @@ gint XAP_UnixFrameImpl::_imRetrieveSurrounding_cb (GtkIMContext *context,
 	/* No selection: cursor == anchor. */
 	gtk_im_context_set_surrounding_with_selection (context,
 									utf.utf8_str(),
-									utf.byteLength (),
-									g_utf8_offset_to_pointer(utf.utf8_str(), here - begin_p) - utf.utf8_str(),
-									g_utf8_offset_to_pointer(utf.utf8_str(), here - begin_p) - utf.utf8_str());
+									static_cast<int>(utf.byteLength ()),
+									static_cast<int>(g_utf8_offset_to_pointer(utf.utf8_str(), here - begin_p) - utf.utf8_str()),
+									static_cast<int>(g_utf8_offset_to_pointer(utf.utf8_str(), here - begin_p) - utf.utf8_str()));
 
 	return TRUE;
 }

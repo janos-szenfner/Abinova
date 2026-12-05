@@ -1165,7 +1165,7 @@ bool IE_Imp_Markdown::_emitTable(const std::vector<std::vector<std::string> > & 
 		for (size_t c = 0; c < cols; c++)
 		{
 			if (c) tprops += " ";
-			tprops += UT_std_string_sprintf("%f", 1.0 / cols);
+			tprops += UT_std_string_sprintf("%f", 1.0 / static_cast<double>(cols));
 		}
 	}
 
@@ -1373,7 +1373,7 @@ static void s_emitSegment(IE_Imp_Markdown * imp, PD_Document * doc,
 		if (!piece.empty())
 		{
 			UT_UCS4String u(piece.c_str());
-			imp->appendSpanPublic(u.ucs4_str(), u.length());
+			imp->appendSpanPublic(u.ucs4_str(), static_cast<UT_uint32>(u.length()));
 		}
 		if (nl == std::string::npos) break;
 		UT_UCS4Char lf = UCS_LF;

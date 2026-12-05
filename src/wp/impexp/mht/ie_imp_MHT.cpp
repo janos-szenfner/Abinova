@@ -1283,7 +1283,7 @@ bool UT_Multipart::append_Base64 (const char * buffer, UT_uint32 length)
 							success = false;
 						}
 					if (binlength < sizeof (binbuffer))
-						if (!m_buf->append (reinterpret_cast<UT_Byte *>(binbuffer), sizeof (binbuffer) - binlength)) success = false;
+						if (!m_buf->append (reinterpret_cast<UT_Byte *>(binbuffer), static_cast<UT_uint32>(sizeof (binbuffer) - binlength))) success = false;
 				}
 			if (bEnd || !success) break;
 		}

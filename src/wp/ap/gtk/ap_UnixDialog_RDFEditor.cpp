@@ -1003,7 +1003,7 @@ AP_UnixDialog_RDFEditor::getSelection()
         return ret;
     GtkSelectionModel* sel = gtk_column_view_get_model( m_resultsView );
     GtkBitset* bitset = gtk_selection_model_get_selection( sel );
-    guint nsel = gtk_bitset_get_size( bitset );
+    guint nsel = static_cast<guint>(gtk_bitset_get_size( bitset ));
     for( guint i = 0; i < nsel; ++i )
     {
         guint pos = gtk_bitset_get_nth( bitset, i );

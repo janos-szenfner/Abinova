@@ -726,7 +726,7 @@ AP_UnixDialog_Goto::_constructWindow (XAP_Frame * /*pFrame*/)
 						  G_CALLBACK (AP_UnixDialog_Goto__onFocusPage), static_cast <gpointer>(this));
 		gtk_widget_add_controller (m_sbPage, foc);
 	} 
-	m_iPageConnect = g_signal_connect (GTK_SPIN_BUTTON (m_sbPage), "value-changed",
+	m_iPageConnect = (guint) g_signal_connect(GTK_SPIN_BUTTON (m_sbPage), "value-changed",
 					  G_CALLBACK (AP_UnixDialog_Goto__onPageChanged), static_cast <gpointer>(this)); 
 
 	{
@@ -735,7 +735,7 @@ AP_UnixDialog_Goto::_constructWindow (XAP_Frame * /*pFrame*/)
 						  G_CALLBACK (AP_UnixDialog_Goto__onFocusLine), static_cast <gpointer>(this));
 		gtk_widget_add_controller (m_sbLine, foc);
 	} 
-	m_iLineConnect = g_signal_connect (GTK_SPIN_BUTTON (m_sbLine), "value-changed",
+	m_iLineConnect = (guint) g_signal_connect(GTK_SPIN_BUTTON (m_sbLine), "value-changed",
 					  G_CALLBACK (AP_UnixDialog_Goto__onLineChanged), static_cast <gpointer>(this)); 
 
 	{

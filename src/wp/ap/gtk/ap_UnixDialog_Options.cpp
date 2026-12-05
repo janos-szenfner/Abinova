@@ -656,7 +656,7 @@ void AP_UnixDialog_Options::_setAutoSaveFileExt ( const UT_String &stExt )
     int pos = 0;
     UT_ASSERT ( m_textAutoSaveFileExt && GTK_IS_EDITABLE ( m_textAutoSaveFileExt ) );
     gtk_editable_delete_text ( GTK_EDITABLE ( m_textAutoSaveFileExt ), 0, -1 );
-    gtk_editable_insert_text ( GTK_EDITABLE ( m_textAutoSaveFileExt ), stExt.c_str(), stExt.size(), &pos );
+    gtk_editable_insert_text ( GTK_EDITABLE ( m_textAutoSaveFileExt ), stExt.c_str(), static_cast<int>(stExt.size()), &pos );
 }
 
 void AP_UnixDialog_Options::_gatherAutoSaveFilePeriod ( UT_String &stRetVal )
@@ -869,7 +869,7 @@ void AP_UnixDialog_Options::_setupSmartQuotesCombos(  GtkWidget *optionmenu  )
 		wszDisplayString[2] = XAP_EncodingManager::smartQuoteStyles[i].rightQuote;
 		wszDisplayString[3] = static_cast<gunichar>(0);
         gchar* szDisplayStringUTF8 = g_ucs4_to_utf8 ( wszDisplayString, -1, nullptr, nullptr, nullptr );
-		XAP_appendDropDownTextAndInt(combo, szDisplayStringUTF8, i);
+		XAP_appendDropDownTextAndInt(combo, szDisplayStringUTF8, static_cast<int>(i));
         g_free ( szDisplayStringUTF8 );
 	}
 	gtk_drop_down_set_selected(combo, 0);

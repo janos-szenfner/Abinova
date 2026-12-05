@@ -61,11 +61,11 @@ void ODe_HeadingSearcher_Listener::openTOC(const PP_AttrProp* pAP) {
         UT_UTF8String sSourceStyle = UT_UTF8String_sprintf("toc-source-style%d", iLevel);
         ok = pAP->getProperty(sSourceStyle.utf8_str(), pValue);
         if (ok && pValue != nullptr) {
-            m_rAuxiliaryData.m_headingStyles.addStyleName(pValue, iLevel);
+            m_rAuxiliaryData.m_headingStyles.addStyleName(pValue, static_cast<UT_uint8>(iLevel));
         } else {
             const PP_Property* pProp = PP_lookupProperty(sSourceStyle.utf8_str());
             UT_continue_if_fail(pProp);
-            m_rAuxiliaryData.m_headingStyles.addStyleName(pProp->getInitial(), iLevel);
+            m_rAuxiliaryData.m_headingStyles.addStyleName(pProp->getInitial(), static_cast<UT_uint8>(iLevel));
         }
 
         // gather the destination style names for all levels

@@ -79,7 +79,7 @@ bool EV_Menu_Layout::setLayoutItem(UT_uint32 indexLayoutItem, XAP_Menu_Id id, EV
 
 UT_uint32 EV_Menu_Layout::getLayoutIndex(XAP_Menu_Id id) const
 {
-    UT_sint32 size_table = m_layoutTable.size();
+    UT_sint32 size_table = static_cast<UT_sint32>(m_layoutTable.size());
     UT_sint32 index;
 
     for (index = 0; index < size_table; ++index) {
@@ -106,5 +106,5 @@ const std::string& EV_Menu_Layout::getName() const
 
 UT_uint32 EV_Menu_Layout::getLayoutItemCount() const
 {
-    return m_layoutTable.size();
+    return static_cast<UT_uint32>(m_layoutTable.size());
 }

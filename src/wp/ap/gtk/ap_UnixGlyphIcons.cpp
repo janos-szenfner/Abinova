@@ -232,10 +232,10 @@ static void _pen_page(const _GlyphPen & p, double x0, double y0,
 }
 
 /* fixed semantic colours (same picks as wordcraft) */
-static const GdkRGBA _YELLOW = { 0xF2 / 255.0, 0xC8 / 255.0, 0x11 / 255.0, 1.0 };
-static const GdkRGBA _GREEN  = { 0x2E / 255.0, 0x8B / 255.0, 0x57 / 255.0, 1.0 };
-static const GdkRGBA _RED    = { 0xD1 / 255.0, 0x3B / 255.0, 0x3B / 255.0, 1.0 };
-static const GdkRGBA _ORANGE = { 0xE0 / 255.0, 0x7B / 255.0, 0x1F / 255.0, 1.0 };
+static const GdkRGBA _YELLOW = { static_cast<float>(0xF2 / 255.0), static_cast<float>(0xC8 / 255.0), static_cast<float>(0x11 / 255.0), 1.0 };
+static const GdkRGBA _GREEN  = { static_cast<float>(0x2E / 255.0), static_cast<float>(0x8B / 255.0), static_cast<float>(0x57 / 255.0), 1.0 };
+static const GdkRGBA _RED    = { static_cast<float>(0xD1 / 255.0), static_cast<float>(0x3B / 255.0), static_cast<float>(0x3B / 255.0), 1.0 };
+static const GdkRGBA _ORANGE = { static_cast<float>(0xE0 / 255.0), static_cast<float>(0x7B / 255.0), static_cast<float>(0x1F / 255.0), 1.0 };
 
 /* ---------------- icon shapes ---------------- */
 
@@ -371,7 +371,7 @@ static void _g_paste(const _GlyphPen & p)
 	_pen_rect(p, 4.0, 3.5, 14.0, 17.0, p.fg);
 	_pen_frect(p, 7.0, 2.0, 11.0, 5.0, p.ac);
 	GdkRGBA tint = p.ac;
-	tint.alpha = 0.18;
+	tint.alpha = static_cast<float>(0.18);
 	_pen_frect(p, 9.0, 8.0, 17.5, 18.5, tint);
 	_pen_rect(p, 9.0, 8.0, 17.5, 18.5, p.ac);
 	const double ys[] = { 11.0, 13.5, 16.0 };
@@ -546,7 +546,7 @@ static void _g_design_watermark(const _GlyphPen & p)
 {
 	_pen_page(p, 4.0, 2.0, 16.0, 18.0);
 	GdkRGBA dim = p.ac;
-	dim.alpha = 0.6;
+	dim.alpha = static_cast<float>(0.6);
 	_pen_text(p, 10.0, 11.0, 7.0, "W", dim, TRUE);
 }
 
@@ -1653,7 +1653,7 @@ _glyph_area_draw(GtkDrawingArea *area, cairo_t *cr,
 
 	GdkRGBA fg;
 	gtk_widget_get_color(GTK_WIDGET(area), &fg);
-	const GdkRGBA ac { 0.2, 0.45, 0.9, 1.0 };
+	const GdkRGBA ac { static_cast<float>(0.2), static_cast<float>(0.45), static_cast<float>(0.9), 1.0 };
 
 	_GlyphPen p;
 	_pen_init(p, cr, w, h, fg, ac);
@@ -1683,7 +1683,7 @@ abi_glyph_icon_widget(const gchar *icon_name, int pixel_size)
 
 /* ---------------- GIcon for menus ---------------- */
 
-static GdkRGBA _BLACK = { 0.16, 0.16, 0.16, 1.0 };
+static GdkRGBA _BLACK = { static_cast<float>(0.16), static_cast<float>(0.16), static_cast<float>(0.16), 1.0 };
 
 /* Render to PNG bytes and wrap as a GBytesIcon so GMenuModel icons work
  * for names no theme provides.  The foreground can't follow a widget
@@ -1699,7 +1699,7 @@ abi_glyph_icon_gicon(const gchar *icon_name, int pixel_size)
 		cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
 								   pixel_size, pixel_size);
 	cairo_t *cr = cairo_create(surface);
-	GdkRGBA ac { 0.2, 0.45, 0.9, 1.0 };
+	GdkRGBA ac { static_cast<float>(0.2), static_cast<float>(0.45), static_cast<float>(0.9), 1.0 };
 	abi_glyph_icon_paint(icon_name, cr, pixel_size, pixel_size, _BLACK, ac);
 	cairo_destroy(cr);
 

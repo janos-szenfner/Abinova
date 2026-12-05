@@ -135,7 +135,7 @@ bool IE_Imp::appendStruxFmt(pf_Frag_Strux * pfs, const PP_PropertyVector & attri
 bool IE_Imp::appendSpan ( const std::string& s )
 {
 	UT_UCS4String t( s );
-	return appendSpan( t.ucs4_str(), t.length() );
+	return appendSpan( t.ucs4_str(), static_cast<UT_uint32>(t.length()) );
 }
 
 
@@ -317,7 +317,7 @@ UT_Confidence_t IE_ImpSniffer::recognizeContents (const char * /*szBuf*/,
 
 void IE_Imp::registerImporter (IE_ImpSniffer * s)
 {
-	UT_sint32 ndx = IE_IMP_Sniffers.size();
+	UT_sint32 ndx = static_cast<UT_sint32>(IE_IMP_Sniffers.size());
 	IE_IMP_Sniffers.push_back (s);
 
 	s->setFileType(ndx+1);
@@ -331,7 +331,7 @@ void IE_Imp::unregisterImporter (IE_ImpSniffer * s)
 
 	// Refactor the indexes
 	IE_ImpSniffer * pSniffer = nullptr;
-	UT_uint32 size  = IE_IMP_Sniffers.size();
+	UT_uint32 size  = static_cast<UT_uint32>(IE_IMP_Sniffers.size());
 	UT_uint32 i     = 0;
 	for( i = ndx-1; i < size; i++)
 	{
@@ -348,7 +348,7 @@ void IE_Imp::unregisterImporter (IE_ImpSniffer * s)
 void IE_Imp::unregisterAllImporters ()
 {
 	IE_ImpSniffer * pSniffer = nullptr;
-	UT_uint32 size = IE_IMP_Sniffers.size();
+	UT_uint32 size = static_cast<UT_uint32>(IE_IMP_Sniffers.size());
 
 	for (UT_uint32 i = 0; i < size; i++)
 	{
@@ -1013,7 +1013,7 @@ bool IE_Imp::enumerateDlgLabels(UT_uint32 ndx,
 
 UT_uint32 IE_Imp::getImporterCount(void)
 {
-	return IE_IMP_Sniffers.size();
+	return static_cast<UT_uint32>(IE_IMP_Sniffers.size());
 }
 
 UT_Error IE_Imp::loadFile(PD_Document * doc, const char * szFilename, IEFileType ieft, const char * props, IEFileType * savedAsType)

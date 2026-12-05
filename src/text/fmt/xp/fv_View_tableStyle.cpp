@@ -687,10 +687,10 @@ bool FV_View::_borderEdgeAtXY(UT_sint32 xPos, UT_sint32 yPos,
 	r.width = pCell->getFullWidth();
 	r.height = pCell->getFullHeight();
 
-	UT_sint32 dL = labs(xPos - r.left);
-	UT_sint32 dR = labs(xPos - (r.left + r.width));
-	UT_sint32 dT = labs(yPos - r.top);
-	UT_sint32 dB = labs(yPos - (r.top + r.height));
+	UT_sint32 dL = static_cast<UT_sint32>(labs(xPos - r.left));
+	UT_sint32 dR = static_cast<UT_sint32>(labs(xPos - (r.left + r.width)));
+	UT_sint32 dT = static_cast<UT_sint32>(labs(yPos - r.top));
+	UT_sint32 dB = static_cast<UT_sint32>(labs(yPos - (r.top + r.height)));
 	UT_sint32 dMin = UT_MIN(UT_MIN(dL, dR), UT_MIN(dT, dB));
 	/* ~12 px of tolerance at 1440 lu/in, 96 dpi */
 	const UT_sint32 iSlop = 200;

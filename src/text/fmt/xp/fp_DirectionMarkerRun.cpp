@@ -269,7 +269,7 @@ void fp_DirectionMarkerRun::_draw(dg_DrawArgs* pDA)
 	_setHeight(getGraphics()->getFontHeight());
 	m_iXoffText = pDA->xoff;
 
-	m_iYoffText = pDA->yoff - iAscent;
+	m_iYoffText = static_cast<UT_uint32>(pDA->yoff - iAscent);
 	xxx_UT_DEBUGMSG(("fp_DirectionMarkerRun::draw: width %d\n", m_iDrawWidth));
 
 	if (bIsSelected)

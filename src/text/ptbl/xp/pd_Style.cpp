@@ -442,7 +442,7 @@ bool PD_Style::getAllAttributes(PP_PropertyVector & vAttribs, UT_sint32 depth) c
 //
 // This method will be recursively called to basedon style
 //
-	UT_sint32 count = getAttributeCount();
+	UT_sint32 count = static_cast<UT_sint32>(getAttributeCount());
 	const gchar * szName = nullptr;
 	const gchar * szValue = nullptr;
 	for (UT_sint32 i = 0; i < count; i++) {
@@ -477,7 +477,7 @@ bool PD_Style::getAllProperties(PP_PropertyVector & vProps, UT_sint32 depth) con
 //
 // This method will be recursively called to basedon style
 //
-	UT_sint32 count = getPropertyCount();
+	UT_sint32 count = static_cast<UT_sint32>(getPropertyCount());
 	const gchar * szName = nullptr;
 	const gchar * szValue = nullptr;
 

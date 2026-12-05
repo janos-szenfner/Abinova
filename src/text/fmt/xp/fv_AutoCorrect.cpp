@@ -626,7 +626,7 @@ bool FV_View::_autoCorrectRun(bool bOnEnter)
 		UT_uint32 iReal = 0;
 		m_pDoc->deleteSpan(posRep, posRep + repLen, nullptr, iReal);
 		m_pDoc->insertSpan(posRep, uRep.ucs4_str(),
-						   uRep.length(), const_cast<PP_AttrProp *>(pAP));
+						   static_cast<UT_uint32>(uRep.length()), const_cast<PP_AttrProp *>(pAP));
 		iDelta += static_cast<UT_sint32>(uRep.length()) -
 			static_cast<UT_sint32>(repLen);
 	}

@@ -111,7 +111,7 @@ UT_sint32 GR_Image::GetOffsetFromLeft(GR_Graphics * pG, UT_sint32 pad, UT_sint32
   double ddTop = static_cast<double>(diTop);
   double ddHeight = static_cast<double>(diHeight);
   GR_Image_Point * pPoint = nullptr;
-  UT_uint32 nPts = m_vecOutLine.size()/2;
+  UT_uint32 nPts = static_cast<UT_uint32>(m_vecOutLine.size()/2);
   for(i=0; i < nPts;i++)
   {
     pPoint = m_vecOutLine[i];
@@ -195,7 +195,7 @@ UT_sint32 GR_Image::GetOffsetFromRight(GR_Graphics * pG, UT_sint32 pad, UT_sint3
   double ddTop = static_cast<double>(diTop);
   double ddHeight = static_cast<double>(diHeight);
   GR_Image_Point * pPoint = nullptr;
-  UT_sint32 nPts = m_vecOutLine.size()/2;
+  UT_sint32 nPts = static_cast<UT_sint32>(m_vecOutLine.size()/2);
   for(i=nPts; i < m_vecOutLine.size();i++)
   {
     pPoint = m_vecOutLine[i];

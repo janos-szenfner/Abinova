@@ -280,7 +280,6 @@ void EV_UnixMouse::mouseMotion(AV_View* pView, GdkEvent *e, gdouble ev_x, gdoubl
 	else
 	{
 		UT_ASSERT(UT_SHOULD_NOT_HAPPEN);
-		emc = m_contextState;
 		return;
 	}
 

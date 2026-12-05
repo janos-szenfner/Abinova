@@ -227,45 +227,45 @@ UT_Error IE_Imp_OpenXML::_loadFile (GsfInput * oo_src)
 
 	UT_DEBUGMSG(("Building the data model...\n"));
 	//These calls build the data model
-	if (UT_OK != (ret = mgr->parseDocumentFootnotes()))
+	if (UT_OK != mgr->parseDocumentFootnotes())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document footnotes\n"));
 	}
 
-	if (UT_OK != (ret = mgr->parseDocumentEndnotes()))
+	if (UT_OK != mgr->parseDocumentEndnotes())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document endnotes\n"));
 	}
 
 	// word/comments.xml is optional; absence is not an error
-	if (UT_OK != (ret = mgr->parseDocumentComments()))
+	if (UT_OK != mgr->parseDocumentComments())
 	{
 		UT_DEBUGMSG(("OpenXML import: no comments part to parse\n"));
 	}
 
-	if (UT_OK != (ret = mgr->parseDocumentTheme()))
+	if (UT_OK != mgr->parseDocumentTheme())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document theme\n"));
 	}
 
 	// fontTable feeds the font manager's substitution data, so it must
 	// be parsed before styles/document run properties are resolved
-	if (UT_OK != (ret = mgr->parseDocumentFontTable()))
+	if (UT_OK != mgr->parseDocumentFontTable())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document font table\n"));
 	}
 
-	if (UT_OK != (ret = mgr->parseDocumentSettings()))
+	if (UT_OK != mgr->parseDocumentSettings())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document settings\n"));
 	}
 
-	if (UT_OK != (ret = mgr->parseDocumentStyles()))
+	if (UT_OK != mgr->parseDocumentStyles())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document styles\n"));
 	}
 
-	if (UT_OK != (ret = mgr->parseDocumentNumbering()))
+	if (UT_OK != mgr->parseDocumentNumbering())
 	{
 		UT_DEBUGMSG(("OpenXML import: failed to parse the document numbering\n"));
 	}

@@ -304,7 +304,7 @@ public:									// we create...
 			return;
 		}
 		UT_UCS4String ucsText(text);
-		wd->m_pUnixToolbar->toolbarEvent(wd, ucsText.ucs4_str(), ucsText.length());
+		wd->m_pUnixToolbar->toolbarEvent(wd, ucsText.ucs4_str(), static_cast<UT_uint32>(ucsText.length()));
 		g_free (buffer);
 	}
 
@@ -339,7 +339,7 @@ s_fore_color_changed (GtkColorChooser *cc,
 								 static_cast<int>(color->blue  * 255));
 	s_popdown_color_popover(GTK_WIDGET(cc));
 	UT_UCS4String ucs = str.ucs4_str();
-	wd->m_pUnixToolbar->toolbarEvent(wd, ucs.ucs4_str(), str.size());
+	wd->m_pUnixToolbar->toolbarEvent(wd, ucs.ucs4_str(), static_cast<UT_uint32>(str.size()));
 }
 
 static void
@@ -358,7 +358,7 @@ s_back_color_changed (GtkColorChooser *cc,
 								 static_cast<int>(color->blue  * 255));
 	s_popdown_color_popover(GTK_WIDGET(cc));
 	UT_UCS4String ucs = str.ucs4_str();
-	wd->m_pUnixToolbar->toolbarEvent(wd, ucs.ucs4_str(), str.size());
+	wd->m_pUnixToolbar->toolbarEvent(wd, ucs.ucs4_str(), static_cast<UT_uint32>(str.size()));
 }
 
 // the "automatic"/default entry of the color dropdown
@@ -770,7 +770,7 @@ bool EV_UnixToolbar::synthesize(void)
 					pControl->populate();
 					const std::vector<const char*> * v = pControl->getContents();
 					UT_ASSERT(v);
-					gint items = v->size();
+					gint items = static_cast<gint>(v->size());
 					if (ABI_IS_FONT_COMBO (combo)) {
 						const gchar **fonts = g_new0 (const gchar *, items + 1);
 						for (gint m=0; m < items; m++) {
@@ -1187,7 +1187,7 @@ bool EV_UnixToolbar::repopulateStyles(void)
 //
 // Localise and sort the style names, then refill the drop-down.
 //
-	gint items = v->size();
+	gint items = static_cast<gint>(v->size());
 	std::vector<std::string> sorted;
 	sorted.reserve (items);
 	for (gint m=0; m < items; m++) {

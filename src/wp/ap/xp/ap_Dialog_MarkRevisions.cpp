@@ -81,7 +81,7 @@ char * AP_Dialog_MarkRevisions::getRadio1Label()
 
 	UT_return_val_if_fail(pLabel,nullptr);
 	const size_t nBuff = strlen(pLabel) + 35;
-	char * pBuff = static_cast<char*>(UT_calloc(nBuff, sizeof(char)));
+	char * pBuff = static_cast<char*>(UT_calloc(static_cast<UT_uint32>(nBuff), sizeof(char)));
 
 	/* the label is a localized format string; only substitute when it
 	   contains exactly the one %d-style conversion we pass an argument for */
@@ -135,7 +135,7 @@ char * AP_Dialog_MarkRevisions::getComment1(bool utf8)
 	if (utf8)
 	{
 		UT_UTF8String comment(pC);
-		pComment = static_cast<char *>(UT_calloc(comment.byteLength() + 1, sizeof(char)));
+		pComment = static_cast<char *>(UT_calloc(static_cast<UT_uint32>(comment.byteLength() + 1), sizeof(char)));
 		UT_return_val_if_fail(pComment,nullptr);
 		pComment = strcpy(pComment, comment.utf8_str());
 	}

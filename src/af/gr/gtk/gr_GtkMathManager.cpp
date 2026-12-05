@@ -148,7 +148,7 @@ void GR_GtkMathManager::loadEmbedData(UT_sint32 uid)
 		sMathML.appendBuf(pBuf, wc);
 	}
 	if (sMathML.size() > 0 && strchr(sMathML.utf8_str(), '<')) {
-		it->ts.parseMathML(sMathML.utf8_str(), sMathML.size());
+		it->ts.parseMathML(sMathML.utf8_str(), static_cast<int>(sMathML.size()));
 	} else {
 		/* fall back to the latex source item: cmdInsertLatexMath
 		 * pairs "MathLatex<uuid>" with "LatexMath<uuid>" */
@@ -351,7 +351,7 @@ bool GR_GtkMathManager::convert(UT_uint32 /*iConvType*/,
 	GR_MathTypesetter ts;
 	ts.parseLaTeX(sLatex.c_str());
 	UT_UTF8String sML = ts.toMathML();
-	pTo->ins(0, reinterpret_cast<const UT_Byte *>(sML.utf8_str()), sML.byteLength());
+	pTo->ins(0, reinterpret_cast<const UT_Byte *>(sML.utf8_str()), static_cast<UT_uint32>(sML.byteLength()));
 	return true;
 }
 

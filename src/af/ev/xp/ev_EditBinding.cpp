@@ -654,7 +654,7 @@ const char * EV_EditBindingMap::getShortcutFor(const EV_EditMethod * pEM) const
 					{
 						// bingo
 						bChar = true;
-						shortcut = i;
+						shortcut = static_cast<char>(i);
 
 						ems = EV_EMS_FromNumberNoShift(j);
 						break;
@@ -683,7 +683,7 @@ const char * EV_EditBindingMap::getShortcutFor(const EV_EditMethod * pEM) const
 					{
 						// bingo
 						bNVK = true;
-						shortcut = i;
+						shortcut = static_cast<char>(i);
 
 						ems = EV_EMS_FromNumber(j);
 						break;
@@ -721,7 +721,7 @@ const char * EV_EditBindingMap::getShortcutFor(const EV_EditMethod * pEM) const
 		 else
 			shortcut = static_cast<char>(toupper (static_cast<unsigned char>(shortcut))); 
 	            
-		int len = strlen(buf);
+		int len = static_cast<int>(strlen(buf));
 		buf[len] = shortcut;
 	}
 	else

@@ -158,7 +158,7 @@ bool XAP_FrameImpl::_updateTitle()
 		if (perm && !perm->owner_write)
 		{
 			if(pSS->getValueUTF8(XAP_STRING_ID_ReadOnly,s))
-				lenRO = s.size();
+				lenRO = static_cast<int>(s.size());
 		}
 		if (lenRO > MAX_TITLE_LENGTH)
 		{
@@ -170,7 +170,7 @@ bool XAP_FrameImpl::_updateTitle()
 		// WL_FIXME: we probably need a string truncation function, in the ut_utf8string class..
 		UT_UTF8Stringbuf::UTF8Iterator iter = sUntruncatedString.getIterator ();
 		iter = iter.start ();
-		for (int currentSize = sUntruncatedString.size(); currentSize > (MAX_TITLE_LENGTH - lenRO); currentSize--)
+		for (int currentSize = static_cast<int>(sUntruncatedString.size()); currentSize > (MAX_TITLE_LENGTH - lenRO); currentSize--)
 			iter.advance();
 		const char * szTrunc = iter.current();
 		m_pFrame->m_sTitle = szTrunc ? szTrunc : sUntruncatedString.utf8_str();

@@ -1013,9 +1013,9 @@ void fp_VerticalContainer::_drawBoundaries(dg_DrawArgs* pDA)
 
     if(getPage()->getDocLayout()->getView()->getShowPara() && getGraphics()->queryProperties(GR_Graphics::DGP_SCREEN)){
         UT_sint32 xoffBegin = pDA->xoff - getGraphics()->tlu(1);
-        UT_sint32 yoffBegin = pDA->yoff - getGraphics()->tlu(1);
+        UT_sint32 yoffBegin = static_cast<UT_sint32>(pDA->yoff - getGraphics()->tlu(1));
         UT_sint32 xoffEnd = pDA->xoff + m_iWidth + getGraphics()->tlu(2);
-        UT_sint32 yoffEnd = pDA->yoff + m_iMaxHeight + getGraphics()->tlu(2);
+        UT_sint32 yoffEnd = static_cast<UT_sint32>(pDA->yoff + m_iMaxHeight + getGraphics()->tlu(2));
 
 		UT_RGBColor clrShowPara(127,127,127);
 
@@ -1152,7 +1152,7 @@ void fp_VerticalContainer::draw(dg_DrawArgs* pDA)
 			if(pTab->isThisBroken())
 				da.xoff = pDA->xoff + pTab->getMasterTable()->getX();
 
-			UT_sint32 iTableBot = da.yoff + pTab->getHeight();
+			UT_sint32 iTableBot = static_cast<UT_sint32>(da.yoff + pTab->getHeight());
 			/* we're in the table if iTableBot < ytop, or table top > ybot */
 			bInTable = !(iTableBot < ytop || da.yoff > ybot);
 		}
@@ -1164,17 +1164,17 @@ void fp_VerticalContainer::draw(dg_DrawArgs* pDA)
 			if(pTOC->isThisBroken())
 				da.xoff = pDA->xoff + pTOC->getMasterTOC()->getX();
 
-			UT_sint32 iTOCBot = da.yoff + pTOC->getHeight();
+			UT_sint32 iTOCBot = static_cast<UT_sint32>(da.yoff + pTOC->getHeight());
 			/* we're in the table if iTableBot < ytop, or table top > ybot */
 			bInTOC = !(iTOCBot < ytop || da.yoff > ybot);
 		}
 
-		UT_sint32 sumHeight = static_cast<long>(pContainer->getHeight()) + (ybot-ytop);
+		UT_sint32 sumHeight = static_cast<UT_sint32>(static_cast<long>(pContainer->getHeight()) + (ybot-ytop));
 		UT_sint32 totDiff;
 		if(da.yoff < ytop)
-			totDiff = ybot - da.yoff;
+			totDiff = static_cast<UT_sint32>(ybot - da.yoff);
 		else
-			totDiff = da.yoff + pContainer->getHeight() - ytop;
+			totDiff = static_cast<UT_sint32>(da.yoff + pContainer->getHeight() - ytop);
 
 //		if(bTable || (da.yoff >= ytop && da.yoff <= ybot) || (ydiff >= ytop && ydiff <= ybot))
 		if((bInTable || bInTOC) || (totDiff < sumHeight)  || (pClipRect == nullptr))
@@ -1931,7 +1931,7 @@ void fp_Column::_drawBoundaries(dg_DrawArgs* pDA)
     {
         getGraphics()->setColor(getPage()->getDocLayout()->getView()->getColorShowPara());
         UT_sint32 xoffBegin = pDA->xoff - getGraphics()->tlu(1);
-        UT_sint32 yoffBegin = pDA->yoff - getGraphics()->tlu(1);
+        UT_sint32 yoffBegin = static_cast<UT_sint32>(pDA->yoff - getGraphics()->tlu(1));
         UT_sint32 xoffEnd = pDA->xoff + getWidth() + getGraphics()->tlu(2);
 
         UT_sint32 iHeight = 0;
@@ -1951,7 +1951,7 @@ void fp_Column::_drawBoundaries(dg_DrawArgs* pDA)
 				pCol = pCol->getFollower();
 			}
 		}
-		UT_sint32 yoffEnd = pDA->yoff + iHeight + getGraphics()->tlu(2);
+		UT_sint32 yoffEnd = static_cast<UT_sint32>(pDA->yoff + iHeight + getGraphics()->tlu(2));
 
 		GR_Painter painter(getGraphics());
 
@@ -2494,9 +2494,9 @@ void fp_ShadowContainer::_drawHdrFtrBoundaries(dg_DrawArgs * pDA)
 // These magic numbers stop clearscreens from blanking the lines
 //
 	m_ixoffBegin = pDA->xoff-2;
-	m_iyoffBegin = pDA->yoff+2;
+	m_iyoffBegin = static_cast<UT_sint32>(pDA->yoff+2);
 	m_ixoffEnd = pDA->xoff + getWidth() + getGraphics()->tlu(1);
-	m_iyoffEnd = pDA->yoff + getMaxHeight() - getGraphics()->tlu(1);
+	m_iyoffEnd = static_cast<UT_sint32>(pDA->yoff + getMaxHeight() - getGraphics()->tlu(1));
 
 	GR_Painter painter(getGraphics());
 

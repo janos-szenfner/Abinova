@@ -194,7 +194,7 @@ bool AP_UnixClipPane::pasteIndex(UT_uint32 idx)
 	PD_Document * pDoc = pView->getDocument();
 	UT_UCS4String us(text);
 	const UT_UCS4Char * buf = us.ucs4_str();
-	const UT_uint32 total = us.length();
+	const UT_uint32 total = static_cast<const UT_uint32>(us.length());
 
 	/* one undo unit for the whole paste; line breaks become real
 	 * paragraph breaks so multi-line items reflow properly */

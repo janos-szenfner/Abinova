@@ -106,7 +106,7 @@ void fp_RDFAnchorRun::_draw(dg_DrawArgs* pDA)
 
 	getLine()->getScreenOffsets(this, xoff, yoff);
 
-	UT_sint32 iYdraw =  pDA->yoff - getAscent()-1;
+	UT_sint32 iYdraw =  static_cast<UT_sint32>(pDA->yoff - getAscent()-1);
 
 	UT_uint32 iRunBase = getBlock()->getPosition() + getBlockOffset();
 	UT_sint32 iFillTop = iYdraw+1;
@@ -142,11 +142,11 @@ void fp_RDFAnchorRun::_draw(dg_DrawArgs* pDA)
 	pG->setFont(_getFont());
 	pG->setColor(_getView()->getColorAnnotation(this));
 //	UT_DEBUGMSG(("Drawing string m_sValue %s \n",m_sValue.utf8_str()));
-	painter.drawChars(m_sValue.ucs4_str().ucs4_str(), 0,m_sValue.ucs4_str().size(), pDA->xoff,iYdraw, nullptr);
+	painter.drawChars(m_sValue.ucs4_str().ucs4_str(), 0,static_cast<int>(m_sValue.ucs4_str().size()), pDA->xoff,iYdraw, nullptr);
 //
 // Draw underline/overline/strikethough
 //
-	UT_sint32 yTopOfRun = pDA->yoff - getAscent()-1; // Hack to remove
+	UT_sint32 yTopOfRun = static_cast<UT_sint32>(pDA->yoff - getAscent()-1); // Hack to remove
 	                                                 //character dirt
 	drawDecors( xoff, yTopOfRun,pG);
 
@@ -261,7 +261,7 @@ UT_sint32 fp_RDFAnchorRun::calcWidth(void)
     {
         iNewWidth = getGraphics()->measureString(m_sValue.ucs4_str().ucs4_str(),
                                                  0,
-                                                 m_sValue.ucs4_str().size(),
+                                                 static_cast<int>(m_sValue.ucs4_str().size()),
                                                  nullptr);
     }
 //    UT_ASSERT(iNewWidth > 0);

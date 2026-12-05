@@ -638,7 +638,7 @@ bool AP_StatusBar::notify(AV_View * pView, const AV_ChangeMask mask)
 
     // Let each field on the status bar update itself accordingly.
     UT_ASSERT_HARMLESS(pView==m_pView);
-    UT_uint32 kLimit = m_vecFields.size();
+    UT_uint32 kLimit = static_cast<UT_uint32>(m_vecFields.size());
     UT_uint32 k;
 
     for (k = 0; k < kLimit; k++) {

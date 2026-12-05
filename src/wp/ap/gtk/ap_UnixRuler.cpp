@@ -49,7 +49,7 @@ AP_UnixRuler::AP_UnixRuler(XAP_Frame* /*pFrame*/)
 {
     // change ruler color on theme change
     GtkSettings *settings = gtk_settings_get_default();
-    m_iBackgroundRedrawID = g_signal_connect(
+    m_iBackgroundRedrawID = (guint) g_signal_connect(
         G_OBJECT(settings), "notify::gtk-application-prefer-dark-theme",
         G_CALLBACK(ruler_style_context_changed), static_cast<gpointer>(this));
 }

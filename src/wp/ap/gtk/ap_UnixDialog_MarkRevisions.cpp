@@ -141,7 +141,6 @@ void AP_UnixDialog_MarkRevisions::constructWindowContents ( GtkWidget * containe
 			 gtk_box_append(GTK_BOX(vbox1), lbl1);
 		 }
 		 radiobutton2 = abi_radio_button_new_with_label(vbox1_group, getRadio2Label());
-		 vbox1_group = radiobutton2;
 		 
 		 if (isRev ())
 			 gtk_widget_set_visible(radiobutton2, TRUE);

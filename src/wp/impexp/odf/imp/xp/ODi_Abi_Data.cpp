@@ -409,7 +409,7 @@ UT_Error ODi_Abi_Data::_loadStream (GsfInfile* oo,
                 g_object_unref (G_OBJECT (input));
                 return UT_ERROR;
             }
-            buf->append(static_cast<const UT_Byte *>(data), len);
+            buf->append(static_cast<const UT_Byte *>(data), static_cast<UT_uint32>(len));
         }
     }
   
@@ -434,7 +434,7 @@ void ODi_Abi_Data::_splitDirectoryAndFileName(const gchar* pHRef, UT_String& dir
     }
 
     int nChars = 0;
-    int len = href.length();
+    int len = static_cast<int>(href.length());
     for (int i = iStart; i < len; i++) {
         if (href[i] == '/') {
             break;

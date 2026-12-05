@@ -65,7 +65,7 @@ static void _call_edit_method(XAP_Frame * pFrame, const char * szMethod,
 	EV_EditMethod * pEM = pEMC->findEditMethodByName(szMethod);
 	UT_return_if_fail(pEM);
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? strlen(szData) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
 	pEM->Fn(_doc_dialog_view(pFrame), &emcd);
 }
 
@@ -746,10 +746,10 @@ GtkWidget * AP_UnixDialog_Document::_constructWindow()
 
 void AP_UnixDialog_Document::_readWidgets()
 {
-	setMarginTop(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wSpinTop)));
+	setMarginTop(static_cast<float>(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wSpinTop))));
 	setMarginBottom(gtk_spin_button_get_value(
 		GTK_SPIN_BUTTON(m_wSpinBottom)));
-	setMarginLeft(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wSpinLeft)));
+	setMarginLeft(static_cast<float>(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wSpinLeft))));
 	setMarginRight(gtk_spin_button_get_value(
 		GTK_SPIN_BUTTON(m_wSpinRight)));
 	setMarginGutter(gtk_spin_button_get_value(

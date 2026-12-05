@@ -246,7 +246,7 @@ UT_Error OXML_Element_Row::addChildrenToPT(PD_Document * pDocument)
 	OXML_ElementVector children = getChildren();
 	for (i = 0; i < children.size(); i++)
 	{
-		m_currentColumnNumber = i;
+		m_currentColumnNumber = static_cast<int>(i);
 
 		if(bgColor && ((children[i]->getProperty("background-color", szValue) != UT_OK) || !szValue))
 		{

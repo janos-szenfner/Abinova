@@ -127,7 +127,7 @@ UT_Error IE_Imp_XML::_loadFile(GsfInput * input)
 			return m_error;
 		}
 
-	UT_Error err = parser->parse (bytes, num_bytes);
+	UT_Error err = parser->parse (bytes, static_cast<UT_uint32>(num_bytes));
 	
 	if ((err != UT_OK) && (err != UT_IE_SKIPINVALID))
 		m_error = UT_IE_BOGUSDOCUMENT;
@@ -421,12 +421,12 @@ void IE_Imp_XML::charData(const gchar *s, int len)
 
 UT_uint32 IE_Imp_XML::_getInlineDepth(void) const
 {
-	return m_nstackFmtStartIndex.size();
+	return static_cast<UT_uint32>(m_nstackFmtStartIndex.size());
 }
 
 void IE_Imp_XML::_pushInlineFmt(const PP_PropertyVector & atts)
 {
-	UT_uint32 start = m_vecInlineFmt.size() + 1;
+	UT_uint32 start = static_cast<UT_uint32>(m_vecInlineFmt.size() + 1);
 
 	m_vecInlineFmt.insert(m_vecInlineFmt.end(),
 						  atts.begin(), atts.end());

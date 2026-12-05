@@ -720,7 +720,7 @@ void UT_UTF8Stringbuf::decodeURL()
 					UT_ASSERT_HARMLESS( iCacheNeeded == iCachePos );
 					
 					// append the cache to our buffer
-					UT_uint32 iLenBuff = strlen(buff);
+					UT_uint32 iLenBuff = static_cast<UT_uint32>(strlen(buff));
 					char * p = buff + iLenBuff;
 					strcat(p, utf8cache);
 
@@ -748,7 +748,7 @@ void UT_UTF8Stringbuf::decodeURL()
 			else
 			{
 				const char * p = J.current();
-				UT_uint32 iLen = p ? p - ptr : strlen(ptr);
+				UT_uint32 iLen = p ? static_cast<UT_uint32>(p - ptr) : static_cast<UT_uint32>(strlen(ptr));
 				strncat(buff, ptr, iLen);
 			}
 		}

@@ -340,7 +340,7 @@ void AP_UnixThesaurusPane::_s_replace_clicked(GtkButton * /*btn*/,
 	if (term.empty())
 		return;
 	UT_UCS4String u(term);
-	pView->replaceThesaurusWord(u.ucs4_str(), u.length());
+	pView->replaceThesaurusWord(u.ucs4_str(), static_cast<UT_uint32>(u.length()));
 	s_focusDoc(self->m_pFrame);
 }
 

@@ -421,7 +421,7 @@ void fp_MathRun::_draw(dg_DrawArgs* pDA)
 	// need to clear full height of line, in case we had a selection
 
 	UT_sint32 iFillHeight = getLine()->getHeight();
-	UT_sint32 iFillTop = pDA->yoff - getLine()->getAscent();
+	UT_sint32 iFillTop = static_cast<UT_sint32>(pDA->yoff - getLine()->getAscent());
 
 	UT_uint32 iSelAnchor = pView->getSelectionAnchor();
 	UT_uint32 iPoint = pView->getPoint();
@@ -448,12 +448,12 @@ void fp_MathRun::_draw(dg_DrawArgs* pDA)
 	}
 	else
 	{
-	  Fill(getGraphics(),pDA->xoff, pDA->yoff - getLine()->getAscent(), getWidth(), iLineHeight);
+	  Fill(getGraphics(),pDA->xoff, static_cast<UT_sint32>(pDA->yoff - getLine()->getAscent()), getWidth(), iLineHeight);
 	}
 	getMathManager()->setColor(m_iMathUID,getFGColor());
 	UT_Rect rec;
 	rec.left = pDA->xoff;
-	rec.top = pDA->yoff;
+	rec.top = static_cast<UT_sint32>(pDA->yoff);
 	rec.height = getHeight();
 	rec.width = getWidth();
 	if(getMathManager()->isDefault())

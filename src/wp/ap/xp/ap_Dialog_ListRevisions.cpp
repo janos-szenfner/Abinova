@@ -85,7 +85,7 @@ const char * AP_Dialog_ListRevisions::getColumn4Label() const
 UT_uint32 AP_Dialog_ListRevisions::getItemCount() const
 {
 	UT_return_val_if_fail(m_pDoc,0);
-	return m_pDoc->getRevisions().size() + 1;
+	return static_cast<UT_uint32>(m_pDoc->getRevisions().size() + 1);
 }
 
 UT_uint32 AP_Dialog_ListRevisions::getNthItemId(UT_uint32 n) const
@@ -193,7 +193,7 @@ char * AP_Dialog_ListRevisions::getNthItemText(UT_uint32 n, bool utf8) const
 		if (utf8)
 		{
 			UT_UTF8String comment(pC);
-			pComment = static_cast<char *>(UT_calloc(comment.byteLength() + 1, sizeof(char)));
+			pComment = static_cast<char *>(UT_calloc(static_cast<UT_uint32>(comment.byteLength() + 1), sizeof(char)));
 			UT_return_val_if_fail(pComment,nullptr);
 			pComment = strcpy(pComment, comment.utf8_str());
 		}

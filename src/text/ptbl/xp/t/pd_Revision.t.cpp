@@ -66,11 +66,11 @@ struct RevDoc
 			return false;
 		if (!doc->appendStrux(PTX_Block, PP_NOPROPS, &sdhBlock1))
 			return false;
-		if (!doc->appendSpan(p1.ucs4_str(), p1.length()))
+		if (!doc->appendSpan(p1.ucs4_str(), static_cast<UT_uint32>(p1.length())))
 			return false;
 		if (!doc->appendStrux(PTX_Block, PP_NOPROPS, &sdhBlock2))
 			return false;
-		if (!doc->appendSpan(p2.ucs4_str(), p2.length()))
+		if (!doc->appendSpan(p2.ucs4_str(), static_cast<UT_uint32>(p2.length())))
 			return false;
 
 		doc->finishRawCreation();

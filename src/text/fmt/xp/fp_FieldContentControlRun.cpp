@@ -131,7 +131,7 @@ void fp_FieldContentControlRun::_draw(dg_DrawArgs* pDA)
 		return;
 
 	const UT_sint32 iBoxX = pDA->xoff;
-	const UT_sint32 iBoxY = pDA->yoff - getAscent() - 1;
+	const UT_sint32 iBoxY = static_cast<const UT_sint32>(pDA->yoff - getAscent() - 1);
 	const UT_sint32 iBoxW = getWidth();
 	const UT_sint32 iBoxH = getAscent() + getDescent();
 	if (iBoxW <= 0 || iBoxH <= 0)

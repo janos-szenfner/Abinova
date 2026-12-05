@@ -339,7 +339,7 @@ void OXMLi_ListenerState_Numbering::handleLevel(const gchar* ilvl)
 	else
 	{
 		std::string parentListId(m_parentListId);
-		parentListId += ('0'+(atoi(ilvl)-1));				
+		parentListId += (static_cast<char>('0'+(atoi(ilvl)-1)));				
 		m_currentList->setParentId(atoi(parentListId.c_str())); //has parent (ilvl-1)
 	}
 }

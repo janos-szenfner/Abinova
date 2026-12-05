@@ -1213,7 +1213,7 @@ fetchAttributesFromAbiProps(const PP_AttrProp& rAP) {
     if (ok && pValue != nullptr) {
         UT_LocaleTransactor t(LC_NUMERIC, "C");
         if(strstr(pValue, "+")) { // "at least" spacing
-            int len = strlen(pValue);
+            int len = static_cast<int>(strlen(pValue));
 
             if((len > 1) && (pValue[len - 1] == '+')) {
                gchar* temp = const_cast<gchar*>(pValue);
@@ -1754,7 +1754,7 @@ fetchAttributesFromAbiProps(const PP_AttrProp& rAP) {
             gchar strLanguage[4];
             gchar strCountry[3];
 
-            int len = strlen(pValue);
+            int len = static_cast<int>(strlen(pValue));
             bool bLong = (len == 6);
             // Note: not all language codes are 5 characters (e.g. cop-EG)
             if ((len == 5) || bLong) {

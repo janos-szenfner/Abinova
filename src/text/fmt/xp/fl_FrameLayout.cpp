@@ -196,8 +196,8 @@ void 	fl_FrameLayout::setContainerProperties(void)
 			UT_sint32 iHeight = pG->tlu(100);
 			if(m_pGraphicImage->getType() == FGT_Raster)
 			{
-				iWidth = pG->tlu(m_pGraphicImage->getWidth());
-				iHeight = pG->tlu(m_pGraphicImage->getHeight());
+				iWidth = pG->tlu(static_cast<UT_sint32>(m_pGraphicImage->getWidth()));
+				iHeight = pG->tlu(static_cast<UT_sint32>(m_pGraphicImage->getHeight()));
 			}
 			GR_Image * pImage = m_pGraphicImage->generateImage(pG,pAP,iWidth,iHeight);
 			m_iDocImageWidth = pFrame->getFullWidth();
@@ -1134,7 +1134,7 @@ void fl_FrameLayout::_lookupProperties(const PP_AttrProp* pSectionAP)
 		{
 			double frac_width = UT_convertFraction(pszPercentWidth);
 			fl_DocSectionLayout * pDSL = getDocSectionLayout();
-			m_iWidth = frac_width*pDSL->getActualColumnWidth();
+			m_iWidth = static_cast<UT_sint32>(frac_width*pDSL->getActualColumnWidth());
 		}
 	}
 

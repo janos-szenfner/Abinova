@@ -1856,7 +1856,7 @@ void fp_TextRun::_draw(dg_DrawArgs* pDA)
 	xxx_UT_DEBUGMSG(("fp_TextRun::_draw (0x%x): m_iVisDirection %d, _getDirection() %d\n",
 					 this, m_iVisDirection, _getDirection()));
 
-  	UT_sint32 yTopOfRun = pDA->yoff - getAscent();
+  	UT_sint32 yTopOfRun = static_cast<UT_sint32>(pDA->yoff - getAscent());
 	//	UT_sint32 yTopOfRun = pDA->yoff - pG->getFontAscent(_getFont());
 	UT_sint32 yTopOfSel = yTopOfRun;
 	xxx_UT_DEBUGMSG(("_draw Text: yoff %d \n",pDA->yoff));
@@ -2146,7 +2146,7 @@ void fp_TextRun::_draw(dg_DrawArgs* pDA)
 		if(pNext && pNext->getType() == FPRUN_TEXT)
 		{
 			fp_TextRun * pT = static_cast<fp_TextRun*>(pNext);
-			UT_sint32 ytemp = pDA->yoff+(pT->getY()-getY())-pT->getAscent()-pG->tlu(1);
+			UT_sint32 ytemp = static_cast<UT_sint32>(pDA->yoff+(pT->getY()-getY())-pT->getAscent()-pG->tlu(1));
  			if (pT->m_fPosition == TEXT_POSITION_SUPERSCRIPT)
  			{
  				ytemp -= pT->getAscent() * 1/2;
@@ -2178,7 +2178,7 @@ void fp_TextRun::_draw(dg_DrawArgs* pDA)
 		if(pPrev && pPrev->getType() == FPRUN_TEXT)
 		{
 			fp_TextRun * pT = static_cast<fp_TextRun*>(pPrev);
-			UT_sint32 ytemp = pDA->yoff+(pT->getY()-getY())-pT->getAscent()-pG->tlu(1);
+			UT_sint32 ytemp = static_cast<UT_sint32>(pDA->yoff+(pT->getY()-getY())-pT->getAscent()-pG->tlu(1));
  			if (pT->m_fPosition == TEXT_POSITION_SUPERSCRIPT)
  			{
  				ytemp -= pT->getAscent() * 1/2;

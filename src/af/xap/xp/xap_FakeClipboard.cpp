@@ -75,7 +75,7 @@ XAP_FakeClipboard::~XAP_FakeClipboard()
 
 bool XAP_FakeClipboard::clearClipboard(void)
 {
-	UT_sint32 iCount = m_vecData.size();
+	UT_sint32 iCount = static_cast<UT_sint32>(m_vecData.size());
 	for (int i=0; i<iCount; i++)
 	{
 		_ClipboardItem* pItem = m_vecData[i];
@@ -107,7 +107,7 @@ bool XAP_FakeClipboard::addData(const char* format, const void* pData, UT_sint32
 
 _ClipboardItem* XAP_FakeClipboard::_findFormatItem(const char* format) const
 {
-	UT_uint32 iCount = m_vecData.size();
+	UT_uint32 iCount = static_cast<UT_uint32>(m_vecData.size());
 
 	for (UT_uint32 i=0; i<iCount; i++)
 	{

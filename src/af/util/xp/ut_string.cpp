@@ -986,7 +986,6 @@ static const char * s_pass_value (const char *& csstr)
 			if (!bQuoted)
 				if (UT_UCS4_isspace (ucs4))
 				{
-					bSpace = true;
 					break;
 				}
 			while (static_cast<unsigned char>(*++csstr) & 0x80)

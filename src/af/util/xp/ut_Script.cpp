@@ -101,7 +101,7 @@ UT_Error UT_ScriptLibrary::execute (const char * script,
 
 UT_uint32 UT_ScriptLibrary::getNumScripts () const
 {
-	return mSniffers->size ();
+	return static_cast<UT_uint32>(mSniffers->size ());
 }
 
 void UT_ScriptLibrary::registerScript ( UT_ScriptSniffer * s )
@@ -122,7 +122,7 @@ void UT_ScriptLibrary::unregisterScript ( UT_ScriptSniffer * s )
   
 	// Refactor the indexes
 	UT_ScriptSniffer * pSniffer = nullptr;
-	UT_sint32 size  = mSniffers->size();
+	UT_sint32 size  = static_cast<UT_sint32>(mSniffers->size());
 	UT_sint32 i     = 0;
 	for( i = ndx-1; i < size; i++)
     {
@@ -135,7 +135,7 @@ void UT_ScriptLibrary::unregisterScript ( UT_ScriptSniffer * s )
 void UT_ScriptLibrary::unregisterAllScripts ()
 {
 	UT_ScriptSniffer * pSniffer = nullptr;
-	UT_sint32 size = mSniffers->size();
+	UT_sint32 size = static_cast<UT_sint32>(mSniffers->size());
   
 	for (UT_sint32 i = 0; i < size; i++)
 	{
@@ -233,7 +233,7 @@ UT_Error UT_ScriptLibrary::constructScript(const char * szFilename,
 		// we must open in binary mode for UCS-2 compatibility
 		if ( ( f = g_fopen( szFilename, "rb" ) ) != static_cast<FILE *>(0) )
 		{
-			iNumbytes = fread(szBuf, 1, sizeof(szBuf), f);
+			iNumbytes = static_cast<int>(fread(szBuf, 1, sizeof(szBuf), f));
 			fclose(f);
 			ieft = typeForContents(szBuf, iNumbytes);
 		}

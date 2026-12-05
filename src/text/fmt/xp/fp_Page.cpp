@@ -1270,9 +1270,9 @@ void fp_Page::_drawCropMarks(dg_DrawArgs* pDA)
         UT_sint32 iBottomMargin = pFirstSectionLayout->getBottomMargin();
 
         UT_sint32 xoffStart = pDA->xoff + iLeftMargin - pDA->pG->tlu(1);
-        UT_sint32 yoffStart = pDA->yoff + iTopMargin - pDA->pG->tlu(1);
+        UT_sint32 yoffStart = static_cast<UT_sint32>(pDA->yoff + iTopMargin - pDA->pG->tlu(1));
         UT_sint32 xoffEnd = pDA->xoff + getWidth() - iRightMargin + pDA->pG->tlu(2);
-        UT_sint32 yoffEnd = pDA->yoff + getHeight() - iBottomMargin + pDA->pG->tlu(2);
+        UT_sint32 yoffEnd = static_cast<UT_sint32>(pDA->yoff + getHeight() - iBottomMargin + pDA->pG->tlu(2));
 
         UT_sint32 iLeftWidth = UT_MIN(iLeftMargin,pDA->pG->tlu(20));
         UT_sint32 iRightWidth = UT_MIN(iRightMargin,pDA->pG->tlu(20));
@@ -1529,7 +1529,7 @@ void fp_Page::_drawLineNumbers(dg_DrawArgs* pDA)
 				ln.distance : UT_convertToLogicalUnits("0.1in");
 
 			const UT_sint32 iColX = pDA->xoff + pCol->getX();
-			const UT_sint32 iColY = pDA->yoff + pCol->getY(pDA->pG);
+			const UT_sint32 iColY = static_cast<const UT_sint32>(pDA->yoff + pCol->getY(pDA->pG));
 			UT_uint32 iNum = _columnStartNumber(pCol, ln);
 
 			const UT_uint32 iConCount = pCol->countCons();
@@ -1556,7 +1556,7 @@ void fp_Page::_drawLineNumbers(dg_DrawArgs* pDA)
 						 pStr < pBuf + sizeof(pBuf) / sizeof(pBuf[0]) - 1; s++)
 					*pStr++ = static_cast<UT_UCS4Char>(*s);
 				*pStr = 0;
-				const UT_uint32 iLen = pStr - pBuf;
+				const UT_uint32 iLen = static_cast<const UT_uint32>(pStr - pBuf);
 
 				int iCharWidths[24];
 				pDA->pG->measureString(pBuf, 0, iLen, iCharWidths);
@@ -1641,7 +1641,7 @@ void fp_Page::_drawWatermark(dg_DrawArgs* pDA)
 				pImg->applyBlipEffects(fx);
 				painter.drawImage(pImg,
 								  pDA->xoff + (iPageW - iW) / 2,
-								  pDA->yoff + (iPageH - iH) / 2);
+								  static_cast<UT_sint32>(pDA->yoff + (iPageH - iH) / 2));
 				delete pImg;
 			}
 		}
@@ -1664,7 +1664,7 @@ void fp_Page::_drawWatermark(dg_DrawArgs* pDA)
 
 	UT_UCS4String sText(szText);
 	const UT_UCS4Char * pChars = sText.ucs4_str();
-	const UT_uint32 iLen = sText.length();
+	const UT_uint32 iLen = static_cast<const UT_uint32>(sText.length());
 	if (!iLen)
 		return;
 
@@ -1728,7 +1728,7 @@ void fp_Page::_drawWatermark(dg_DrawArgs* pDA)
 	if (cr)
 	{
 		const double dCx = pG->tdu(pDA->xoff + iPageW / 2);
-		const double dCy = pG->tdu(pDA->yoff + iPageH / 2);
+		const double dCy = pG->tdu(static_cast<UT_sint32>(pDA->yoff + iPageH / 2));
 		cairo_save(cr);
 		cairo_translate(cr, dCx, dCy);
 		cairo_rotate(cr, -M_PI / 4.0);
@@ -1812,9 +1812,9 @@ void fp_Page::_drawPageBorders(dg_DrawArgs* pDA)
 
 	/* reference edges in draw coords */
 	UT_sint32 iL = pDA->xoff;
-	UT_sint32 iT = pDA->yoff;
+	UT_sint32 iT = static_cast<UT_sint32>(pDA->yoff);
 	UT_sint32 iR = pDA->xoff + getWidth();
-	UT_sint32 iB = pDA->yoff + getHeight();
+	UT_sint32 iB = static_cast<UT_sint32>(pDA->yoff + getHeight());
 	if (bFromText)
 	{
 		iL += pDSL->getLeftMargin();
@@ -1913,7 +1913,7 @@ void fp_Page::draw(dg_DrawArgs* pDA, bool /*bAlwaysUseWhiteBackground*/)
 	{
 		xxx_UT_DEBUGMSG(("Doing a rectangular color fill \n"));
  		UT_sint32 xmin = pDA->xoff;
-  		UT_sint32 ymin = pDA->yoff;
+  		UT_sint32 ymin = static_cast<UT_sint32>(pDA->yoff);
 
 		UT_sint32 height =getHeight();
 		UT_sint32 width = getWidth();
@@ -2027,7 +2027,7 @@ void fp_Page::draw(dg_DrawArgs* pDA, bool /*bAlwaysUseWhiteBackground*/)
 				// draw line between columns if required.
 
 				UT_sint32 x = pDA->xoff + (pCol->getX() + pCol->getWidth() + pNextCol->getX()) / 2;
-				UT_sint32 y = pDA->yoff + iRowY;
+				UT_sint32 y = static_cast<UT_sint32>(pDA->yoff + iRowY);
 				pDA->pG->setColor(m_pView->getColorColumnLine());
 				painter.drawLine(x, y, x, y + iRowH);
 			}

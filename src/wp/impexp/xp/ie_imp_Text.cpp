@@ -719,7 +719,7 @@ UT_Error IE_Imp_Text::_recognizeEncoding(GsfInput * fp)
 	char szBuf[4096] = "";  // 4096 ought to be enough
 	UT_sint32 iNumbytes;
 
-	iNumbytes = UT_MIN(4096, gsf_input_remaining(fp));
+	iNumbytes = (UT_sint32) UT_MIN(4096, gsf_input_remaining(fp));
 	gsf_input_read(fp, iNumbytes, reinterpret_cast<guint8 *>(szBuf));
 	gsf_input_seek(fp, 0, G_SEEK_SET);
 

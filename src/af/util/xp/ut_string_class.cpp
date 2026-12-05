@@ -349,7 +349,7 @@ UT_String UT_String_getPropVal(const UT_String & sPropertyString, const UT_Strin
 //
 // Remove trailing spaces
 //
-		UT_sint32 iSLen = strlen(szProps);
+		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));
 		while(iSLen > 0 && szProps[iSLen-1] == ' ')
 		{
 			iSLen--;
@@ -534,7 +534,7 @@ void UT_String_removeProperty(UT_String & sPropertyString, const UT_String & sPr
 			szDelim++;
 		}
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szDelim) - reinterpret_cast<size_t>(szProps));
-		UT_sint32 iLen = sPropertyString.size() - offset;
+		UT_sint32 iLen = static_cast<UT_sint32>(sPropertyString.size() - offset);
 		if(sNew.size() > 0)
 		{
 			sNew += "; ";
@@ -650,7 +650,7 @@ UT_UTF8String::UT_UTF8String (const char *str, const char *encoding)
 {
 	UT_uint32 iRead, iWritten;
 	char *pUTF8Buf = UT_convert(str,
-				    strlen(str),
+				    static_cast<UT_sint32>(strlen(str)),
 				    encoding,
 				    "UTF-8",
 				    &iRead,
@@ -923,7 +923,7 @@ UT_UTF8String UT_UTF8String_getPropVal(const UT_UTF8String & sPropertyString, co
 //
 // Remove trailing spaces
 //
-		UT_sint32 iSLen = strlen(szProps);
+		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));
 		while(iSLen > 0 && szProps[iSLen-1] == ' ')
 		{
 			iSLen--;

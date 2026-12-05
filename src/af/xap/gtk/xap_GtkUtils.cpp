@@ -127,8 +127,8 @@ static gboolean s_popover_event_cb(GtkEventControllerLegacy * ctl,
           gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(ctl)),
           parent, &from, &pt) &&
         pt.x >= 0 && pt.y >= 0 &&
-        pt.x <= gtk_widget_get_width(parent) &&
-        pt.y <= gtk_widget_get_height(parent))
+        pt.x <= static_cast<float>(gtk_widget_get_width(parent)) &&
+        pt.y <= static_cast<float>(gtk_widget_get_height(parent)))
       return FALSE;
   }
   gtk_popover_popdown(GTK_POPOVER(pop));
@@ -483,8 +483,8 @@ GdkPixbuf* xap_gdk_pixbuf_get_from_surface(cairo_surface_t* surface,
               g = (g * 255 + a / 2) / a;
               b = (b * 255 + a / 2) / a;
             }
-          drow[4*i+0] = r; drow[4*i+1] = g;
-          drow[4*i+2] = b; drow[4*i+3] = a;
+          drow[4*i+0] = static_cast<guchar>(r); drow[4*i+1] = static_cast<guchar>(g);
+          drow[4*i+2] = static_cast<guchar>(b); drow[4*i+3] = static_cast<guchar>(a);
         }
     }
   cairo_surface_destroy(img);

@@ -315,7 +315,7 @@ void AP_UnixFrame::_scrollFuncY(void * pData, UT_sint32 yoff, UT_sint32 /*yrange
 	// a keyboard motion).  push the new values into the scrollbar widgets
 	// (with clamping).  then cause the view to scroll.
 	
-	gfloat yoffNew = yoff;
+	gfloat yoffNew = static_cast<gfloat>(yoff);
 	gfloat yoffMax = gtk_adjustment_get_upper(pFrameImpl->m_pVadj) - 
 		gtk_adjustment_get_page_size(pFrameImpl->m_pVadj);
 	if (yoffMax <= 0)
@@ -333,8 +333,8 @@ void AP_UnixFrame::_scrollFuncY(void * pData, UT_sint32 yoff, UT_sint32 /*yrange
 
 	UT_sint32 dy = static_cast<UT_sint32>
 		(pG->tluD(static_cast<UT_sint32>(pG->tduD
-			   (static_cast<UT_sint32>(pView->getYScrollOffset()-yoffNew)))));
-	gfloat yoffDisc = static_cast<UT_sint32>(pView->getYScrollOffset()) - dy;
+			   (static_cast<UT_sint32>(static_cast<gfloat>(pView->getYScrollOffset())-yoffNew)))));
+	gfloat yoffDisc = static_cast<gfloat>(static_cast<UT_sint32>(pView->getYScrollOffset()) - dy);
 
 	if (pG->tdu(static_cast<UT_sint32>(yoffDisc) -
 				pView->getYScrollOffset()) == 0)
@@ -376,7 +376,7 @@ void AP_UnixFrame::_scrollFuncX(void * pData, UT_sint32 xoff, UT_sint32 /*xrange
 	// a keyboard motion).  push the new values into the scrollbar widgets
 	// (with clamping).  then cause the view to scroll.
 
-	gfloat xoffNew = xoff;
+	gfloat xoffNew = static_cast<gfloat>(xoff);
 	gfloat xoffMax = gtk_adjustment_get_upper(pFrameImpl->m_pHadj) - 
 		gtk_adjustment_get_page_size(pFrameImpl->m_pHadj);
 	if (xoffMax <= 0)
@@ -394,8 +394,8 @@ void AP_UnixFrame::_scrollFuncX(void * pData, UT_sint32 xoff, UT_sint32 /*xrange
 
 	UT_sint32 dx = static_cast<UT_sint32>
 		(pG->tluD(static_cast<UT_sint32>(pG->tduD
-			   (static_cast<UT_sint32>(pView->getXScrollOffset()-xoffNew)))));
-	gfloat xoffDisc = static_cast<UT_sint32>(pView->getXScrollOffset()) - dx;
+			   (static_cast<UT_sint32>(static_cast<gfloat>(pView->getXScrollOffset())-xoffNew)))));
+	gfloat xoffDisc = static_cast<gfloat>(static_cast<UT_sint32>(pView->getXScrollOffset()) - dx);
 
 
 	// We need to block the signal this will send. The setHScrollOffset method

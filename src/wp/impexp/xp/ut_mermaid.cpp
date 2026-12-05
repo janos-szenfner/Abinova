@@ -562,7 +562,7 @@ bool mm_renderFlow(const std::vector<std::string> & stmts,
 			len += along;
 			cross = std::max(cross, acr);
 		}
-		len += NODE_GAP * (kv.second.size() - 1);
+		len += NODE_GAP * (static_cast<double>(kv.second.size() - 1));
 		lvlCross[kv.first] = cross;
 		lvlLen[kv.first] = len;
 		crossTotal += cross;
@@ -780,7 +780,7 @@ bool mm_renderSequence(const std::vector<std::string> & lines,
 		double have = fabs(cx2 - cx1);
 		if (need > have) W += need - have;
 	}
-	double H = TOP + ROW * (msgs.size() + notes.size()) + 40;
+	double H = TOP + ROW * (static_cast<double>(msgs.size() + notes.size())) + 40;
 
 	MM_Canvas c;
 	if (!c.begin(static_cast<int>(ceil(W)), static_cast<int>(ceil(H)))) return false;
@@ -975,9 +975,9 @@ bool mm_renderGantt(const std::vector<std::string> & lines,
 	if (d1 <= d0) d1 = d0 + 1;
 
 	const double FS = 12, RH = 24, LBL_W = 150, TOPH = 46;
-	double chartW = std::max(300.0, (d1 - d0) * 24.0);
+	double chartW = std::max(300.0, (static_cast<double>(d1 - d0)) * 24.0);
 	double W = LBL_W + chartW + 20;
-	double H = TOPH + RH * tasks.size() + 24;
+	double H = TOPH + RH * static_cast<double>(tasks.size()) + 24;
 
 	MM_Canvas c;
 	if (!c.begin(static_cast<int>(ceil(W)), static_cast<int>(ceil(H)))) return false;
@@ -1004,7 +1004,7 @@ bool mm_renderGantt(const std::vector<std::string> & lines,
 		char buf[40];
 		snprintf(buf, sizeof(buf), "%04d-%02u-%02u",
 				 static_cast<int>(yy), mm2, dd2);
-		double x = LBL_W + static_cast<double>((dd - d0) )/ (d1 - d0) * chartW;
+		double x = LBL_W + static_cast<double>((dd - d0) )/ (static_cast<double>(d1 - d0)) * chartW;
 		c.text(std::min(x, W - 50), top - 14, buf, FS - 1);
 		c.line(x, top - 4, x, H - 14, true, 0.6, 0.8, 0.8, 0.8);
 	}
@@ -1023,8 +1023,8 @@ bool mm_renderGantt(const std::vector<std::string> & lines,
 		else
 		{
 			c.text(LBL_W - 8, y + RH / 2, t.name, FS - 1, 1.0, true);
-			double bx = LBL_W + static_cast<double>((t.start - d0) )/ (d1 - d0) * chartW;
-			double bw = std::max(6.0, static_cast<double>(t.dur )/ (d1 - d0) * chartW);
+			double bx = LBL_W + static_cast<double>((t.start - d0) )/ (static_cast<double>(d1 - d0)) * chartW;
+			double bw = std::max(6.0, static_cast<double>(t.dur )/ (static_cast<double>(d1 - d0)) * chartW);
 			const double * col = s_palette[(row * 3) % s_paletteN];
 			c.rect(bx, y + 5, bw, RH - 10, 3, col[0], col[1], col[2]);
 		}
@@ -1129,7 +1129,7 @@ bool mm_renderClass(const std::vector<std::string> & lines,
 		for (auto & m : cl.members)
 			w = std::max(w, meas.textW(m, FS - 1) + PAD * 2);
 		cl.w = w;
-		cl.h = (FS + 10) + cl.members.size() * (FS + 4) + 8;
+		cl.h = (FS + 10) + static_cast<double>(cl.members.size()) * (FS + 4) + 8;
 	}
 	/* grid layout: up to 3 per row */
 	double W = 30, maxRowH = 0, x = 24, y = 24, rowW = 0;
@@ -1158,12 +1158,12 @@ bool mm_renderClass(const std::vector<std::string> & lines,
 		/* clip against class rects */
 		double dx = bx - ax, dy = by - ay;
 		double t1 = 1e9;
-		if (dx) t1 = std::min(t1, (A.w / 2) / fabs(dx));
-		if (dy) t1 = std::min(t1, (A.h / 2) / fabs(dy));
+		if (static_cast<bool>(dx)) t1 = std::min(t1, (A.w / 2) / fabs(dx));
+		if (static_cast<bool>(dy)) t1 = std::min(t1, (A.h / 2) / fabs(dy));
 		x1 = ax + dx * t1; y1 = ay + dy * t1;
 		double t2 = 1e9;
-		if (dx) t2 = std::min(t2, (B.w / 2) / fabs(dx));
-		if (dy) t2 = std::min(t2, (B.h / 2) / fabs(dy));
+		if (static_cast<bool>(dx)) t2 = std::min(t2, (B.w / 2) / fabs(dx));
+		if (static_cast<bool>(dy)) t2 = std::min(t2, (B.h / 2) / fabs(dy));
 		x2 = bx - dx * t2; y2 = by - dy * t2;
 		bool dashed = r.op.find("..") != std::string::npos;
 		c.line(x1, y1, x2, y2, dashed);
@@ -1234,7 +1234,7 @@ bool mm_renderPie(const std::vector<std::string> & lines,
 		legW = std::max(legW, meas.textW(s.first, FS) +
 						meas.textW(" (100%)", FS));
 	double W = LX + legW + 40;
-	double H = std::max(2 * R + 50.0, 60.0 + slices.size() * 22);
+	double H = std::max(2 * R + 50.0, 60.0 + static_cast<double>(slices.size() * 22));
 
 	MM_Canvas c;
 	if (!c.begin(static_cast<int>(ceil(W)), static_cast<int>(ceil(H)))) return false;
@@ -1261,7 +1261,7 @@ bool mm_renderPie(const std::vector<std::string> & lines,
 		a0 = a1;
 	}
 	/* legend */
-	double ly = cy - slices.size() * 11;
+	double ly = cy - static_cast<double>(slices.size() * 11);
 	for (size_t i = 0; i < slices.size(); ++i)
 	{
 		const double * col = s_palette[i % s_paletteN];

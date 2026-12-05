@@ -244,9 +244,9 @@ bool ABI_EXPORT UT_UTF8_Base64Encode(char *& b64ptr, size_t & b64len, const char
 			unsigned char u1 = static_cast<unsigned char>(*binptr++);
 			*b64ptr++ = s_UTF8_B64Alphabet[u1>>2];
 			unsigned char u2 = static_cast<unsigned char>(*binptr++);
-			u1 = ((u1 & 0x03) << 4) | (u2 >> 4);
+			u1 = static_cast<unsigned char>(((u1 & 0x03) << 4) | (u2 >> 4));
 			*b64ptr++ = s_UTF8_B64Alphabet[u1];
-			u2 = (u2 & 0x0f) << 2;
+			u2 = static_cast<unsigned char>((u2 & 0x0f) << 2);
 			unsigned char u3 = static_cast<unsigned char>(*binptr++);
 			*b64ptr++ = s_UTF8_B64Alphabet[u2 | (u3 >> 6)];
 			*b64ptr++ = s_UTF8_B64Alphabet[u3 & 0x3f];
@@ -263,9 +263,9 @@ bool ABI_EXPORT UT_UTF8_Base64Encode(char *& b64ptr, size_t & b64len, const char
 			unsigned char u1 = static_cast<unsigned char>(*binptr++);
 			*b64ptr++ = s_UTF8_B64Alphabet[u1>>2];
 			unsigned char u2 = static_cast<unsigned char>(*binptr++);
-			u1 = ((u1 & 0x03) << 4) | (u2 >> 4);
+			u1 = static_cast<unsigned char>(((u1 & 0x03) << 4) | (u2 >> 4));
 			*b64ptr++ = s_UTF8_B64Alphabet[u1];
-			u2 = (u2 & 0x0f) << 2;
+			u2 = static_cast<unsigned char>((u2 & 0x0f) << 2);
 			*b64ptr++ = s_UTF8_B64Alphabet[u2];
 			*b64ptr++ = s_UTF8_B64Pad;
 			b64len -= 4;
@@ -275,7 +275,7 @@ bool ABI_EXPORT UT_UTF8_Base64Encode(char *& b64ptr, size_t & b64len, const char
 		{
 			unsigned char u1 = static_cast<unsigned char>(*binptr++);
 			*b64ptr++ = s_UTF8_B64Alphabet[u1>>2];
-			u1 = (u1 & 0x03) << 4;
+			u1 = static_cast<unsigned char>((u1 & 0x03) << 4);
 			*b64ptr++ = s_UTF8_B64Alphabet[u1];
 			*b64ptr++ = s_UTF8_B64Pad;
 			*b64ptr++ = s_UTF8_B64Pad;
@@ -316,7 +316,7 @@ bool ABI_EXPORT UT_UTF8_Base64Decode(char *& binptr, size_t & binlen, const char
 							switch (i)
 								{
 								case 0:
-									byte1 = static_cast<unsigned char>(b64) << 2;
+									byte1 = static_cast<unsigned char>(static_cast<unsigned char>(b64) << 2);
 									i++;
 									break;
 								case 1:
@@ -324,7 +324,7 @@ bool ABI_EXPORT UT_UTF8_Base64Decode(char *& binptr, size_t & binlen, const char
 									byte1 |= byte2 >> 4;
 									*binptr++ = static_cast<char>(byte1);
 									binlen--;
-									byte1 = (byte2 & 0x0f) << 4;
+									byte1 = static_cast<unsigned char>((byte2 & 0x0f) << 4);
 									i++;
 									break;
 								case 2:
@@ -332,7 +332,7 @@ bool ABI_EXPORT UT_UTF8_Base64Decode(char *& binptr, size_t & binlen, const char
 									byte1 |= byte2 >> 2;
 									*binptr++ = static_cast<char>(byte1);
 									binlen--;
-									byte1 = (byte2 & 0x03) << 6;
+									byte1 = static_cast<unsigned char>((byte2 & 0x03) << 6);
 									i++;
 									break;
 								default:

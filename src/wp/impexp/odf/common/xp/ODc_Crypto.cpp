@@ -258,7 +258,7 @@ UT_Error ODc_Crypto::decrypt(GsfInput* pStream, const ODc_CryptoInfo& cryptInfo,
 	unsigned char* ivec = g_base64_decode(cryptInfo.m_initVector.c_str(), &ivec_length);
 
 	// decrypt the content
-	UT_Error result = performDecrypt(pStream, salt, salt_length, cryptInfo.m_iterCount,  
+	UT_Error result = performDecrypt(pStream, salt, static_cast<UT_uint32>(salt_length), cryptInfo.m_iterCount,  
                                      ivec, ivec_length, password, cryptInfo.m_decryptedSize, pDecryptedInput);
 
 	// cleanup
@@ -353,9 +353,9 @@ UT_Error ODc_Crypto::encrypt(const guint8* plaintext, gsize plaintextSize,
     uLongf compBound = deflateBound(&zs, plaintextSize);
     unsigned char* compressed = static_cast<unsigned char*>(g_malloc(compBound));
     zs.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(plaintext));
-    zs.avail_in = plaintextSize;
+    zs.avail_in = static_cast<uInt>(plaintextSize);
     zs.next_out = compressed;
-    zs.avail_out = compBound;
+    zs.avail_out = static_cast<uInt>(compBound);
 
     int err = deflate(&zs, Z_FINISH);
     if (err != Z_STREAM_END)
@@ -424,7 +424,7 @@ UT_Error ODc_Crypto::encrypt(const guint8* plaintext, gsize plaintextSize,
     cryptInfoOut.m_algorithm = "Blowfish CFB";
     cryptInfoOut.m_keyType = "PBKDF2";
     cryptInfoOut.m_iterCount = iter_count;
-    cryptInfoOut.m_decryptedSize = plaintextSize;
+    cryptInfoOut.m_decryptedSize = static_cast<UT_uint32>(plaintextSize);
 
     *encrypted = out;
     *encryptedSize = compSize;

@@ -447,7 +447,7 @@ void XAP_UnixApp::_setAbiSuiteLibDir()
 	const char * sz = getenv("ABINOVA_DATADIR");
 	if (sz && *sz)
 	{
-		int len = strlen(sz);
+		int len = static_cast<int>(strlen(sz));
 		buf = static_cast<gchar *>(g_malloc(len+1));
 		strcpy(buf,sz);
 		char * p = buf;

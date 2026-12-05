@@ -71,7 +71,7 @@ UT_UCS4Char UT_Unicode::UTF8_to_UCS4 (const char *& buffer, size_t & length)
 		return 0;
 
 	const char * p = g_utf8_next_char (buffer);
-	UT_uint32 diff = p - buffer;
+	UT_uint32 diff = static_cast<UT_uint32>(p - buffer);
 
 	buffer += diff;
 	length -= diff;

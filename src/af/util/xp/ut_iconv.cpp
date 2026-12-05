@@ -176,7 +176,6 @@ static void s_internal_init ()
 			bool success = (static_cast<size_t>((-1) )!= UT_iconv (handle, &iptr, &ilen, &optr, &olen));
 
 			UT_iconv_close (handle);
-			handle = UT_ICONV_INVALID;
 
 			if (success) success = (olen == 0);
 			if (success) success = (obuf[0] == 0x20);
@@ -213,7 +212,6 @@ static void s_internal_init ()
 			bool success = (static_cast<size_t>((-1) )!= UT_iconv (handle, &iptr, &ilen, &optr, &olen));
 
 			UT_iconv_close (handle);
-			handle = UT_ICONV_INVALID;
 
 			if (success) success = (olen == 0);
 			if (success) success = (obuf[0] == 0x20);

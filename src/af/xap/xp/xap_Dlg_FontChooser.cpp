@@ -166,7 +166,7 @@ std::string XAP_Dialog_FontChooser::getVal(const std::string & sProp) const
  */
 void XAP_Dialog_FontChooser::setAllPropsFromVec(const std::vector<std::string> & vProps)
 {
-	UT_sint32 remCount = vProps.size();
+	UT_sint32 remCount = static_cast<UT_sint32>(vProps.size());
 	if(remCount <= 0)
 		return;
 	// BAD BAD, we have wrong count

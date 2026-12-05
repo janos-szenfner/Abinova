@@ -228,7 +228,7 @@ bool EV_EditMethodContainer::removeEditMethod(EV_EditMethod * pem)
 
 UT_uint32 EV_EditMethodContainer::countEditMethods()
 {
-	return m_countStatic + m_vecDynamicEditMethods.size();
+	return static_cast<UT_uint32>(m_countStatic + m_vecDynamicEditMethods.size());
 }
 
 EV_EditMethod * EV_EditMethodContainer::getNthEditMethod(UT_uint32 ndx)
@@ -297,7 +297,7 @@ EV_EditMethod * EV_EditMethodContainer::findEditMethodByName(const char * szName
 
 	UT_uint32 k, kLast;
 	xxx_UT_DEBUGMSG(("Linear search for it \n"));
-	kLast = m_vecDynamicEditMethods.size();
+	kLast = static_cast<UT_uint32>(m_vecDynamicEditMethods.size());
 	for (k=0; k<kLast; k++)
 	{
 		xxx_UT_DEBUGMSG(("Looking at method %d \n",k));

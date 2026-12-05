@@ -361,7 +361,7 @@ UT_Error OXML_Element_Image::_emitToPT(PD_Document * pDocument)
 			 * a round-trip still knows what part was dropped */
 			if (!pDocument->appendFmt(getAttributesWithProps()))
 				return UT_ERROR;
-			if (!pDocument->appendSpan(ucs.ucs4_str(), ucs.length()))
+			if (!pDocument->appendSpan(ucs.ucs4_str(), static_cast<UT_uint32>(ucs.length())))
 				return UT_ERROR;
 			if (!pDocument->appendFmt(PP_NOPROPS))
 				return UT_ERROR;
@@ -374,7 +374,7 @@ UT_Error OXML_Element_Image::_emitToPT(PD_Document * pDocument)
 			return UT_ERROR;
 		if (!pDocument->appendStrux(PTX_Block, PP_NOPROPS))
 			return UT_ERROR;
-		if (!pDocument->appendSpan(ucs.ucs4_str(), ucs.length()))
+		if (!pDocument->appendSpan(ucs.ucs4_str(), static_cast<UT_uint32>(ucs.length())))
 			return UT_ERROR;
 		ret = addChildrenToPT(pDocument);
 		if (ret != UT_OK)

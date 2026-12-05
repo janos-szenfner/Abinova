@@ -627,14 +627,14 @@ bool PP_AttrProp::isExactMatch(const PP_AttrProp & pMatch) const
 	s_PassedCheckSum++;
 #endif
 
-	UT_uint32 countMyAttrs = m_attributes.size();
-	UT_uint32 countMatchAttrs = pMatch.m_attributes.size();
+	UT_uint32 countMyAttrs = static_cast<UT_uint32>(m_attributes.size());
+	UT_uint32 countMatchAttrs = static_cast<UT_uint32>(pMatch.m_attributes.size());
 	if (countMyAttrs != countMatchAttrs) {
 		return false;
 	}
 
-	UT_uint32 countMyProps = m_properties.size();
-	UT_uint32 countMatchProps = pMatch.m_properties.size();
+	UT_uint32 countMyProps = static_cast<UT_uint32>(m_properties.size());
+	UT_uint32 countMatchProps = static_cast<UT_uint32>(pMatch.m_properties.size());
 	if (countMyProps != countMatchProps) {
 		return false;
 	}
@@ -988,12 +988,12 @@ void PP_AttrProp::_computeCheckSum(void)
 
 	for (const auto & attr : m_attributes) {
 
-		cch = attr.first.size();
+		cch = static_cast<UT_uint32>(attr.first.size());
 		m_checkSum = hashcodeBytesAP(m_checkSum, attr.first.c_str(), cch);
 
 		// rgch only holds the first 8 chars; hash exactly the copied
 		// prefix rather than relying on hashcodeBytesAP's internal clamp.
-		cch = attr.second.size();
+		cch = static_cast<UT_uint32>(attr.second.size());
 		if (cch > 8)
 			cch = 8;
 		memcpy(rgch, attr.second.c_str(), cch);
@@ -1004,7 +1004,7 @@ void PP_AttrProp::_computeCheckSum(void)
 
 	for (const auto & prop : m_properties) {
 
-		cch = prop.first.size();
+		cch = static_cast<UT_uint32>(prop.first.size());
 		if (cch > 8)
 			cch = 8;
 		memcpy(rgch, prop.first.c_str(), cch);
@@ -1012,7 +1012,7 @@ void PP_AttrProp::_computeCheckSum(void)
 		ascii_strdown(rgch, cch);
 		m_checkSum = hashcodeBytesAP(m_checkSum, rgch, cch);
 
-		cch = prop.second.size();
+		cch = static_cast<UT_uint32>(prop.second.size());
 		if (cch > 8)
 			cch = 8;
 		memcpy(rgch, prop.second.c_str(), cch);
@@ -1050,7 +1050,7 @@ PP_AttrProp & PP_AttrProp::operator=(const PP_AttrProp &other)
 		}
 	}
 
-	UT_uint32 countMyProps = other.m_properties.size();
+	UT_uint32 countMyProps = static_cast<UT_uint32>(other.m_properties.size());
 
 	for(index = 0; index < countMyProps; index++)
 	{

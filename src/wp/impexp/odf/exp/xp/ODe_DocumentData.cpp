@@ -111,25 +111,25 @@ bool ODe_DocumentData::doPostListeningWork() {
     // Build the <office:font-face-decls> element for the Styles XML file.
 
     auto pStylesVector = m_stylesAutoStyles.getParagraphStyles();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         m_stylesXMLFontDecls.addFont( (*pStylesVector)[i]->getFontName() );
     }
 
     pStylesVector = m_stylesAutoStyles.getTextStyles();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         m_stylesXMLFontDecls.addFont( (*pStylesVector)[i]->getFontName() );
     }
 
     pStylesVector = m_styles.getParagraphStylesEnumeration();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         m_stylesXMLFontDecls.addFont( (*pStylesVector)[i]->getFontName() );
     }
 
     pStylesVector = m_styles.getTextStylesEnumeration();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         m_stylesXMLFontDecls.addFont( (*pStylesVector)[i]->getFontName() );
     }
@@ -138,22 +138,22 @@ bool ODe_DocumentData::doPostListeningWork() {
     // Build the <office:font-face-decls> element for the Content XML file.
 
     pStylesVector = m_contentAutoStyles.getParagraphStyles();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         m_stylesXMLFontDecls.addFont( (*pStylesVector)[i]->getFontName() );
     }
 
     pStylesVector = m_contentAutoStyles.getTextStyles();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         m_contentXMLFontDecls.addFont( (*pStylesVector)[i]->getFontName() );
     }
 
     auto pListStyles = m_contentAutoStyles.getListStyles();
-    count = pListStyles->size();
+    count = static_cast<UT_uint32>(pListStyles->size());
     for (i=0; i<count; i++) {
         auto pListLevelStyles = (*pListStyles)[i]->getListLevelStyles();
-        count2 = pListLevelStyles->size();
+        count2 = static_cast<UT_uint32>(pListLevelStyles->size());
         for (j=0; j<count2; j++) {
             m_contentXMLFontDecls.addFont((*pListLevelStyles)[j]->getFontName());
         }
@@ -165,19 +165,19 @@ bool ODe_DocumentData::doPostListeningWork() {
     // property in any of the automatic or normal styles.
     // 
     pStylesVector = m_contentAutoStyles.getParagraphStyles();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         handleDefaultTabInterval((*pStylesVector)[i]);
     }
 
     pStylesVector = m_stylesAutoStyles.getTextStyles();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         handleDefaultTabInterval((*pStylesVector)[i]);
     }
 
     pStylesVector = m_styles.getParagraphStylesEnumeration();
-    count = pStylesVector->size();
+    count = static_cast<UT_uint32>(pStylesVector->size());
     for (i=0; i<count; i++) {
         handleDefaultTabInterval((*pStylesVector)[i]);
     }

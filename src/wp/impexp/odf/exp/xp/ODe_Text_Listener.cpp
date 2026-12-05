@@ -1359,7 +1359,7 @@ void ODe_Text_Listener::_openODListItem(const PP_AttrProp* pAP) {
         
         // It's possibly a new list level style.
         // Update our list style with info regarding this level.
-        m_pCurrentListStyle->setLevelStyle(level, *pAP);
+        m_pCurrentListStyle->setLevelStyle(static_cast<UT_uint8>(level), *pAP);
         
         m_currentListLevel++;
         
@@ -1593,10 +1593,10 @@ void ODe_Text_Listener::_openParagraphDelayed(){
     ////
     // Write the output string
     UT_uint32 oldOffsets = m_spacesOffset;
-    m_spacesOffset = m_delayedSpacesOffset;
+    m_spacesOffset = static_cast<UT_uint8>(m_delayedSpacesOffset);
     output.clear();
     _printSpacesOffset(output);
-    m_spacesOffset = oldOffsets;
+    m_spacesOffset = static_cast<UT_uint8>(oldOffsets);
     
     if (styleName.empty()) {
         output += "<text:p>";
@@ -1699,7 +1699,7 @@ void ODe_Text_Listener::_initDefaultHeadingStyles()
 	        UT_UTF8String sSourceStyle = UT_UTF8String_sprintf("toc-source-style%d", iLevel);
 	        const PP_Property* pProp = PP_lookupProperty(sSourceStyle.utf8_str());
 	        UT_continue_if_fail(pProp);
-	        m_rAuxiliaryData.m_headingStyles.addStyleName(pProp->getInitial(), iLevel);
+	        m_rAuxiliaryData.m_headingStyles.addStyleName(pProp->getInitial(), static_cast<UT_uint8>(iLevel));
 
 
 	        // gather the destination style names for all levels

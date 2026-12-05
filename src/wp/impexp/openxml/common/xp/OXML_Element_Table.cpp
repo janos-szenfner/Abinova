@@ -58,7 +58,7 @@ UT_Error OXML_Element_Table::serialize(IE_Exp_OpenXML* exporter)
 	for (i = 0; i < children.size(); i++)
 	{
 		OXML_Element_Row* r = static_cast<OXML_Element_Row*>(children[i].get());
-		r->setRowNumber(i);
+		r->setRowNumber(static_cast<int>(i));
 	}
 
 	err = this->serializeChildren(exporter);
@@ -336,7 +336,7 @@ UT_Error OXML_Element_Table::serializeChildren(IE_Exp_OpenXML* exporter)
 	OXML_ElementVector children = getChildren();
 	for (i = 0; i < children.size(); i++)
 	{
-		m_currentRowNumber = i;
+		m_currentRowNumber = static_cast<int>(i);
 		ret = children[i]->serialize(exporter);
 		if(ret != UT_OK)
 			return ret;
@@ -354,7 +354,7 @@ UT_Error OXML_Element_Table::addChildrenToPT(PD_Document * pDocument)
 	
 	for (i = 0; i < children.size(); i++)
 	{
-		m_currentRowNumber = i;
+		m_currentRowNumber = static_cast<int>(i);
 		if(children[i]->getTag() != BOOK_TAG)
 		{
 			temp = children[i]->addToPT(pDocument);

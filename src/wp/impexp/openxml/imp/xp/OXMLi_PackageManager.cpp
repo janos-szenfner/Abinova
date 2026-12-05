@@ -515,7 +515,7 @@ UT_Error OXMLi_PackageManager::_parseStream( GsfInput * stream, OXMLi_StreamList
 				return UT_ERROR;
 			}
 			cdata = reinterpret_cast<const char *>(data);
-			ret = reader.parse (cdata, len);
+			ret = reader.parse (cdata, static_cast<UT_uint32>(len));
 		}
 	}
 

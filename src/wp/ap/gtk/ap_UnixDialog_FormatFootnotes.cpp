@@ -452,28 +452,28 @@ GtkWidget * AP_UnixDialog_FormatFootnotes::_constructWindow(void)
 
 void AP_UnixDialog_FormatFootnotes::_connectSignals(void)
 {
-	m_FootnoteSpinHanderID = g_signal_connect(G_OBJECT(m_wFootnoteSpin ),
+	m_FootnoteSpinHanderID = (guint) g_signal_connect(G_OBJECT(m_wFootnoteSpin ),
 											  "changed",
 											  G_CALLBACK(s_FootInitial),
 											  reinterpret_cast<gpointer>(this));
-	m_EndnoteSpinHanderID = g_signal_connect(G_OBJECT(m_wEndnoteSpin ),
+	m_EndnoteSpinHanderID = (guint) g_signal_connect(G_OBJECT(m_wEndnoteSpin ),
 											  "changed",
 											  G_CALLBACK(s_EndInitial),
 											  reinterpret_cast<gpointer>(this));
-	m_FootStyleID = g_signal_connect(G_OBJECT(m_wFootnotesStyleMenu), "notify::selected",
+	m_FootStyleID = (guint) g_signal_connect(G_OBJECT(m_wFootnotesStyleMenu), "notify::selected",
 									 G_CALLBACK(s_menu_item_footnote_style),
 									 reinterpret_cast<gpointer>(this));
-	m_EndStyleID = g_signal_connect(G_OBJECT(m_wEndnotesStyleMenu), "notify::selected",
+	m_EndStyleID = (guint) g_signal_connect(G_OBJECT(m_wEndnotesStyleMenu), "notify::selected",
 									G_CALLBACK(s_menu_item_endnote_style),
 									reinterpret_cast<gpointer>(this));
-	m_FootNumberingID = g_signal_connect(G_OBJECT(m_wFootnoteNumberingMenu),
+	m_FootNumberingID = (guint) g_signal_connect(G_OBJECT(m_wFootnoteNumberingMenu),
 										 "notify::selected",
 										 G_CALLBACK(s_menu_item_footnote_activate),
 										 reinterpret_cast<gpointer>(this));
-	m_EndPlaceID = g_signal_connect(G_OBJECT(m_wEndnotesPlaceMenu), "notify::selected",
+	m_EndPlaceID = (guint) g_signal_connect(G_OBJECT(m_wEndnotesPlaceMenu), "notify::selected",
 					 G_CALLBACK(s_menu_item_endnote_activate),
 					 reinterpret_cast<gpointer>(this));
-	m_EndRestartSectionID = g_signal_connect(G_OBJECT(m_wEndnotesRestartOnSection ),
+	m_EndRestartSectionID = (guint) g_signal_connect(G_OBJECT(m_wEndnotesRestartOnSection ),
 										  "toggled",
 										  G_CALLBACK(s_EndRestartSection),
 										  reinterpret_cast<gpointer>(this));

@@ -250,7 +250,7 @@ static std::list<std::string> awt_only (const std::string& path) {
 	}
 
 	while (nullptr != (name = g_dir_read_name (dir))) {
-		len = strlen (name);
+		len = static_cast<int>(strlen (name));
 		if (len < 5)
 			continue;
 		suffix = name+(len-4);
@@ -331,7 +331,7 @@ GtkWidget * AP_UnixDialog_New::_constructWindow ()
 			// Add a new row to the model
 			XAP_list_store_append_text_and_int(model,
 											   UT_basename(myTemplate.c_str()),
-											   mTemplates.size()-1);
+											   static_cast<int>(mTemplates.size()-1));
 			list.pop_front();
 		}
 	}

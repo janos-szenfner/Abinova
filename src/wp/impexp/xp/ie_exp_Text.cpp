@@ -420,7 +420,7 @@ void Text_Listener::_genLineBreak(void)
 		}
 	}
 
-	m_iLineBreakLen = pMB - m_mbLineBreak;
+	m_iLineBreakLen = static_cast<int>(pMB - m_mbLineBreak);
 
 	UT_ASSERT_HARMLESS(m_iLineBreakLen && m_iLineBreakLen < 20);
 }
@@ -739,7 +739,7 @@ bool Text_Listener::populate(fl_ContainerLayout* /*sfh*/,
 				m_pie->populateFields ();
 				if(field->getValue() != nullptr) {
 					UT_UCS4String ws(field->getValue());
-					_outputData(ws.ucs4_str(),ws.length());
+					_outputData(ws.ucs4_str(),static_cast<UT_uint32>(ws.length()));
 				}
 
 				return true;

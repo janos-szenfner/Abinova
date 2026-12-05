@@ -2198,7 +2198,7 @@ void fp_Line::draw(GR_Graphics* pG)
 
 		da.yoff += pRun->getY();
 		// shortcircuit drawing if we're not included in the dirty region
-		UT_Rect runRect(da.xoff, da.yoff, pRun->getWidth(), pRun->getHeight());
+		UT_Rect runRect(da.xoff, static_cast<UT_sint32>(da.yoff), pRun->getWidth(), pRun->getHeight());
 
 		if (pRect == nullptr || pRect->intersectsRect(&runRect))
 			pRun->draw(&da);
@@ -2240,7 +2240,7 @@ void fp_Line::draw(dg_DrawArgs* pDA)
 	{
 	      xxx_UT_DEBUGMSG(("pRect in fp_Line::draw is %p \n",pRect));
 	      UT_sint32 x = pDA->xoff;
-	      UT_sint32 y = pDA->yoff - getAscent();
+	      UT_sint32 y = static_cast<UT_sint32>(pDA->yoff - getAscent());
 	      x= x - getX() + getLeftEdge();
 	      UT_sint32 width = getRightEdge() - getLeftEdge();
 	      if(!pDA->bDirtyRunsOnly)
@@ -2275,7 +2275,7 @@ void fp_Line::draw(dg_DrawArgs* pDA)
 	      }
 
 	      da.yoff += pRun->getY();
-	      UT_Rect runRect(da.xoff, da.yoff - pRun->getAscent(), pRun->getWidth(), pRun->getHeight());
+	      UT_Rect runRect(da.xoff, static_cast<UT_sint32>(da.yoff - pRun->getAscent()), pRun->getWidth(), pRun->getHeight());
 	      xxx_UT_DEBUGMSG(("fp_Line: Draw run in line at yoff %d pRun->getY() \n",da.yoff,pRun->getY()));
 	      if (!clipRect || clipRect.value().intersectsRect(&runRect))
 	      {
@@ -2309,7 +2309,7 @@ void fp_Line::draw(dg_DrawArgs* pDA)
 				UT_RGBColor c(0xf0, 0x40, 0x40);
 				painter.fillRect(c,
 								 pDA->xoff - pDA->pG->tlu(8),
-								 pDA->yoff - getAscent(),
+								 static_cast<UT_sint32>(pDA->yoff - getAscent()),
 								 pDA->pG->tlu(2), getHeight());
 				break;
 			}

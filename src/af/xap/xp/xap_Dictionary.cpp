@@ -93,14 +93,14 @@ UT_uint32 XAP_Dictionary::_writeBytes(const UT_Byte * pBytes, UT_uint32 length)
 	UT_ASSERT(pBytes);
 	UT_ASSERT(length);
 	
-	return fwrite(pBytes,sizeof(UT_Byte),length,m_fp);
+	return static_cast<UT_uint32>(fwrite(pBytes,sizeof(UT_Byte),length,m_fp));
 }
 
 bool XAP_Dictionary::_writeBytes(const UT_Byte * sz)
 {
 	UT_ASSERT(m_fp);
 	UT_ASSERT(sz);
-	int length = strlen(reinterpret_cast<const char *>(sz));
+	int length = static_cast<int>(strlen(reinterpret_cast<const char *>(sz)));
 	UT_ASSERT(length);
 	
 	return (_writeBytes(sz,length)==static_cast<UT_uint32>(length));
@@ -185,7 +185,7 @@ bool XAP_Dictionary::_parseUTF8(void)
 		default:
 			bEatLF = false;
 
-			len = g_utf8_next_char(buf) - buf;
+			len = static_cast<gint>(g_utf8_next_char(buf) - buf);
 			if (len > 1) {
 				if (fread (buf + 1, len - 1, sizeof (gchar), m_fp) != 1)
 					break;
@@ -248,7 +248,7 @@ void XAP_Dictionary::_outputUTF8(const UT_UCS4Char * data, UT_uint32 length)
 		}
 	}
 
-	_writeBytes(reinterpret_cast<const UT_Byte *>(buf.c_str()),buf.size());
+	_writeBytes(reinterpret_cast<const UT_Byte *>(buf.c_str()),static_cast<UT_uint32>(buf.size()));
 }
 
 //////////////////////////////////////////////////////////////////
@@ -299,7 +299,7 @@ bool XAP_Dictionary::addWord(const UT_UCS4Char * pWord, UT_uint32 len)
 
 bool XAP_Dictionary::addWord(const char * word)
 {
-	UT_sint32 len = strlen(word);
+	UT_sint32 len = static_cast<UT_sint32>(strlen(word));
 	if(len <=0)
 	{
 		return false;

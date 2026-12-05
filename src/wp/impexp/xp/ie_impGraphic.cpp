@@ -45,7 +45,7 @@ static std::vector<std::string> 		IE_IMP_GraphicSuffixes;
 
 void IE_ImpGraphic::registerImporter (IE_ImpGraphicSniffer * s)
 {
-	UT_sint32 ndx = IE_IMP_GraphicSniffers.size();
+	UT_sint32 ndx = static_cast<UT_sint32>(IE_IMP_GraphicSniffers.size());
 	IE_IMP_GraphicSniffers.push_back (s);
 
 	s->setType(ndx+1);
@@ -59,7 +59,7 @@ void IE_ImpGraphic::unregisterImporter (IE_ImpGraphicSniffer * s)
 
 	// Refactor the indexes
 	IE_ImpGraphicSniffer * pSniffer = nullptr;
-	UT_uint32 size  = IE_IMP_GraphicSniffers.size();
+	UT_uint32 size  = static_cast<UT_uint32>(IE_IMP_GraphicSniffers.size());
 	UT_uint32 i     = 0;
 	for( i = ndx-1; i < size; i++)
 	{
@@ -76,7 +76,7 @@ void IE_ImpGraphic::unregisterImporter (IE_ImpGraphicSniffer * s)
 void IE_ImpGraphic::unregisterAllImporters ()
 {
 	IE_ImpGraphicSniffer * pSniffer = nullptr;
-	UT_uint32 size = IE_IMP_GraphicSniffers.size();
+	UT_uint32 size = static_cast<UT_uint32>(IE_IMP_GraphicSniffers.size());
 
 	for (UT_uint32 i = 0; i < size; i++)
 	{
@@ -368,7 +368,7 @@ bool IE_ImpGraphic::enumerateDlgLabels(UT_uint32 ndx,
 
 UT_uint32 IE_ImpGraphic::getImporterCount(void)
 {
-	return IE_IMP_GraphicSniffers.size ();
+	return static_cast<UT_uint32>(IE_IMP_GraphicSniffers.size ());
 }
 
 
@@ -438,7 +438,7 @@ UT_Error IE_ImpGraphic::constructImporter(GsfInput * input,
   // when finished with it.
   UT_return_val_if_fail(ppieg, UT_ERROR);
   
-  UT_uint32 nrElements = IE_IMP_GraphicSniffers.size();
+  UT_uint32 nrElements = static_cast<UT_uint32>(IE_IMP_GraphicSniffers.size());
   
   // no filter will support IEGFT_Unknown, so we detect from the
   // suffix of the filename and the contents of the file, the real 

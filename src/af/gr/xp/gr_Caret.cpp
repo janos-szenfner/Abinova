@@ -229,7 +229,7 @@ GR_Caret::GR_Caret(GR_Graphics * pG, const std::string& sId)
 		(s_anim, this, UT_WorkerFactory::TIMER, outMode));
 	m_animWorker->set(16);
 
-	m_iCaretNumber = pG->m_vecCarets.size() + 1;
+	m_iCaretNumber = static_cast<UT_sint32>(pG->m_vecCarets.size() + 1);
 
 	setBlink (false);
 }
@@ -375,7 +375,7 @@ double GR_Caret::_animProgress(gint64 iStartUs, gint64 iNowUs) const
 	double secs = _animSecs();
 	if (secs <= 0.0)
 		return -1.0;
-	double s = (iNowUs - iStartUs) / (secs * 1000000.0);
+	double s = (static_cast<double>(iNowUs - iStartUs)) / (secs * 1000000.0);
 	return (s >= 0.0 && s < 1.0) ? s : -1.0;
 }
 
@@ -723,7 +723,7 @@ void GR_Caret::_blink(bool bExplicit)
 	UT_clock_gettime_realtime(&spec);
 
     gint64 s  = spec.tv_sec;
-    gint64 ms = static_cast<gint64>(round(spec.tv_nsec / 1.0e6)); // Convert nanoseconds to milliseconds
+    gint64 ms = static_cast<gint64>(round(static_cast<double>(spec.tv_nsec) / 1.0e6)); // Convert nanoseconds to milliseconds
 	gint64 this_time = 1000*s + ms;
 	gint64 time_between = this_time - m_iLastDrawTime;
 	m_iLastDrawTime = this_time;

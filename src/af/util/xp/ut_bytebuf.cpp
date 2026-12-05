@@ -215,7 +215,7 @@ bool UT_ByteBuf::insertFromInput(UT_uint32 iPosition, GsfInput * fp)
 
 bool UT_ByteBuf::insertFromFile(UT_uint32 iPosition, FILE * fp)
 {
-	UT_uint32 iLengthOfFile = ftell (fp);
+	UT_uint32 iLengthOfFile = static_cast<UT_uint32>(ftell (fp));
 
 	if (0 != fseek(fp, 0, SEEK_SET))
 	{

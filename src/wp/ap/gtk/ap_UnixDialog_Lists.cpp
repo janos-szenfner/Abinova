@@ -559,7 +559,7 @@ void AP_UnixDialog_Lists::setFoldLevelInGUI(void)
  */
 void AP_UnixDialog_Lists::setFoldLevel(UT_sint32 iLevel, bool bSet)
 {
-	UT_sint32 count = m_vecFoldCheck.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_vecFoldCheck.size());
 	if (iLevel < 0 || iLevel >= count)
 		return;
 
@@ -1022,7 +1022,7 @@ GtkWidget * AP_UnixDialog_Lists::_constructFoldingPage(void)
 		gtk_grid_attach(GTK_GRID(grid), wF, 0, i + 1, 1, 1);
 		gtk_widget_set_margin_start(wF, 18);
 		m_vecFoldCheck.push_back(wF);
-		m_vecFoldID.push_back(ID);
+		m_vecFoldID.push_back(static_cast<UT_sint32>(ID));
 	}
 
 	return grid;
@@ -1091,7 +1091,7 @@ void AP_UnixDialog_Lists::_setStyleModel(gint which)
 	const XAP_StringSet * pSS = XAP_App::getApp()->getStringSet();
 	UT_return_if_fail(pSS);
 
-	XAP_GtkSignalBlocker b(G_OBJECT(m_wStyleDrop), m_idStyleChanged);
+	XAP_GtkSignalBlocker b(G_OBJECT(m_wStyleDrop), static_cast<int>(m_idStyleChanged));
 	GListModel * cur =
 		gtk_drop_down_get_model(GTK_DROP_DOWN(m_wStyleDrop));
 	if (GTK_IS_STRING_LIST(cur))
@@ -1250,13 +1250,13 @@ void AP_UnixDialog_Lists::loadXPDataIntoLocal(void)
 	XAP_GtkSignalBlocker b1(
 		G_OBJECT(gtk_spin_button_get_adjustment(
 					 GTK_SPIN_BUTTON(m_wAlignListSpin))),
-		m_idAlignChanged);
+		static_cast<int>(m_idAlignChanged));
 	XAP_GtkSignalBlocker b2(
 		G_OBJECT(gtk_spin_button_get_adjustment(
 					 GTK_SPIN_BUTTON(m_wIndentAlignSpin))),
-		m_idIndentChanged);
-	XAP_GtkSignalBlocker b3(G_OBJECT(m_wDecimalEntry), m_idDecimalChanged);
-	XAP_GtkSignalBlocker b4(G_OBJECT(m_wDelimEntry), m_idDelimChanged);
+		static_cast<int>(m_idIndentChanged));
+	XAP_GtkSignalBlocker b3(G_OBJECT(m_wDecimalEntry), static_cast<int>(m_idDecimalChanged));
+	XAP_GtkSignalBlocker b4(G_OBJECT(m_wDelimEntry), static_cast<int>(m_idDelimChanged));
 
 	m_bDontUpdate = true;
 
@@ -1284,7 +1284,7 @@ void AP_UnixDialog_Lists::loadXPDataIntoLocal(void)
 			if (m_glFonts[i] == getFont())
 				break;
 		gtk_drop_down_set_selected(GTK_DROP_DOWN(m_wFontDrop),
-								   (i < m_glFonts.size()) ? i + 1 : 0);
+								   (i < m_glFonts.size()) ? static_cast<guint>(i + 1) : 0);
 	}
 
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(m_wStartSpin),
@@ -1354,9 +1354,9 @@ void AP_UnixDialog_Lists::_gatherData(void)
 		maxWidth = 600;	// sane default ~6in at 100px/in
 
 	// screen resolution is 100 pixels/inch
-	float fmaxWidthIN = (static_cast<float>(maxWidth) / 100.) - 0.6;
+	float fmaxWidthIN = static_cast<float>((static_cast<float>(maxWidth) / 100.) - 0.6);
 	setiLevel(1);
-	float f = gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wAlignListSpin));
+	float f = static_cast<float>(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wAlignListSpin)));
 	if (f > fmaxWidthIN)
 	{
 		f = fmaxWidthIN;
@@ -1364,7 +1364,7 @@ void AP_UnixDialog_Lists::_gatherData(void)
 	}
 	setfAlign(f);
 	float indent =
-		gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wIndentAlignSpin));
+		static_cast<float>(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wIndentAlignSpin)));
 	if ((indent - f) > fmaxWidthIN)
 	{
 		indent = fmaxWidthIN + f;

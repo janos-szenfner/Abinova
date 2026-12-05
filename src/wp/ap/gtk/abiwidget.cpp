@@ -1391,7 +1391,7 @@ abi_widget_get_content(AbiWidget * w, const char * extension_or_mimetype, const 
 		return nullptr;
 	}
 	gsf_output_close(GSF_OUTPUT(sink));
-	guint32 size = gsf_output_size (GSF_OUTPUT(sink));
+	guint32 size = static_cast<guint32>(gsf_output_size (GSF_OUTPUT(sink)));
 	const guint8* ibytes = gsf_output_memory_get_bytes (sink);
 	gchar * szOut = g_new (gchar, size+1);
 	if (size)
@@ -2657,7 +2657,7 @@ abi_widget_invoke_ex (AbiWidget * w, const char * mthdName,
 	// construct the call data
 	UT_UCS4String ucs4String = data ? UT_UTF8String(data).ucs4_str() : UT_UCS4String();
 	const UT_UCS4Char* actualData = data ? ucs4String.ucs4_str() : nullptr;
-	EV_EditMethodCallData calldata(actualData, (actualData ? ucs4String.size() : 0));
+	EV_EditMethodCallData calldata(actualData, (actualData ? static_cast<UT_uint32>(ucs4String.size()) : 0));
 	calldata.m_xPos = x;
 	calldata.m_yPos = y;
 

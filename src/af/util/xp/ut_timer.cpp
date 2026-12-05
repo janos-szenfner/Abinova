@@ -65,7 +65,7 @@ void UT_Timer::setCallback(UT_WorkerCallback pCallback)
 
 UT_Timer* UT_Timer::findTimer(UT_uint32 iIdentifier)
 {
-	int count = static_vecTimers.size();
+	int count = static_cast<int>(static_vecTimers.size());
 	for (int i=0; i<count; i++)
 	{
 		UT_Timer* pTimer = static_vecTimers[i];

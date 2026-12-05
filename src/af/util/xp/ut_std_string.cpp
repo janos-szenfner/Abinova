@@ -174,7 +174,7 @@ std::string UT_std_stringFromEncoding(const char* bytes,
     std::string output;
 
 	UT_uint32 iRead, iWritten;
-	char *pUTF8Buf = UT_convert(bytes, strlen(bytes),
+	char *pUTF8Buf = UT_convert(bytes, static_cast<UT_sint32>(strlen(bytes)),
                                 encoding, "UTF-8",
                                 &iRead, &iWritten);
 
@@ -197,8 +197,8 @@ bool ends_with( const std::string& s, const std::string& ending )
 
 bool starts_with( const std::string& s, const std::string& starting )
 {
-    int starting_len = starting.length();
-    int s_len = s.length();
+    int starting_len = static_cast<int>(starting.length());
+    int s_len = static_cast<int>(s.length());
 
     if( s_len < starting_len )
         return false;
@@ -222,8 +222,8 @@ std::string replace_all( const std::string& s,
                          const std::string& news )
 {
     std::string ret = s;
-    int olds_length = olds.length();
-    int news_length = news.length();
+    int olds_length = static_cast<int>(olds.length());
+    int news_length = static_cast<int>(news.length());
 
     std::string::size_type start = ret.find( olds );
     while( start != std::string::npos )
@@ -290,7 +290,7 @@ UT_ellipsisPath(const std::string & path, size_t maxlen, size_t cut)
 		return "";
 	}
 
-	UT_uint32 iPathLen = path.size();
+	UT_uint32 iPathLen = static_cast<UT_uint32>(path.size());
 	std::string s;
 
 	if(iPathLen < maxlen) {
@@ -327,7 +327,7 @@ std::string UT_std_string_getPropVal(const std::string & sPropertyString, const 
 //
 // Remove trailing spaces
 //
-		UT_sint32 iSLen = strlen(szProps);
+		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));
 		while(iSLen > 0 && szProps[iSLen-1] == ' ')
 		{
 			iSLen--;
@@ -516,7 +516,7 @@ void UT_std_string_removeProperty(std::string & sPropertyString, const std::stri
 			szDelim++;
 		}
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szDelim) - reinterpret_cast<size_t>(szProps));
-		UT_sint32 iLen = sPropertyString.size() - offset;
+		UT_sint32 iLen = static_cast<UT_sint32>(sPropertyString.size() - offset);
 		if(sNew.size() > 0)
 		{
 			sNew += "; ";

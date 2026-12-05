@@ -452,7 +452,7 @@ bool Stylist_tree::isUser(const PD_Style * pStyle) const
  */
 UT_sint32 Stylist_tree::getNumRows(void) const
 {
-	return m_vecStyleRows.size();
+	return static_cast<UT_sint32>(m_vecStyleRows.size());
 }
 
 
@@ -515,7 +515,7 @@ UT_sint32 Stylist_tree::getNumCols(UT_sint32 row) const
  */
 UT_sint32 Stylist_tree::getNumStyles(void) const
 {
-	return m_vecAllStyles.size();
+	return static_cast<UT_sint32>(m_vecAllStyles.size());
 }
 
 /*!
@@ -565,7 +565,7 @@ void Stylist_row::getRowName(std::string & sRowName) const
 
 UT_sint32 Stylist_row::getNumCols(void) const
 {
-	return m_vecStyles.size();
+	return static_cast<UT_sint32>(m_vecStyles.size());
 }
 
 bool Stylist_row::findStyle(const std::string & sStyleName, UT_sint32 & col)

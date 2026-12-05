@@ -449,8 +449,7 @@ random_r__ (struct UT_random_data *buf, UT_sint32 *result)
 
   if (buf->rand_type == TYPE_0)
     {
-      UT_sint32 val = state[0];
-      val = ((state[0] * 1103515245) + 12345) & 0x7fffffff;
+      UT_sint32 val = ((state[0] * 1103515245) + 12345) & 0x7fffffff;
       state[0] = val;
       *result = val;
     }

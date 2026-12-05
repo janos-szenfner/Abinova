@@ -72,7 +72,7 @@ static std::string encodeJPEG(int w, int h, int comps, J_COLOR_SPACE cs,
 static UT_ByteBufPtr bbOf(const std::string & s)
 {
 	UT_ByteBufPtr bb(new UT_ByteBuf);
-	bb->append(reinterpret_cast<const UT_Byte *>(s.data()), s.size());
+	bb->append(reinterpret_cast<const UT_Byte *>(s.data()), static_cast<UT_uint32>(s.size()));
 	return bb;
 }
 

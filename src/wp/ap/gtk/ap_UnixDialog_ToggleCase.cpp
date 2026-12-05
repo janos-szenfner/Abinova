@@ -139,7 +139,6 @@ void AP_UnixDialog_ToggleCase::_constructWindowContents (GtkWidget *vbox1)
 
   pSS->getValueUTF8(AP_STRING_ID_DLG_ToggleCase_ToggleCase,s);
   toggleCase = abi_radio_button_new_with_label(vbox1_group,s.c_str());
-  vbox1_group = toggleCase;
   gtk_widget_set_visible(toggleCase, TRUE);
   gtk_box_append(GTK_BOX(vbox1), toggleCase);
 

@@ -109,7 +109,7 @@ void AP_Preview_Annotation::setSizeFromAnnotation(void)
 	UT_sint32 iHeight = pG->getFontAscent(pFont) + pG->tlu(7);
 	iHeight = static_cast<UT_sint32>(static_cast<double>(iHeight));
 	m_drawString = m_sDescription;
-	UT_sint32 len = m_drawString.size();
+	UT_sint32 len = static_cast<UT_sint32>(m_drawString.size());
 	pG->setFont(pFont);
 	UT_sint32 iwidth = pG->measureString(m_drawString.ucs4_str(),0,len,nullptr) + pG->tlu(6);
 	iwidth = static_cast<UT_sint32>(static_cast<double>(iwidth));
@@ -151,7 +151,7 @@ void AP_Preview_Annotation::drawImmediate(const UT_Rect* clip)
 	// Calculate the draw coordinates position
 	//
 	UT_sint32 iTop = m_gc->tlu(1);
-	UT_sint32 len = m_drawString.size();
+	UT_sint32 len = static_cast<UT_sint32>(m_drawString.size());
 	UT_sint32 iLeft = m_gc->tlu(2);
 
 	//

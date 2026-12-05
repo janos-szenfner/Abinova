@@ -193,7 +193,7 @@ UT_Error OXML_ObjectWithAttrProp::inheritProperties(OXML_ObjectWithAttrProp* par
 
 	for (size_t i = 0; i<numProps; i++) {
 		
-		if(!parent->getNthProperty(i, szName, szValue))
+		if(!parent->getNthProperty(static_cast<int>(i), szName, szValue))
 			break;
 
 		const gchar * prop = nullptr;

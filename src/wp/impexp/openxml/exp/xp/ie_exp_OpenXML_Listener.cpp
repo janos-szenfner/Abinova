@@ -98,7 +98,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 			}
 
 			UT_UCS4String str(pData, pcrs->getLength());
-			OXML_Element_Text* element_text = new OXML_Element_Text(str.utf8_str(), str.length());
+			OXML_Element_Text* element_text = new OXML_Element_Text(str.utf8_str(), static_cast<int>(str.length()));
 			OXML_SharedElement shared_element_text(static_cast<OXML_Element*>(element_text));
 
 			OXML_Element_Run* element_run = new OXML_Element_Run(getNextId());
@@ -118,7 +118,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						if(element_run->setProperty(szName, szValue) != UT_OK)
 							return false;
@@ -131,7 +131,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						if(element_text->setAttribute(szName, szValue) != UT_OK)
 							return false;
@@ -191,7 +191,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 								size_t i;
 								for(i=0; i<propCount; i++)
 								{
-									if(pAP->getNthProperty(i, szName, szValue))
+									if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 									{
 										//TODO: Take the debug message out when we are done
 										UT_DEBUGMSG(("List Property %s=%s\n", szName, szValue));
@@ -204,7 +204,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 								for(i=0; i<attrCount; i++)
 								{
-									if(pAP->getNthAttribute(i, szName, szValue))
+									if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 									{
 										//TODO: Take the debug message out when we are done
 										UT_DEBUGMSG(("List Attribute: %s=%s\n", szName, szValue));
@@ -230,7 +230,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 								size_t i;
 								for(i=0; i<propCount; i++)
 								{
-									if(pAP->getNthProperty(i, szName, szValue))
+									if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 									{
 										//TODO: Take the debug message out when we are done
 										UT_DEBUGMSG(("Field Property %s=%s\n", szName, szValue));
@@ -243,7 +243,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 								for(i=0; i<attrCount; i++)
 								{
-									if(pAP->getNthAttribute(i, szName, szValue))
+									if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 									{
 										//TODO: Take the debug message out when we are done
 										UT_DEBUGMSG(("Field Attribute: %s=%s\n", szName, szValue));
@@ -278,7 +278,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 						size_t i;
 						for(i=0; i<propCount; i++)
 						{
-							if(pAP->getNthProperty(i, szName, szValue))
+							if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Hyperlink Property %s=%s\n", szName, szValue));
@@ -291,7 +291,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 						for(i=0; i<attrCount; i++)
 						{
-							if(pAP->getNthAttribute(i, szName, szValue))
+							if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Hyperlink Attribute: %s=%s\n", szName, szValue));
@@ -322,7 +322,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 						size_t i;
 						for(i=0; i<propCount; i++)
 						{
-							if(pAP->getNthProperty(i, szName, szValue))
+							if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Image Property %s=%s\n", szName, szValue));
@@ -335,7 +335,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 						for(i=0; i<attrCount; i++)
 						{
-							if(pAP->getNthAttribute(i, szName, szValue))
+							if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Image Attribute: %s=%s\n", szName, szValue));
@@ -423,7 +423,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 						size_t i;
 						for(i=0; i<propCount; i++)
 						{
-							if(pAP->getNthProperty(i, szName, szValue))
+							if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Embedded Image Property %s=%s\n", szName, szValue));
@@ -436,7 +436,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 						for(i=0; i<attrCount; i++)
 						{
-							if(pAP->getNthAttribute(i, szName, szValue))
+							if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Embedded Image Attribute: %s=%s\n", szName, szValue));
@@ -507,7 +507,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 						size_t i;
 						for(i=0; i<propCount; i++)
 						{
-							if(pAP->getNthProperty(i, szName, szValue))
+							if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Bookmark Property %s=%s\n", szName, szValue));
@@ -520,7 +520,7 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 						for(i=0; i<attrCount; i++)
 						{
-							if(pAP->getNthAttribute(i, szName, szValue))
+							if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 							{
 								//TODO: Take the debug message out when we are done
 								UT_DEBUGMSG(("Bookmark Attribute: %s=%s\n", szName, szValue));
@@ -608,7 +608,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Section Property: %s=%s\n", szName, szValue));
@@ -621,7 +621,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Section Attribute: %s=%s\n", szName, szValue));
@@ -659,7 +659,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						if(paragraph->setProperty(szName, szValue) != UT_OK)
 							return false;
@@ -670,7 +670,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						if(paragraph->setAttribute(szName, szValue) != UT_OK)
 							return false;
@@ -727,7 +727,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Header/Footer Property: %s=%s\n", szName, szValue));
@@ -740,7 +740,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Header/Footer Attribute: %s=%s\n", szName, szValue));
@@ -830,7 +830,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Endnote Property: %s=%s\n", szName, szValue));
@@ -843,7 +843,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Endnote Attribute: %s=%s\n", szName, szValue));
@@ -869,7 +869,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Table Property: %s=%s\n", szName, szValue));
@@ -882,7 +882,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Table Attribute: %s=%s\n", szName, szValue));
@@ -949,7 +949,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for (size_t i = 0; i < propCount; i++)
 				{
-					if (pAP->getNthProperty(i, szName, szValue))
+					if (pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Cell Property: %s=%s\n", szName, szValue));
@@ -962,7 +962,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for (size_t i = 0; i < attrCount; i++)
 				{
-					if (pAP->getNthAttribute(i, szName, szValue))
+					if (pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Cell Attribute: %s=%s\n", szName, szValue));
@@ -993,7 +993,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Footnote Property: %s=%s\n", szName, szValue));
@@ -1006,7 +1006,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("Footnote Attribute: %s=%s\n", szName, szValue));
@@ -1066,7 +1066,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("TextBox Property: %s=%s\n", szName, szValue));
@@ -1079,7 +1079,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						//TODO: Take the debug message out when we are done
 						UT_DEBUGMSG(("TextBox Attribute: %s=%s\n", szName, szValue));
@@ -1120,7 +1120,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 					size_t i;
 					for(i=0; i<propCount; i++)
 					{
-						if(pAP->getNthProperty(i, szName, szValue))
+						if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 						{
 							if(element_image->setProperty(szName, szValue) != UT_OK)
 								return false;
@@ -1131,7 +1131,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 					for(i=0; i<attrCount; i++)
 					{
-						if(pAP->getNthAttribute(i, szName, szValue))
+						if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 						{
 							if(element_image->setAttribute(szName, szValue) != UT_OK)
 								return false;
@@ -1219,7 +1219,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 				size_t i;
 				for(i=0; i<propCount; i++)
 				{
-					if(pAP->getNthProperty(i, szName, szValue))
+					if(pAP->getNthProperty(static_cast<int>(i), szName, szValue))
 					{
 						if(section->setProperty(szName, szValue) != UT_OK)
 							return false;
@@ -1230,7 +1230,7 @@ bool IE_Exp_OpenXML_Listener::populateStrux(pf_Frag_Strux* sdh, const PX_ChangeR
 
 				for(i=0; i<attrCount; i++)
 				{
-					if(pAP->getNthAttribute(i, szName, szValue))
+					if(pAP->getNthAttribute(static_cast<int>(i), szName, szValue))
 					{
 						if(section->setAttribute(szName, szValue) != UT_OK)
 							return false;
@@ -1390,7 +1390,7 @@ UT_Error IE_Exp_OpenXML_Listener::addDocumentStyles()
 	size_t k;
 	for(k=0; k<styleCount; k++)
 	{
-		if(!pdoc->enumStyles(k, &styleName, &pStyle))
+		if(!pdoc->enumStyles(static_cast<UT_uint32>(k), &styleName, &pStyle))
 			continue;
 
 		if(!pStyle)
@@ -1442,7 +1442,7 @@ UT_Error IE_Exp_OpenXML_Listener::addDocumentStyles()
 		size_t i;
 		for(i=0; i<propCount; i++)
 		{
-			if(!pStyle->getNthProperty(i, propertyName, propertyValue))
+			if(!pStyle->getNthProperty(static_cast<int>(i), propertyName, propertyValue))
 				continue;
 
 			err = style->setProperty(propertyName, propertyValue);
@@ -1475,7 +1475,7 @@ UT_Error IE_Exp_OpenXML_Listener::addLists()
 	size_t k;
 	for(k=0; k<listCount; k++)
 	{
-		if(!pdoc->enumLists(k, pList))
+		if(!pdoc->enumLists(static_cast<UT_uint32>(k), pList))
 			continue;
 
 		if(!pList)

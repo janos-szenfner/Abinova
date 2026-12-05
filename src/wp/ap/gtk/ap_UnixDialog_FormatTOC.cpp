@@ -588,7 +588,7 @@ void AP_UnixDialog_FormatTOC::_createTABTypeItems(void)
 {
 	const std::vector<const gchar*> * vecLabels = getVecTABLeadersLabel();
 	const std::vector<const gchar*> * vecProps = getVecTABLeadersProp();
-	UT_sint32 nTypes = vecLabels->size();
+	UT_sint32 nTypes = static_cast<UT_sint32>(vecLabels->size());
 	UT_sint32 j = 0;
 	const char *sProp = "toc-tab-leader";
 	GtkDropDown * combo = GTK_DROP_DOWN(_getWidget("wTabLeaderChoose"));

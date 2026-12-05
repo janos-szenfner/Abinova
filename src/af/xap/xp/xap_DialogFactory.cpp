@@ -87,7 +87,7 @@ bool XAP_DialogFactory::_findDialogInTable(XAP_Dialog_Id id, UT_sint32 * pIndex)
 
 XAP_Dialog_Id XAP_DialogFactory::getNextId(void) const
 {
-	UT_sint32 i = m_vec_dlg_table.size()-1;
+	UT_sint32 i = static_cast<UT_sint32>(m_vec_dlg_table.size()-1);
 	auto dialog = m_vec_dlg_table[i];
 	UT_nonnull_or_return(dialog, XAP_DIALOG_ID__FIRST__);
 	UT_sint32 id = static_cast<UT_sint32>(dialog->m_id);

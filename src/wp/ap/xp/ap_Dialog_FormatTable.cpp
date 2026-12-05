@@ -251,8 +251,8 @@ void AP_Dialog_FormatTable::askForGraphicPathName(void)
 		m_pImage = static_cast<GR_Image *>(
 			pG->createNewImage( m_sImagePath.c_str(),
 								pBB, pFG->getMimeType(),
-								pFG->getWidth(),
-								pFG->getHeight(),
+								static_cast<UT_sint32>(pFG->getWidth()),
+								static_cast<UT_sint32>(pFG->getHeight()),
 								GR_Image::GRT_Raster));
 	}
 	else
@@ -429,8 +429,8 @@ void AP_Dialog_FormatTable::setCurCellProps(void)
 							m_pImage = static_cast<GR_Image *>(
 								pG->createNewImage( m_sImagePath.c_str(),
 													pBB, m_pGraphic->getMimeType(),
-													m_pGraphic->getWidth(),
-													m_pGraphic->getHeight(),
+													static_cast<UT_sint32>(m_pGraphic->getWidth()),
+													static_cast<UT_sint32>(m_pGraphic->getHeight()),
 													GR_Image::GRT_Raster));
 						}
 						else

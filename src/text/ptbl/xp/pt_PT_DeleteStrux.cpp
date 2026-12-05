@@ -533,56 +533,56 @@ bool pt_PieceTable::_deleteHdrFtrsFromSectionStruxIfPresent(pf_Frag_Strux_Sectio
 	UT_String FooterV,FooterEvenV,FooterLastV,FooterFirstV;
 
 	const gchar * szHeaderV = nullptr;
-	bool bres = pAP->getAttribute("header",szHeaderV);
+	pAP->getAttribute("header",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		HeaderV = szHeaderV;
 		vecHdrFtr.push_back(HeaderV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("header-even",szHeaderV);
+	pAP->getAttribute("header-even",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		HeaderEvenV = szHeaderV;
 		vecHdrFtr.push_back(HeaderEvenV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("header-last",szHeaderV);
+	pAP->getAttribute("header-last",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		HeaderLastV = szHeaderV;
 		vecHdrFtr.push_back(HeaderLastV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("header-first",szHeaderV);
+	pAP->getAttribute("header-first",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		HeaderFirstV = szHeaderV;
 		vecHdrFtr.push_back(HeaderFirstV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("footer",szHeaderV);
+	pAP->getAttribute("footer",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		FooterV = szHeaderV;
 		vecHdrFtr.push_back(FooterV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("footer-even",szHeaderV);
+	pAP->getAttribute("footer-even",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		FooterEvenV = szHeaderV;
 		vecHdrFtr.push_back(FooterEvenV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("footer-last",szHeaderV);
+	pAP->getAttribute("footer-last",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		FooterLastV = szHeaderV;
 		vecHdrFtr.push_back(FooterLastV.c_str());
 	}
 	szHeaderV =  nullptr;
-	bres = pAP->getAttribute("footer-first",szHeaderV);
+	pAP->getAttribute("footer-first",szHeaderV);
 	if(szHeaderV && *szHeaderV && (strcmp(szHeaderV,"0") != 0))
 	{
 		FooterFirstV = szHeaderV;
@@ -622,7 +622,7 @@ bool pt_PieceTable::_deleteHdrFtrsFromSectionStruxIfPresent(pf_Frag_Strux_Sectio
 					const PP_AttrProp * pAPHdr = nullptr;
 					getAttrProp(indexAPHdr, &pAPHdr);
 					const gchar * szID = nullptr;
-					bres = pAPHdr->getAttribute("id",szID);
+					bool bres = pAPHdr->getAttribute("id",szID);
 					UT_DEBUGMSG(("SEVIOR: Found candidate id = %s \n",szID));
 					if(bres && (szID != nullptr))
 					{

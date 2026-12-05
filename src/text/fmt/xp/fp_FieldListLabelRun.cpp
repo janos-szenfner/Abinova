@@ -53,13 +53,11 @@ bool fp_FieldListLabelRun::calculateValue(void)
 			sz_ucs_FieldValue[1] = 0;
 			return _setValue(sz_ucs_FieldValue);
 		}
-		i = 0;
 		listlabel = pBlockInDoc->getListLabel();
 
 	}
 	else
 	{
-		i = 0;
 		listlabel = getBlock()->getListLabel();
 	}
 	if(listlabel == nullptr)
@@ -71,7 +69,6 @@ bool fp_FieldListLabelRun::calculateValue(void)
 		//
 		// This code is here because UT_UCS_copy_char is broken
 		//
-		i = 0;
 		UT_uint32 len = UT_MIN( UT_UCS4_strlen(listlabel),FPFIELD_MAX_LENGTH + 1)  ;
 		for(i=0; i<=len;i++)
 		{

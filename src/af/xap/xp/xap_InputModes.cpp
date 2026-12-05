@@ -63,7 +63,7 @@ bool XAP_InputModes::createInputMode(const char * szName,
 
 bool XAP_InputModes::setCurrentMap(const char * szName)
 {
-	UT_uint32 kLimit = m_vecNames.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_vecNames.size());
 	UT_uint32 k;
 
 	for (k=0; k<kLimit; k++)
@@ -88,7 +88,7 @@ const char * XAP_InputModes::getCurrentMapName(void) const
 
 EV_EditEventMapper * XAP_InputModes::getMapByName(const char * szName) const
 {
-	UT_uint32 kLimit = m_vecNames.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_vecNames.size());
 	UT_uint32 k;
 
 	for (k=0; k<kLimit; k++)

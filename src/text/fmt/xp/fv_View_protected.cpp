@@ -7512,7 +7512,7 @@ void FV_View::_paintInkOverlay(dg_DrawArgs * da, fp_Page * pPage)
 		for (size_t i = 0; i < m_inkPts.size(); ++i)
 		{
 			ppts[i].x = da->xoff + m_inkPts[i].first;
-			ppts[i].y = da->yoff + m_inkPts[i].second;
+			ppts[i].y = static_cast<UT_sint32>(da->yoff + m_inkPts[i].second);
 		}
 		painter.polyLine(ppts.data(), static_cast<UT_uint32>(ppts.size()));
 	}
@@ -7532,7 +7532,7 @@ void FV_View::_paintInkOverlay(dg_DrawArgs * da, fp_Page * pPage)
 		if (!pFC || pFC->getPage() != pPage)
 			continue;
 		UT_sint32 l = da->xoff + pFC->getFullX();
-		UT_sint32 t = da->yoff + pFC->getFullY();
+		UT_sint32 t = static_cast<UT_sint32>(da->yoff + pFC->getFullY());
 		UT_sint32 r = l + pFC->getFullWidth();
 		UT_sint32 b = t + pFC->getFullHeight();
 		painter.drawLine(l, t, r, t);

@@ -239,7 +239,7 @@ UT_Error OXML_Element_Paragraph::serializeProperties(IE_Exp_OpenXML* exporter)
 			return err;
 		err = exporter->setRevisionMark(TARGET,
 										pmRev[0] == '-' ? "del" : "ins",
-										strtoul(pmRev + 1, nullptr, 10));
+										static_cast<UT_uint32>(strtoul(pmRev + 1, nullptr, 10)));
 		if(err != UT_OK)
 			return err;
 		err = exporter->finishRunProperties(TARGET);
@@ -469,7 +469,7 @@ UT_Error OXML_Element_Paragraph::addToPT(PD_Document * pDocument)
 		pDocument->appendFmt(ppAttr);
 
 		UT_UCS4String string = "\t";
-		pDocument->appendSpan(string.ucs4_str(), string.size());
+		pDocument->appendSpan(string.ucs4_str(), static_cast<UT_uint32>(string.size()));
 	}
 
 	return addChildrenToPT(pDocument);

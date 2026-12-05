@@ -1048,7 +1048,7 @@ UT_uint32 AP_Dialog_Lists::getID(void)
  */
 UT_sint32  AP_Dialog_Lists::findVecItem(std::vector<const gchar*> * v, const char * key)
 {
-	UT_sint32 i = v->size();
+	UT_sint32 i = static_cast<UT_sint32>(v->size());
 	if(i < 0)
 		return i;
 	UT_sint32 j;

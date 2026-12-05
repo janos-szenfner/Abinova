@@ -803,12 +803,12 @@ GtkWidget * XAP_UnixDialog_FontChooser::constructWindowContents(GtkWidget *)
 					   G_CALLBACK(s_hidden_toggled),
 					   static_cast<gpointer>(this));
 
-	m_iSubScriptId = g_signal_connect(G_OBJECT(m_checkSubScript),
+	m_iSubScriptId = (guint) g_signal_connect(G_OBJECT(m_checkSubScript),
 					   "toggled",
 					   G_CALLBACK(s_subscript_toggled),
 					   static_cast<gpointer>(this));
 
-	m_iSuperScriptId = g_signal_connect(G_OBJECT(m_checkSuperScript),
+	m_iSuperScriptId = (guint) g_signal_connect(G_OBJECT(m_checkSuperScript),
 					   "toggled",
 					   G_CALLBACK(s_superscript_toggled),
 					   static_cast<gpointer>(this));
@@ -876,7 +876,7 @@ GtkWidget * XAP_UnixDialog_FontChooser::constructWindowContents(GtkWidget *)
 	g_list_store_remove_all(sizeStore);
 	// TODO perhaps populate the list based on the selected font/style?
 	{
-		int sz = XAP_EncodingManager::fontsizes_mapping.size();
+		int sz = static_cast<int>(XAP_EncodingManager::fontsizes_mapping.size());
 		for (int i = 0; i < sz; ++i)
 		{
 			text = XAP_EncodingManager::fontsizes_mapping.nth2(i);
@@ -980,7 +980,7 @@ void XAP_UnixDialog_FontChooser::runModal(XAP_Frame * pFrame)
 								nullptr);
 	}
 
-	g_snprintf(sizeString, sizeof(sizeString), "%s", std_size_string(UT_convertToPoints(getVal("font-size").c_str())));
+	g_snprintf(sizeString, sizeof(sizeString), "%s", std_size_string(static_cast<float>(UT_convertToPoints(getVal("font-size").c_str()))));
 	foundAt = searchListModel(
 		gtk_single_selection_get_model(m_selSizes),
 		XAP_EncodingManager::fontsizes_mapping.lookupBySource(sizeString));

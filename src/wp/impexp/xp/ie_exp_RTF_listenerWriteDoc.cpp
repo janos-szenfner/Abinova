@@ -1329,7 +1329,7 @@ void s_RTF_ListenerWriteDoc::_openFrame(PT_AttrPropIndex apiFrame)
 					m_pie->_rtf_keyword("blipuid");
 					UT_String buf;
 					UT_String_sprintf(buf,"%032x",tag);
-					m_pie->_rtf_chardata(buf.c_str(),buf.size());
+					m_pie->_rtf_chardata(buf.c_str(),static_cast<UT_uint32>(buf.size()));
 				}
 				m_pie->_rtf_close_brace();
 			}
@@ -1491,7 +1491,7 @@ void s_RTF_ListenerWriteDoc::_openSpan(PT_AttrPropIndex apiSpan,  const PP_AttrP
 			m_pie->_rtf_open_brace();
 			m_pie->_rtf_keyword("*");
 			m_pie->_rtf_keyword("deltamoveid" );
-			m_pie->_rtf_chardata( szDeltaMoveID, strlen(szDeltaMoveID) );
+			m_pie->_rtf_chardata( szDeltaMoveID, static_cast<UT_uint32>(strlen(szDeltaMoveID)) );
 			m_pie->_rtf_close_brace();
 		}
 		else
@@ -1540,7 +1540,7 @@ void s_RTF_ListenerWriteDoc::_outputData(const UT_UCS4Char * data, UT_uint32 len
 		UT_BidiCharType type = UT_BIDI_LTR;
 
 		if(  !bIgnorePosition
-		   && m_pDocument->exportGetVisDirectionAtPos(pos + (pData - data),type)
+		   && m_pDocument->exportGetVisDirectionAtPos(static_cast<PT_DocPosition>(pos + (pData - data)),type)
 		  )
 		{
 			if(m_pie->isCharRTL() != UT_BIDI_LTR && !FRIBIDI_IS_RTL(type))
@@ -2543,7 +2543,7 @@ void	 s_RTF_ListenerWriteDoc::_openTag(const char * szPrefix, const char * szSuf
 			m_pie->_rtf_keyword("abimathmldata ");
 			buf = pszDataId;
 			buf += " ";
-			m_pie->_rtf_chardata(buf.c_str(),buf.size());
+			m_pie->_rtf_chardata(buf.c_str(),static_cast<UT_uint32>(buf.size()));
 
 			lenData = pbb->getLength();
 			pData = pbb->getPointer(0);
@@ -2576,7 +2576,7 @@ void	 s_RTF_ListenerWriteDoc::_openTag(const char * szPrefix, const char * szSuf
 			m_pie->_rtf_keyword("abilatexdata ");
 			buf = pszLatexId;
 			buf += " ";
-			m_pie->_rtf_chardata(buf.c_str(),buf.size());
+			m_pie->_rtf_chardata(buf.c_str(),static_cast<UT_uint32>(buf.size()));
 
 			lenData = pbb->getLength();
 			pData = pbb->getPointer(0);
@@ -2746,7 +2746,7 @@ void s_RTF_ListenerWriteDoc::_writeEmbedData(const std::string & Name, const UT_
 	buf += " mime-type:";
 	buf += mime_type;
 	buf += " ";
-	m_pie->_rtf_chardata(buf.c_str(),buf.size());
+	m_pie->_rtf_chardata(buf.c_str(),static_cast<UT_uint32>(buf.size()));
 
 	UT_uint32 k, lenData = pbb->getLength();
 	const UT_Byte * pData = pbb->getPointer(0);
@@ -3690,7 +3690,7 @@ void s_RTF_ListenerWriteDoc::_newRow(void)
 	if(szColumnProps && *szColumnProps)
 	{
 		UT_String sProps = szColumnProps;
-		UT_sint32 sizes = sProps.size();
+		UT_sint32 sizes = static_cast<UT_sint32>(sProps.size());
 		i =0 ;
 		UT_sint32 j =0;
 		while(i < sizes)
@@ -5053,7 +5053,7 @@ void s_RTF_ListenerWriteDoc::_writeBookmark(const PX_ChangeRecord_Object * pcro)
 		else if (strcmp (szType, "end") == 0) {
 			m_pie->_rtf_keyword("bkmkend");
 		}
-		m_pie->_rtf_chardata(szName, strlen(szName));
+		m_pie->_rtf_chardata(szName, static_cast<UT_uint32>(strlen(szName)));
 		m_pie->_rtf_close_brace();
 	}
 }
@@ -5102,7 +5102,7 @@ void s_RTF_ListenerWriteDoc::_writeRDFAnchor(const PX_ChangeRecord_Object * pcro
 			m_pie->_rtf_keyword("rdfanchorstart");
 			m_rdfAnchorStack.push_back( xmlid );
 		}
-		m_pie->_rtf_chardata( xmlid.c_str(), xmlid.length());
+		m_pie->_rtf_chardata( xmlid.c_str(), static_cast<UT_uint32>(xmlid.length()));
 	}
 	m_pie->_rtf_close_brace();
 }
@@ -5313,7 +5313,7 @@ void s_RTF_ListenerWriteDoc::_writeImageInRTF(const PX_ChangeRecord_Object * pcr
 				m_pie->_rtf_keyword("blipuid");
 				UT_String buf;
 				UT_String_sprintf(buf,"%032x",tag);
-				m_pie->_rtf_chardata(buf.c_str(),buf.size());
+				m_pie->_rtf_chardata(buf.c_str(),static_cast<UT_uint32>(buf.size()));
 			}
 			m_pie->_rtf_close_brace();
 

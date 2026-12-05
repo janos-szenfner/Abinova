@@ -283,7 +283,6 @@ UT_sint32 fl_ContainerLayout::getLevelInList(void) const
 	  }
 	  if(pBList == nullptr)
 	  {
-	       bLoop = false;
 	       break;
 	  }
 	  const PP_AttrProp * pAP = nullptr;
@@ -304,7 +303,6 @@ UT_sint32 fl_ContainerLayout::getLevelInList(void) const
 	  }
 	  if(id == 0)
 	  {
-	        bLoop = false;
 	        break;
 	  }
 	  PD_Document * pDoc = getDocLayout()->getDocument();
@@ -314,7 +312,6 @@ UT_sint32 fl_ContainerLayout::getLevelInList(void) const
 	        if(pAuto->getLastItem() == getStruxDocHandle())
 		{
 		     iLevel = pAuto->getLevel();
-		     bLoop = false;
 		     break;
 		}
 	        iLevel = pAuto->getLevel() -1;
@@ -334,7 +331,6 @@ UT_sint32 fl_ContainerLayout::getLevelInList(void) const
 		      iLevel = pAuto->getLevel() + 1;
 		}
 	  }
-	  bLoop = false;
 	  break;
       }
       return iLevel;

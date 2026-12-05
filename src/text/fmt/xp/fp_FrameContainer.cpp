@@ -962,10 +962,10 @@ static bool s_paintFrameImageFill(GR_Graphics * pG,
 		if (sscanf(szCrop, "%ld %ld %ld %ld",
 				   &v[0], &v[1], &v[2], &v[3]) == 4)
 		{
-			cl = v[0] / 100000.0;
-			ct = v[1] / 100000.0;
-			crp = v[2] / 100000.0;
-			cb = v[3] / 100000.0;
+			cl = static_cast<double>(v[0]) / 100000.0;
+			ct = static_cast<double>(v[1]) / 100000.0;
+			crp = static_cast<double>(v[2]) / 100000.0;
+			cb = static_cast<double>(v[3]) / 100000.0;
 		}
 	}
 	double vw = UT_MAX(1.0 - cl - crp, 0.01);
@@ -1041,15 +1041,15 @@ static bool s_paintFrameImageFill(GR_Graphics * pG,
 		{
 			/* the tile shows the srcRect-cropped blip, so the cell
 			 * carries the cropped natural size */
-			cellW = pG->tduD(pxW * vw * tsx * 15.0 / 100000.0);
-			cellH = pG->tduD(pxH * vh * tsy * 15.0 / 100000.0);
+			cellW = pG->tduD(pxW * vw * static_cast<double>(tsx) * 15.0 / 100000.0);
+			cellH = pG->tduD(pxH * vh * static_cast<double>(tsy) * 15.0 / 100000.0);
 		}
 		else
 		{
 			/* vector image or unreadable buffer — the display size
 			 * stands in for the natural size */
-			cellW = dispW * vw * tsx / 100000.0;
-			cellH = dispH * vh * tsy / 100000.0;
+			cellW = dispW * vw * static_cast<double>(tsx) / 100000.0;
+			cellH = dispH * vh * static_cast<double>(tsy) / 100000.0;
 		}
 		/* x/y/xy mirror alternate tiles — bake a 2x supercell (per
 		 * flipped axis) holding normal + mirrored copies so a plain
@@ -1120,8 +1120,8 @@ static bool s_paintFrameImageFill(GR_Graphics * pG,
 		else if (!strcmp(algn, "bl") || !strcmp(algn, "b") ||
 				 !strcmp(algn, "br"))
 			ay = 1.0;
-		double ox = dx0 + ax * (dw - tw) + pG->tduD(txi / 635.0);
-		double oy = dy0 + ay * (dh - th) + pG->tduD(tyi / 635.0);
+		double ox = dx0 + ax * (dw - tw) + pG->tduD(static_cast<double>(txi) / 635.0);
+		double oy = dy0 + ay * (dh - th) + pG->tduD(static_cast<double>(tyi) / 635.0);
 		cairo_matrix_t m;
 		cairo_matrix_init_translate(&m, -ox, -oy);
 		cairo_pattern_set_matrix(pat, &m);
@@ -1141,10 +1141,10 @@ static bool s_paintFrameImageFill(GR_Graphics * pG,
 			if (sscanf(szFillR, "%ld %ld %ld %ld",
 					   &v[0], &v[1], &v[2], &v[3]) == 4)
 			{
-				fl = v[0] / 100000.0;
-				ft = v[1] / 100000.0;
-				fr = v[2] / 100000.0;
-				fb = v[3] / 100000.0;
+				fl = static_cast<double>(v[0]) / 100000.0;
+				ft = static_cast<double>(v[1]) / 100000.0;
+				fr = static_cast<double>(v[2]) / 100000.0;
+				fb = static_cast<double>(v[3]) / 100000.0;
 			}
 		}
 		double fx0 = dx0 + fl * dw, fy0 = dy0 + ft * dh;
@@ -2579,7 +2579,7 @@ void  fp_FrameContainer::drawBoundaries(dg_DrawArgs * pDA)
 {
 	UT_sint32 iXlow = pDA->xoff - m_iXpadLeft;
 	UT_sint32 iXhigh = iXlow + getFullWidth() ;
-	UT_sint32 iYlow = pDA->yoff - m_iYpadTop;
+	UT_sint32 iYlow = static_cast<UT_sint32>(pDA->yoff - m_iYpadTop);
 	UT_sint32 iYhigh = iYlow + getFullHeight();
 	GR_Graphics * pG = pDA->pG;
 	if(getPage())
@@ -2671,7 +2671,7 @@ void  fp_FrameContainer::drawHandles(dg_DrawArgs * pDA)
 	    iFullHeight = iFullHeight - (iBot-iMaxHeight);
 	}
 	UT_sint32 iXlow = pDA->xoff - m_iXpadLeft;
-	UT_sint32 iYlow = pDA->yoff - m_iYpadTop;
+	UT_sint32 iYlow = static_cast<UT_sint32>(pDA->yoff - m_iYpadTop);
 
 	UT_Rect box(iXlow + pDA->pG->tlu(2), iYlow + pDA->pG->tlu(2), getFullWidth() - pDA->pG->tlu(4), iFullHeight - pDA->pG->tlu(4));
 	UT_Rect inkBox;
@@ -2763,7 +2763,7 @@ void fp_FrameContainer::draw(dg_DrawArgs* pDA)
 	UT_return_if_fail( pG);
 
 	UT_sint32 x = pDA->xoff - m_iXpadLeft;
-	UT_sint32 y = pDA->yoff - m_iYpadTop;
+	UT_sint32 y = static_cast<UT_sint32>(pDA->yoff - m_iYpadTop);
 	UT_Rect inkBounds;
 	s_rotatedBounds(x, y, getFullWidth(), getFullHeight(),
 					getRotation(), inkBounds);
@@ -2881,7 +2881,7 @@ void fp_FrameContainer::draw(dg_DrawArgs* pDA)
 	{
 		UT_Rect rClip = pRect;
 		if (iTextRot)
-			s_unrotateFrameRect(rClip, pDA->xoff, pDA->yoff,
+			s_unrotateFrameRect(rClip, pDA->xoff, static_cast<UT_sint32>(pDA->yoff),
 								iInnerW, iInnerH, iTextRot);
 		pDA->pG->setClipRect(&rClip);
 		UT_DEBUGMSG(("Clip bottom is %d \n", pRect.top + pRect.height));
@@ -2909,7 +2909,7 @@ void fp_FrameContainer::draw(dg_DrawArgs* pDA)
 		   pDA->pG->queryProperties(GR_Graphics::DGP_SCREEN))
 		{
 			if (iTextRot)
-				s_unrotateFrameRect(newRect, pDA->xoff, pDA->yoff,
+				s_unrotateFrameRect(newRect, pDA->xoff, static_cast<UT_sint32>(pDA->yoff),
 									iInnerW, iInnerH, iTextRot);
 			pDA->pG->setClipRect(&newRect);
 			bSetOrigClip = true;
@@ -2928,12 +2928,12 @@ void fp_FrameContainer::draw(dg_DrawArgs* pDA)
 			 * and the stack axis onto -x (lines go right to left);
 			 * vert270 mirrors that - text runs up, lines go left
 			 * to right */
-			double ox = pG->tdu(pDA->xoff), oy = pG->tdu(pDA->yoff);
+			double ox = pG->tdu(pDA->xoff), oy = pG->tdu(static_cast<UT_sint32>(pDA->yoff));
 			cairo_save(crT);
 			if (iTextRot == 90)
 				cairo_translate(crT, pG->tdu(pDA->xoff + iInnerW), oy);
 			else
-				cairo_translate(crT, ox, pG->tdu(pDA->yoff + iInnerH));
+				cairo_translate(crT, ox, pG->tdu(static_cast<UT_sint32>(pDA->yoff + iInnerH)));
 			cairo_rotate(crT,
 						 (iTextRot == 90 ? 1.0 : -1.0) * M_PI_2);
 			cairo_translate(crT, -ox, -oy);

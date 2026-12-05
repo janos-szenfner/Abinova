@@ -174,7 +174,7 @@ void PD_RDFXMLParser::startElement(const gchar* name, const gchar** atts)
                 f.text += ' ';
                 f.text += p[0];
                 f.text += "=\"";
-                f.text += xmlEscape(p[1], strlen(p[1]));
+                f.text += xmlEscape(p[1], static_cast<int>(strlen(p[1])));
                 f.text += '"';
             }
         f.text += '>';

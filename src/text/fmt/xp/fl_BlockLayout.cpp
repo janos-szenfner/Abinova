@@ -398,7 +398,7 @@ void buildTabStops(const char* pszTabStops, std::vector<std::unique_ptr<fl_TabSt
 			}
 
 			char pszPosition[32];
-			UT_uint32 iPosLen = p1 - pStart;
+			UT_uint32 iPosLen = static_cast<UT_uint32>(p1 - pStart);
 
 			UT_ASSERT(iPosLen < sizeof pszPosition);
 			if (iPosLen >= sizeof(pszPosition))
@@ -420,7 +420,7 @@ void buildTabStops(const char* pszTabStops, std::vector<std::unique_ptr<fl_TabSt
 			pTabStop->setPosition(iPosition);
 			pTabStop->setType(iType);
 			pTabStop->setLeader(iLeader);
-			pTabStop->setOffset(pStart - pszTabStops);
+			pTabStop->setOffset(static_cast<UT_uint32>(pStart - pszTabStops));
 
 			vecTabs.emplace_back(pTabStop);
 
@@ -546,7 +546,7 @@ void fl_BlockLayout::_lookupMarginProperties(const PP_AttrProp* pBlockAP)
 		m_eSpacingPolicy = spacing_ATLEAST;
 
 		// need to strip the plus first
-		int posPlus = pPlusFound - pszSpacing;
+		int posPlus = static_cast<int>(pPlusFound - pszSpacing);
 		UT_ASSERT(posPlus>=0);
 		UT_ASSERT(posPlus<100);
 
@@ -928,7 +928,7 @@ void fl_BlockLayout::_lookupProperties(const PP_AttrProp* pBlockAP)
 		m_eSpacingPolicy = spacing_ATLEAST;
 
 		// need to strip the plus first
-		int posPlus = pPlusFound - pszSpacing;
+		int posPlus = static_cast<int>(pPlusFound - pszSpacing);
 		UT_ASSERT(posPlus>=0);
 		UT_ASSERT(posPlus<100);
 
@@ -10252,7 +10252,7 @@ void	fl_BlockLayout::StopListInBlock(void)
 
 				pStyle->getProperty(static_cast<const gchar *>("text-indent"), szIndent);
 				fAlign = static_cast<float>(UT_convertToInches(szAlign));
-				fAlign *= level;
+				fAlign *= static_cast<float>(level);
 				strncpy(align,
 								UT_convertInchesToDimensionString(DIM_IN, fAlign, nullptr),
 								sizeof(align) - 1);
@@ -10262,7 +10262,7 @@ void	fl_BlockLayout::StopListInBlock(void)
 			}
 			else
 			{
-				fAlign =  static_cast<float>(LIST_DEFAULT_INDENT) * level;
+				fAlign =  static_cast<float>(LIST_DEFAULT_INDENT) * static_cast<float>(level);
 				fIndent = static_cast<float>(-LIST_DEFAULT_INDENT_LABEL);
 				strncpy(align,
 								UT_convertInchesToDimensionString(DIM_IN, fAlign, nullptr),

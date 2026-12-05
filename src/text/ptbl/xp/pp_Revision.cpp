@@ -182,7 +182,7 @@ void PP_Revision::_refreshString() const
 	m_sXMLAttrs.clear();
 
 	UT_uint32 i;
-	UT_uint32 iCount = getPropertyCount();
+	UT_uint32 iCount = static_cast<UT_uint32>(getPropertyCount());
 	const gchar * n, *v;
 
 	for(i = 0; i < iCount; i++)
@@ -202,7 +202,7 @@ void PP_Revision::_refreshString() const
 			m_sXMLProps += ";";
 	}
 
-	iCount = getAttributeCount();
+	iCount = static_cast<UT_uint32>(getAttributeCount());
 	for(i = 0; i < iCount; i++)
 	{
 		if(!getNthAttribute(i,n,v))
@@ -268,7 +268,7 @@ bool PP_Revision::onlyContainsAbiwordChangeTrackingMarkup() const
     
     bool ret = true;
 	UT_uint32 i;
-	UT_uint32 iCount = getAttributeCount();
+	UT_uint32 iCount = static_cast<UT_uint32>(getAttributeCount());
 	const gchar * n, *v;
 
 	for(i = 0; i < iCount; i++)
@@ -303,10 +303,10 @@ bool PP_Revision::operator == (const PP_Revision &op2) const
 
 
 	// OK, so we have the same type and id, do we have the same props ???
-	UT_uint32 iPCount1 = getPropertyCount();
-	UT_uint32 iPCount2 = op2.getPropertyCount();
-	UT_uint32 iACount1 = getAttributeCount();
-	UT_uint32 iACount2 = op2.getAttributeCount();
+	UT_uint32 iPCount1 = static_cast<UT_uint32>(getPropertyCount());
+	UT_uint32 iPCount2 = static_cast<UT_uint32>(op2.getPropertyCount());
+	UT_uint32 iACount1 = static_cast<UT_uint32>(getAttributeCount());
+	UT_uint32 iACount2 = static_cast<UT_uint32>(op2.getAttributeCount());
 
 	if((iPCount1 != iPCount2) || (iACount1 != iACount2))
 		return false;
@@ -1505,7 +1505,7 @@ PP_RevisionAttr::getLowestDeletionRevision() const
     
     for( long idx = rmax - 1; idx >= 0; --idx )
     {
-        const PP_Revision* p = getNthRevision( idx );
+        const PP_Revision* p = getNthRevision( static_cast<UT_uint32>(idx) );
         UT_nonnull_or_continue(p);
         if( p->getType() != PP_REVISION_DELETION )
         {

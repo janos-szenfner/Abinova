@@ -180,7 +180,7 @@ XAP_FrameImpl * AP_UnixFrameImpl::createInstance(XAP_Frame *pFrame)
 
 void AP_UnixFrameImpl::_bindToolbars(AV_View * pView)
 {
-	int nrToolbars = m_vecToolbarLayoutNames.size();
+	int nrToolbars = static_cast<int>(m_vecToolbarLayoutNames.size());
 	for (int k = 0; k < nrToolbars; k++)
 	{
 		// TODO Toolbars are a frame-level item, but a view-listener is
@@ -204,7 +204,7 @@ void AP_UnixFrameImpl::_showOrHideToolbars()
 {
 	XAP_Frame* pFrame = getFrame();
 	bool *bShowBar = static_cast<AP_FrameData*>(pFrame->getFrameData())->m_bShowBar;
-	UT_uint32 cnt = m_vecToolbarLayoutNames.size();
+	UT_uint32 cnt = static_cast<UT_uint32>(m_vecToolbarLayoutNames.size());
 
 	for (UT_uint32 i = 0; i < cnt; i++)
 	{
@@ -226,7 +226,7 @@ void AP_UnixFrameImpl::_showOrHideToolbars()
  */
 void AP_UnixFrameImpl::_refillToolbarsInFrameData()
 {
-	UT_uint32 cnt = m_vecToolbarLayoutNames.size();
+	UT_uint32 cnt = static_cast<UT_uint32>(m_vecToolbarLayoutNames.size());
 
 	for (UT_uint32 i = 0; i < cnt; i++)
 	{
@@ -1211,10 +1211,10 @@ void AP_UnixFrameImpl::_drawPane2(GtkDrawingArea * /*area*/, cairo_t * cr,
 		if (pGr->getPaintCount() > 0)
 			return;
 		UT_Rect rClip;
-		rClip.left = pGr->tlu(x);
-		rClip.top = pGr->tlu(y);
-		rClip.width = pGr->tlu(width);
-		rClip.height = pGr->tlu(height);
+		rClip.left = pGr->tlu(static_cast<UT_sint32>(x));
+		rClip.top = pGr->tlu(static_cast<UT_sint32>(y));
+		rClip.width = pGr->tlu(static_cast<UT_sint32>(width));
+		rClip.height = pGr->tlu(static_cast<UT_sint32>(height));
 		GR_UnixCairoGraphics * pUGr =
 			static_cast<GR_UnixCairoGraphics *>(pGr);
 		pUGr->beginFrame();
@@ -1290,7 +1290,7 @@ void AP_UnixFrameImpl::_scrollFuncY2(void * pData, UT_sint32 yoff,
 	if (!pView || !pImpl->m_pVadj2)
 		return;
 
-	gfloat yoffNew = yoff;
+	gfloat yoffNew = static_cast<gfloat>(yoff);
 	gfloat yoffMax = gtk_adjustment_get_upper(pImpl->m_pVadj2) -
 		gtk_adjustment_get_page_size(pImpl->m_pVadj2);
 	if (yoffMax <= 0)
@@ -1301,8 +1301,8 @@ void AP_UnixFrameImpl::_scrollFuncY2(void * pData, UT_sint32 yoff,
 	GR_Graphics * pG = pView->getGraphics();
 	UT_sint32 dy = static_cast<UT_sint32>(
 		pG->tluD(static_cast<UT_sint32>(pG->tduD(
-			static_cast<UT_sint32>(pView->getYScrollOffset() - yoffNew)))));
-	gfloat yoffDisc = static_cast<UT_sint32>(pView->getYScrollOffset()) - dy;
+			static_cast<UT_sint32>(static_cast<gfloat>(pView->getYScrollOffset()) - yoffNew)))));
+	gfloat yoffDisc = static_cast<gfloat>(static_cast<UT_sint32>(pView->getYScrollOffset()) - dy);
 
 	if (pG->tdu(static_cast<UT_sint32>(yoffDisc) -
 				pView->getYScrollOffset()) == 0)
@@ -1881,7 +1881,7 @@ void AP_UnixFrameImpl::_applyUIMode()
 
 	// the ribbon replaces the classic icon bars permanently.
 	// m_vecToolbars may still be empty during window construction.
-	UT_uint32 nrBars = m_vecToolbars.size();
+	UT_uint32 nrBars = static_cast<UT_uint32>(m_vecToolbars.size());
 	for (UT_uint32 i = 0; i < nrBars && i < 4; ++i)
 	{
 		EV_Toolbar * pToolbar =
@@ -2087,14 +2087,14 @@ UT_RGBColor AP_UnixFrameImpl::getColorSelBackground () const
     rgba1.alpha = 1;
 
     GdkRGBA rgba_;
-    rgba_.red = rgba1.red*(1.-COLOR_MIX) + rgba2.red*COLOR_MIX;
-    rgba_.green = rgba1.green*(1.-COLOR_MIX) + rgba2.green*COLOR_MIX;
-    rgba_.blue = rgba1.blue*(1.-COLOR_MIX) + rgba2.blue*COLOR_MIX;
+    rgba_.red = static_cast<float>(rgba1.red*(1.-COLOR_MIX) + rgba2.red*COLOR_MIX);
+    rgba_.green = static_cast<float>(rgba1.green*(1.-COLOR_MIX) + rgba2.green*COLOR_MIX);
+    rgba_.blue = static_cast<float>(rgba1.blue*(1.-COLOR_MIX) + rgba2.blue*COLOR_MIX);
 
     /* GTK4 has no state-dependent color query and the theme gives the
      * drawing area no selected appearance anyway, so keep the guessed
      * blend rather than asking the style context. */
-    return UT_RGBColor(rgba_.red * 255, rgba_.green * 255, rgba_.blue * 255);
+    return UT_RGBColor(static_cast<unsigned char>(rgba_.red * 255), static_cast<unsigned char>(rgba_.green * 255), static_cast<unsigned char>(rgba_.blue * 255));
 }
 
 UT_RGBColor AP_UnixFrameImpl::getColorSelForeground () const

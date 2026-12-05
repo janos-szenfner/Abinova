@@ -3216,7 +3216,7 @@ void IE_Exp_HTML_Listener::_fillColWidthsVector()
 		*/
 		UT_DEBUGMSG(("table-column-props:%s \n",pszColumnProps));
 		UT_String sProps = pszColumnProps;
-		UT_sint32 sizes = sProps.size();
+		UT_sint32 sizes = static_cast<UT_sint32>(sProps.size());
 		UT_sint32 i =0;
 		UT_sint32 j =0;
 		while(i < sizes)

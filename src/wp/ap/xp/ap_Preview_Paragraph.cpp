@@ -575,7 +575,7 @@ void AP_Preview_Paragraph::_appendBlock(AP_Preview_Paragraph_Block * block)
 	UT_uint32 ypost = 0;
 
 	UT_sint32 wordCounter = 0;
-	UT_sint32 wordCount = block->m_words.size();
+	UT_sint32 wordCount = static_cast<UT_sint32>(block->m_words.size());
 
 	m_gc->setColor(block->m_clr);
 
@@ -665,7 +665,7 @@ UT_uint32 AP_Preview_Paragraph::_appendLine(std::vector<UT_UCS4Char*> * words,
 	UT_sint32 spaceCharWidth = m_gc->tlu(3);
 
 	UT_uint32 i = 0;
-	UT_uint32 totalWords = words->size();
+	UT_uint32 totalWords = static_cast<UT_uint32>(words->size());
 
 	UT_uint32 pixelsForThisLine = 0;
 
@@ -750,16 +750,16 @@ UT_uint32 AP_Preview_Paragraph::_appendLine(std::vector<UT_UCS4Char*> * words,
 		// this will not produce correct results in true bidi text, since the words that are inconsistend
 		// with the overall pargraph direction will be in wrong order, but that is not a big deal
 		s = (*words)[k];
-		size = s.size() + 1;
+		size = static_cast<UT_uint32>(s.size() + 1);
 		pBuf = static_cast<UT_UCS4Char *>(UT_calloc(size, sizeof(UT_UCS4Char)));
 		memset(pBuf, 0, size * sizeof(UT_UCS4Char));
 
-		UT_bidiReorderString(s.ucs4_str(), s.size(), m_dir, pBuf);
+		UT_bidiReorderString(s.ucs4_str(), static_cast<UT_uint32>(s.size()), m_dir, pBuf);
 
 		if(m_dir == UT_BIDI_RTL)
 		    willDrawAt -= (((*widths)[k]) << 8) + spaceCharWidth;
 
-		painter.drawChars(pBuf, 0, s.size(), willDrawAt >> 8, y);
+		painter.drawChars(pBuf, 0, static_cast<int>(s.size()), willDrawAt >> 8, y);
 
 		if(m_dir == UT_BIDI_LTR)
 		    willDrawAt += (((*widths)[k]) << 8) + spaceCharWidth;

@@ -1393,7 +1393,7 @@ void AP_UnixRibbon::_tb_combo_apply(GtkWidget * combo, _TbCtx * ctx)
 	{
 		UT_UCS4String ucsText(text);
 		ctx->self->_invokeToolbarItem(ctx->id, ucsText.ucs4_str(),
-									  ucsText.length());
+									  static_cast<UT_uint32>(ucsText.length()));
 	}
 	g_free(buffer);
 }
@@ -1445,7 +1445,7 @@ void AP_UnixRibbon::_s_tb_color_activated(GtkColorChooser * cc, GdkRGBA * color,
 		static_cast<int>(color->blue  * 255));
 	_tb_popdown_popover(GTK_WIDGET(cc));
 	ctx->self->_invokeToolbarItem(ctx->id,
-								  str.ucs4_str().ucs4_str(), str.size());
+								  str.ucs4_str().ucs4_str(), static_cast<UT_uint32>(str.size()));
 }
 
 /* one click on a palette swatch applies the colour and closes the
@@ -1460,7 +1460,7 @@ void AP_UnixRibbon::_s_tb_color_swatch_clicked(GtkWidget * w, gpointer data)
 	UT_UTF8String str = hex;
 	_tb_popdown_popover(w);
 	ctx->self->_invokeToolbarItem(ctx->id,
-								  str.ucs4_str().ucs4_str(), str.size());
+								  str.ucs4_str().ucs4_str(), static_cast<UT_uint32>(str.size()));
 }
 
 /* "Custom Color…" opens a real dialog with Select/Cancel so the user
@@ -1479,7 +1479,7 @@ void AP_UnixRibbon::_s_tb_color_custom_response(GtkDialog * dlg,
 			static_cast<int>(color.green * 255),
 			static_cast<int>(color.blue  * 255));
 		ctx->self->_invokeToolbarItem(ctx->id,
-									  str.ucs4_str().ucs4_str(), str.size());
+									  str.ucs4_str().ucs4_str(), static_cast<UT_uint32>(str.size()));
 	}
 	gtk_window_destroy(GTK_WINDOW(dlg));
 }
@@ -1874,7 +1874,7 @@ void AP_UnixRibbon::_invokeEditMethod(const char * szMethod,
 
 	AV_View * pView = m_pFrame ? m_pFrame->getCurrentView() : nullptr;
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? strlen(szData) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
 	pEM->Fn(pView, &emcd);
 }
 
@@ -7923,9 +7923,9 @@ GtkWidget * AP_UnixRibbon::_makeTableGridPopover()
 
 	GtkWidget * da = gtk_drawing_area_new();
 	gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(da),
-		_TABLEGRID_COLS * _TABLEGRID_PITCH - 1);
+		static_cast<int>(_TABLEGRID_COLS * _TABLEGRID_PITCH - 1));
 	gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(da),
-		_TABLEGRID_ROWS * _TABLEGRID_PITCH - 1);
+		static_cast<int>(_TABLEGRID_ROWS * _TABLEGRID_PITCH - 1));
 	gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(da),
 								   _tablegrid_draw, pk, nullptr);
 	g_object_set_data(G_OBJECT(pk->pCaption), "abi-grid-da", da);
@@ -12847,7 +12847,7 @@ GtkWidget * AP_UnixRibbon::_tb_make_combo(_TbCtx * ctx)
 		 * buttons beside them */
 		_slim_widget_tree(combo);
 
-		int n = XAP_EncodingManager::fontsizes_mapping.size();
+		int n = static_cast<int>(XAP_EncodingManager::fontsizes_mapping.size());
 		const gchar ** list = g_new0(const gchar *, n + 1);
 		for (int i = 0; i < n; ++i)
 			list[i] = XAP_EncodingManager::fontsizes_mapping.nth2(i);
@@ -13341,7 +13341,7 @@ void AP_UnixRibbon::_s_style_tile_clicked(GtkWidget * w, gpointer data)
 			UT_UCS4String ucsName(t->styleName);
 			self->_invokeToolbarItem(
 				static_cast<XAP_Toolbar_Id>(AP_TOOLBAR_ID_FMT_STYLE),
-				ucsName.ucs4_str(), ucsName.length());
+				ucsName.ucs4_str(), static_cast<UT_uint32>(ucsName.length()));
 			return;
 		}
 	}
@@ -13416,7 +13416,7 @@ void AP_UnixRibbon::_refreshToolbarItems()
 
 	AV_View * pView = m_pFrame ? m_pFrame->getCurrentView() : nullptr;
 
-	UT_sint32 count = m_vecTbCtx.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_vecTbCtx.size());
 	for (UT_sint32 i = 0; i < count; ++i)
 	{
 		_TbCtx * ctx = m_vecTbCtx[i];
@@ -13608,7 +13608,7 @@ void AP_UnixRibbon::_refreshContextualTabs()
 		(pCtxFL->getFrameType() == FL_FRAME_TEXTBOX_TYPE ||
 		 view->getFrameEdit()->isActive());
 
-	UT_sint32 count = m_vecContextualPages.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_vecContextualPages.size());
 	for (UT_sint32 i = 0; i < count; ++i)
 	{
 		GtkWidget * page = m_vecContextualPages[i];

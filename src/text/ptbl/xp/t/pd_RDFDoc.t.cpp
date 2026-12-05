@@ -75,7 +75,7 @@ struct RdfDoc
 	{
 		if (!doc->appendStrux(PTX_Block, attrs, out))
 			return false;
-		return doc->appendSpan(text.ucs4_str(), text.length());
+		return doc->appendSpan(text.ucs4_str(), static_cast<UT_uint32>(text.length()));
 	}
 
 	void finish()

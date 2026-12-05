@@ -897,7 +897,7 @@ static bool _m_doc_thesaurus(const std::string & j, std::string & out,
 	{
 		UT_UCS4String u(replace);
 		const bool ok = view->replaceThesaurusWord(u.ucs4_str(),
-												 u.length());
+												 static_cast<UT_uint32>(u.length()));
 		out += ",\"replaced\":" + std::string(ok ? "true" : "false");
 		out += "}";
 		return true;

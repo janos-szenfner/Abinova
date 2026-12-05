@@ -837,7 +837,7 @@ bool XAP_Frame::repopulateCombos(void)
 void XAP_FrameImpl::_createToolbars(void)
 {
 	bool bResult;
-	UT_sint32 nrToolbars = m_vecToolbarLayoutNames.size();
+	UT_sint32 nrToolbars = static_cast<UT_sint32>(m_vecToolbarLayoutNames.size());
 	for (UT_sint32 k=0; k < nrToolbars; k++)
 	{
 		EV_Toolbar * pToolbar = m_pFrame->_newToolbar(m_pFrame,

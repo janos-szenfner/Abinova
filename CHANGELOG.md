@@ -28,6 +28,16 @@ responsibility** — see `README.md`.
     exact edge of the allocation.
   - JPEG CMYK decode scratch memory is released with the matching
     allocator (`g_free` for `g_malloc`).
+  - Removed dead stores across the tree (`cpp:S1854`) — values
+    written and never read: overwritten results in the OpenXML
+    import cascade and piece-table header/footer walks, pointless
+    stores immediately before `break`/`return`, dead initializers,
+    and radio-group bookkeeping assignments nothing consumed.
+  - Implicit integer-precision-losing conversions are now explicit
+    `static_cast`s (`cpp:S5276`) — first pass covers every file not
+    otherwise touched in this cycle; the conversion already happened
+    implicitly at exactly these sites, so behavior is unchanged and
+    the intent is now documented in the code.
   - Destructors that free layout/importer object graphs are
     wrapped so a throwing operation can never escape and terminate
     the process mid-teardown (`cpp:S1048`, 8 destructors).

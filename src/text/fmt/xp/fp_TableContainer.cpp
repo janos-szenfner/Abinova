@@ -284,7 +284,7 @@ static cairo_t * s_cellTextRotateBegin(fp_CellContainer * pCell,
 		return nullptr;
 	}
 	UT_sint32 iCellX = pDA->xoff + pCell->getX();
-	UT_sint32 iCellY = pDA->yoff + pCell->getY();
+	UT_sint32 iCellY = static_cast<UT_sint32>(pDA->yoff + pCell->getY());
 	UT_sint32 iInnerW = pCell->getFullWidth();
 	UT_sint32 iInnerH = pCell->getFullHeight();
 
@@ -1589,9 +1589,9 @@ void fp_CellContainer::_drawBoundaries(dg_DrawArgs* pDA, fp_TableContainer * pBr
     FV_View * pViewGL = getPage()->getDocLayout()->getView();
     if(pViewGL && (pViewGL->getShowPara() || pViewGL->getShowTableGridlines()) && getGraphics()->queryProperties(GR_Graphics::DGP_SCREEN)){
         UT_sint32 xoffBegin = pDA->xoff + getX();
-        UT_sint32 yoffBegin = pDA->yoff + getY();
+        UT_sint32 yoffBegin = static_cast<UT_sint32>(pDA->yoff + getY());
         UT_sint32 xoffEnd = pDA->xoff + getX() + getWidth() - getGraphics()->tlu(1);
-        UT_sint32 yoffEnd = pDA->yoff + getY() + getHeight() - getGraphics()->tlu(1);
+        UT_sint32 yoffEnd = static_cast<UT_sint32>(pDA->yoff + getY() + getHeight() - getGraphics()->tlu(1));
 
 		UT_RGBColor clrShowPara(127,127,127);
 
@@ -1925,7 +1925,7 @@ void fp_CellContainer::draw(dg_DrawArgs* pDA)
 
 		da.xoff += pContainer->getX() + getX();
 		da.yoff += pContainer->getY() + getY();
-		UT_sint32 ydiff = da.yoff + pContainer->getHeight();
+		UT_sint32 ydiff = static_cast<UT_sint32>(da.yoff + pContainer->getHeight());
 		if((da.yoff >= ytop && da.yoff <= ybot) || (ydiff >= ytop && ydiff <= ybot))
 		{
 //
@@ -2399,7 +2399,7 @@ void fp_CellContainer::drawBroken(dg_DrawArgs* pDA,
 
 			da.xoff += pContainer->getX() + getX();
 			da.yoff += pContainer->getY() + getY();
-			UT_sint32 ydiff = da.yoff + pContainer->getHeight();
+			UT_sint32 ydiff = static_cast<UT_sint32>(da.yoff + pContainer->getHeight());
 			if(pContainer->getContainerType() == FP_CONTAINER_TABLE)
 			{
 				UT_sint32 TabHeight= 0;
@@ -2417,7 +2417,7 @@ void fp_CellContainer::drawBroken(dg_DrawArgs* pDA,
 				{
 					TabHeight = static_cast<fp_TableContainer *>(pContainer)->getHeight();
 				}
-				ydiff = da.yoff + TabHeight;
+				ydiff = static_cast<UT_sint32>(da.yoff + TabHeight);
 			}
 
 			if((da.yoff >= ytop && da.yoff <= ybot) || (ydiff >= ytop && ydiff <= ybot))
@@ -2973,7 +2973,7 @@ void fp_CellContainer::doVertAlign(void)
 	// would be to call it at the end of fp_CellContainer::setLineMarkers() because I don't want the call to
 	// be too deeply buried in code.
 
-	setY( m_MyAllocation.y - (getHeight() * (m_iVertAlign/100.0)) + ((m_iBotY - m_iTopY) * (m_iVertAlign/100.0)) );
+	setY( static_cast<UT_sint32>(m_MyAllocation.y - (getHeight() * (m_iVertAlign/100.0)) + ((m_iBotY - m_iTopY) * (m_iVertAlign/100.0))) );
 	if( (getY() + getHeight()) > m_iBotY - getBotPad() ) // Make sure not to exceed cell's bottom padding
 		setY( m_iBotY - getBotPad() - getHeight() );
 	if( getY() < m_iTopY + getTopPad() ) // Make sure not to exceed cell's top padding
@@ -3653,13 +3653,13 @@ UT_sint32 fp_TableContainer::getRowOrColumnAtPosition(UT_sint32 y, bool bRow) co
 	{
 		it = std::upper_bound(m_vecRows.begin(), m_vecRows.end(),
 							  y, fp_TableRowColumn::comparePosition);
-		k = it - m_vecRows.begin();
+		k = static_cast<UT_sint32>(it - m_vecRows.begin());
 	}
 	else
 	{
 		it = std::upper_bound(m_vecColumns.begin(), m_vecColumns.end(),
 							  y, fp_TableRowColumn::comparePosition);
-		k = it - m_vecColumns.begin();
+		k = static_cast<UT_sint32>(it - m_vecColumns.begin());
 	}
 
 	if (k > 0)
@@ -4877,7 +4877,7 @@ void  fp_TableContainer::_size_request_init(void)
   {
 	  getNthRow(row)->requisition = 0;
   }
-  m_iCols =  m_vecColumns.size();
+  m_iCols =  static_cast<UT_sint32>(m_vecColumns.size());
   for (col = 0; col < m_iCols; col++)
   {
 	  getNthCol(col)->requisition = 0;
@@ -4916,9 +4916,9 @@ void  fp_TableContainer::_drawBoundaries(dg_DrawArgs* pDA)
     if(pViewGL && (pViewGL->getShowPara() || pViewGL->getShowTableGridlines()) && getGraphics()->queryProperties(GR_Graphics::DGP_SCREEN)){
   	    fl_TableLayout * pTL = static_cast<fl_TableLayout *>(getSectionLayout());
         UT_sint32 xoffBegin = pDA->xoff - 1;
-        UT_sint32 yoffBegin = pDA->yoff - 1;
+        UT_sint32 yoffBegin = static_cast<UT_sint32>(pDA->yoff - 1);
         UT_sint32 xoffEnd = pDA->xoff +  iWidth + 2 - pTL->getLeftOffset() - pTL->getRightOffset();
-        UT_sint32 yoffEnd = pDA->yoff + getHeight() + 2;
+        UT_sint32 yoffEnd = static_cast<UT_sint32>(pDA->yoff + getHeight() + 2);
 
 		UT_RGBColor clrShowPara(127,127,127);
 		getGraphics()->setColor(clrShowPara);
@@ -5069,13 +5069,13 @@ void fp_TableContainer::draw(dg_DrawArgs* pDA)
 
 UT_sint32 fp_TableContainer::getNumRows(void) const
 {
-	return m_vecRows.size();
+	return static_cast<UT_sint32>(m_vecRows.size());
 }
 
 
 UT_sint32 fp_TableContainer::getNumCols(void) const
 {
-	return m_vecColumns.size();
+	return static_cast<UT_sint32>(m_vecColumns.size());
 }
 
 /*! 
@@ -5295,9 +5295,9 @@ void fp_TableContainer::_drawBrokenBoundaries(dg_DrawArgs* pDA)
     FV_View * pViewGL = getPage()->getDocLayout()->getView();
     if(pViewGL && (pViewGL->getShowPara() || pViewGL->getShowTableGridlines()) && getGraphics()->queryProperties(GR_Graphics::DGP_SCREEN)){
         UT_sint32 xoffBegin = pDA->xoff + getX();
-        UT_sint32 yoffBegin = pDA->yoff;
+        UT_sint32 yoffBegin = static_cast<UT_sint32>(pDA->yoff);
         UT_sint32 xoffEnd = pDA->xoff + getX() + getWidth() - getGraphics()->tlu(1);
-        UT_sint32 yoffEnd = pDA->yoff + getHeight() - getGraphics()->tlu(1);
+        UT_sint32 yoffEnd = static_cast<UT_sint32>(pDA->yoff + getHeight() - getGraphics()->tlu(1));
 
 		UT_RGBColor clrShowPara(127,127,127);
 		getGraphics()->setColor(clrShowPara);
@@ -5322,7 +5322,7 @@ void  fp_TableContainer::_size_request_pass2(void)
   if (m_bIsHomogeneous)
   {
       max_width = 0;
-      m_iCols = m_vecColumns.size();
+      m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
       for (col = 0; col < m_iCols; col++)
 	  {
 		  fp_TableRowColumn *pCol = getNthCol(col);
@@ -5435,7 +5435,7 @@ void  fp_TableContainer::_size_allocate_init(void)
    *  Those values are modified by the children that occupy
    *  the rows and cols.
    */
-  m_iCols = m_vecColumns.size();
+  m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
   for (col = 0; col < m_iCols; col++)
   {
 	  fp_TableRowColumn *pCol= getNthCol(col);
@@ -5600,7 +5600,7 @@ void  fp_TableContainer::_size_allocate_init(void)
    *  if the column can be expanded or shrunk.
    */
 
-  m_iCols = m_vecColumns.size();
+  m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
   for (col = 0; col < m_iCols; col++)
   {
 	  fp_TableRowColumn *pCol= getNthCol(col);
@@ -5667,7 +5667,7 @@ void  fp_TableContainer::_size_allocate_pass1(void)
   if (m_bIsHomogeneous)
   {
       nexpand = 0;
-	  m_iCols = m_vecColumns.size();
+	  m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
       for (col = 0; col < m_iCols; col++)
 	  {
 		  if (getNthCol(col)->expand)
@@ -5700,7 +5700,7 @@ void  fp_TableContainer::_size_allocate_pass1(void)
       nexpand = 0;
       nshrink = 0;
       
-	  m_iCols = m_vecColumns.size();
+	  m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
       for (col = 0; col < m_iCols; col++)
 	  {
 		  width += getNthCol(col)->requisition;
@@ -5746,7 +5746,7 @@ void  fp_TableContainer::_size_allocate_pass1(void)
 		  while (total_nshrink > 0 && extra > 0)
 		  {
 			  nshrink = total_nshrink;
-			  m_iCols = m_vecColumns.size();
+			  m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
 			  for (col = 0; col < m_iCols && nshrink > 0; col++)
 			  {
 				  fp_TableRowColumn *pCol= getNthCol(col);
@@ -6014,7 +6014,7 @@ void fp_TableContainer::sizeRequest(fp_Requisition * pRequisition)
   _size_request_pass3 ();
   _size_request_pass2 ();
   
-  m_iCols = m_vecColumns.size();
+  m_iCols = static_cast<UT_sint32>(m_vecColumns.size());
   for (col = 0; col < m_iCols; col++)
   {
 	  if(bDefinedColWidth && (col < static_cast<UT_sint32>(pVecColProps->size())) )

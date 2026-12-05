@@ -614,22 +614,22 @@ void AP_UnixDialog_Border_Shading::_connectSignals(void)
 							G_CALLBACK(s_close_window),
 							reinterpret_cast<gpointer>(this));
 	
-	m_iLineLeftConnect = g_signal_connect(G_OBJECT(m_wLineLeft),
+	m_iLineLeftConnect = (guint) g_signal_connect(G_OBJECT(m_wLineLeft),
 										"clicked",
 										G_CALLBACK(s_line_left),
 										reinterpret_cast<gpointer>(this));
 
-	m_iLineRightConnect = g_signal_connect(G_OBJECT(m_wLineRight),
+	m_iLineRightConnect = (guint) g_signal_connect(G_OBJECT(m_wLineRight),
 										"clicked",
 										G_CALLBACK(s_line_right),
 										reinterpret_cast<gpointer>(this));
 
-	m_iLineTopConnect = g_signal_connect(G_OBJECT(m_wLineTop),
+	m_iLineTopConnect = (guint) g_signal_connect(G_OBJECT(m_wLineTop),
 										"clicked",
 										G_CALLBACK(s_line_top),
 										reinterpret_cast<gpointer>(this));
 
-	m_iLineBotConnect = g_signal_connect(G_OBJECT(m_wLineBottom),
+	m_iLineBotConnect = (guint) g_signal_connect(G_OBJECT(m_wLineBottom),
 										"clicked",
 										G_CALLBACK(s_line_bottom),
 										reinterpret_cast<gpointer>(this));
@@ -653,22 +653,22 @@ void AP_UnixDialog_Border_Shading::_connectSignals(void)
 							s_preview_draw,
 							reinterpret_cast<gpointer>(this), nullptr);
 
-	m_iShadingOffsetConnect = g_signal_connect(G_OBJECT(m_wShadingOffset),
+	m_iShadingOffsetConnect = (guint) g_signal_connect(G_OBJECT(m_wShadingOffset),
 											"notify::selected",
 											G_CALLBACK(s_on_shading_offset_clicked),
 											reinterpret_cast<gpointer>(this));
 
-	m_iBorderThicknessConnect = g_signal_connect(G_OBJECT(m_wBorderThickness),
+	m_iBorderThicknessConnect = (guint) g_signal_connect(G_OBJECT(m_wBorderThickness),
 												"notify::selected",
 												G_CALLBACK(s_on_border_thickness_clicked),
 												reinterpret_cast<gpointer>(this));
 
-	m_iBorderStyleConnect = g_signal_connect(G_OBJECT(m_wBorderStyle),
+	m_iBorderStyleConnect = (guint) g_signal_connect(G_OBJECT(m_wBorderStyle),
 											"notify::selected",
 											G_CALLBACK(s_on_border_style_clicked),
 											reinterpret_cast<gpointer>(this));
 
-	m_iShadingEnableConnect = g_signal_connect(G_OBJECT(m_wShadingEnable),
+	m_iShadingEnableConnect = (guint) g_signal_connect(G_OBJECT(m_wShadingEnable),
 											"toggled",
 											G_CALLBACK(s_on_shading_enable_clicked),
 											reinterpret_cast<gpointer>(this));//"state-changed"

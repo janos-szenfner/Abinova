@@ -358,9 +358,9 @@ static void UT_parseGrayColor(const char *p, UT_RGBColor& c)
   UT_uint32 index = 0;
   grayVal= parseColorToNextDelim ( p, index ) ;
 
-  c.m_red = grayVal;
-  c.m_grn = grayVal;
-  c.m_blu = grayVal;
+  c.m_red = static_cast<unsigned char>(grayVal);
+  c.m_grn = static_cast<unsigned char>(grayVal);
+  c.m_blu = static_cast<unsigned char>(grayVal);
 }
 
 static void UT_parseCMYKColor(const char *p, UT_RGBColor& c)
@@ -395,13 +395,13 @@ static void UT_parseCMYKColor(const char *p, UT_RGBColor& c)
   int  yPlusK = yellowVal + kVal;
   
   if (cPlusK < 255)
-    c.m_red = 255 - cPlusK;
+    c.m_red = static_cast<unsigned char>(255 - cPlusK);
   
   if (mPlusK < 255)
-    c.m_grn = 255 - mPlusK;
+    c.m_grn = static_cast<unsigned char>(255 - mPlusK);
   
   if (yPlusK < 255)
-    c.m_blu = 255 - yPlusK;
+    c.m_blu = static_cast<unsigned char>(255 - yPlusK);
 
   UT_DEBUGMSG(("DOM: CMYK (%d %d %d %d) -> RGB (%d %d %d)!!\n",
 	       cyanVal, magentaVal, yellowVal, kVal,
@@ -505,7 +505,7 @@ void UT_setColor(UT_RGBColor & col, unsigned char r, unsigned char g, unsigned c
 
 void UT_parseColor(const char *p, UT_RGBColor& c)
 {
-        UT_uint32 len = strlen (p);
+        UT_uint32 len = static_cast<UT_uint32>(strlen (p));
 
 	if ( len > 7 && strncmp ( p, "cmyk(", 5 ) == 0 )
 	  {

@@ -1043,7 +1043,7 @@ bool FV_View::cmdTextToTable(const char * szSep, UT_UCS4Char sepChar, UT_sint32 
 				if (posCell <= 0)
 					continue;
 				setPoint(posCell);
-				cmdCharInsert(rows[r][c].ucs4_str(), rows[r][c].size());
+				cmdCharInsert(rows[r][c].ucs4_str(), static_cast<UT_uint32>(rows[r][c].size()));
 			}
 		}
 	}
@@ -2636,7 +2636,7 @@ bool FV_View::cmdSplitTable(void)
 				if (sb.text.length() > 0)
 				{
 					m_pDoc->insertSpan(pos, sb.text.ucs4_str(),
-									   sb.text.length());
+									   static_cast<UT_uint32>(sb.text.length()));
 					pos += sb.text.length();
 				}
 			}
@@ -3794,7 +3794,7 @@ bool FV_View::cmdSortTableRows(bool bAsc, UT_sint32 iSortCol, bool bSkipHeader,
 			if (sUCS.length() > 0)
 			{
 				m_pDoc->insertSpan(posCell + 2, sUCS.ucs4_str(),
-								   sUCS.length());
+								   static_cast<UT_uint32>(sUCS.length()));
 			}
 		}
 	}
@@ -3943,10 +3943,10 @@ bool FV_View::cmdEraseTableBorder(UT_sint32 xPos, UT_sint32 yPos)
 	r.left = getGraphics()->tdu(r.left);
 	r.top = getGraphics()->tdu(r.top);
 
-	UT_sint32 dL = labs(xPos - r.left);
-	UT_sint32 dR = labs(xPos - (r.left + r.width));
-	UT_sint32 dT = labs(yPos - r.top);
-	UT_sint32 dB = labs(yPos - (r.top + r.height));
+	UT_sint32 dL = static_cast<UT_sint32>(labs(xPos - r.left));
+	UT_sint32 dR = static_cast<UT_sint32>(labs(xPos - (r.left + r.width)));
+	UT_sint32 dT = static_cast<UT_sint32>(labs(yPos - r.top));
+	UT_sint32 dB = static_cast<UT_sint32>(labs(yPos - (r.top + r.height)));
 	UT_sint32 dMin = UT_MIN(UT_MIN(dL, dR), UT_MIN(dT, dB));
 	const UT_sint32 iSlop = 12; /* pixels */
 	if (dMin > iSlop)
@@ -5484,7 +5484,7 @@ bool
 FV_View::cmdCharInsert(const std::string& s, bool bForce)
 {
 	UT_UCS4String t( s );
-	return cmdCharInsert( t.ucs4_str(), t.length(), bForce );
+	return cmdCharInsert( t.ucs4_str(), static_cast<UT_uint32>(t.length()), bForce );
 }
 
 
@@ -7378,7 +7378,7 @@ fl_AnnotationLayout *FV_View::insertAnnotationDescription(UT_uint32 aID, AP_Dial
 		posStart = posEnd;
 
 	cmdSelect(posStart, posEnd);
-	cmdCharInsert(sDescr.ucs4_str(), sDescr.size());
+	cmdCharInsert(sDescr.ucs4_str(), static_cast<UT_uint32>(sDescr.size()));
 
 	return pAL;
 }
@@ -9470,14 +9470,14 @@ static void _coverInsertShapes(PD_Document * pDoc, PT_DocPosition dpos,
 				UT_UCS4String uText(_coverLineText(pL->szText, sTitle,
 												 sAuthor, szDate).c_str());
 				if(uText.length() &&
-				   pDoc->insertSpan(posF, uText.ucs4_str(), uText.length()))
+				   pDoc->insertSpan(posF, uText.ucs4_str(), static_cast<UT_uint32>(uText.length())))
 				{
 					if(pL->szCharProps)
 					{
 						PP_PropertyVector cprops;
 						_coverParseProps(cprops, pL->szCharProps);
 						pDoc->changeSpanFmt(PTC_AddFmt, posF,
-											posF + uText.length(),
+											static_cast<PT_DocPosition>(posF + uText.length()),
 											PP_NOPROPS, cprops);
 					}
 					posF += uText.length();
@@ -10503,7 +10503,7 @@ UT_uint32 FV_View::_nextBookmarkSuffix(const char * szPrefix) const
 	UT_uint32 iMax = 0;
 	for(const std::string & s : names)
 	{
-		const UT_uint32 n = strtoul(s.c_str() + strlen(szPrefix), nullptr, 10);
+		const UT_uint32 n = static_cast<const UT_uint32>(strtoul(s.c_str() + strlen(szPrefix), nullptr, 10));
 		if(n > iMax)
 		{
 			iMax = n;
@@ -12015,7 +12015,7 @@ bool FV_View::cmdToggleUnicodeChar(void)
 	UT_uint32 iReal = 0;
 	m_pDoc->deleteSpan(posStart, posStart + (iEnd - iStart),
 					   nullptr, iReal);
-	m_pDoc->insertSpan(posStart, vRep.data(), vRep.size(),
+	m_pDoc->insertSpan(posStart, vRep.data(), static_cast<UT_uint32>(vRep.size()),
 					   const_cast<PP_AttrProp *>(pAP));
 	m_pDoc->endUserAtomicGlob();
 	_restorePieceTableState();
@@ -13169,13 +13169,13 @@ UT_Error FV_View::_markTextAsBookmark(const char * szText,
 		UT_return_val_if_fail(szText && *szText, UT_ERROR);
 		const UT_UCS4String sUCS4(szText);
 		const PT_DocPosition pos = getPoint();
-		if(!m_pDoc->insertSpan(pos, sUCS4.ucs4_str(), sUCS4.length()))
+		if(!m_pDoc->insertSpan(pos, sUCS4.ucs4_str(), static_cast<UT_uint32>(sUCS4.length())))
 		{
 			return UT_ERROR;
 		}
 		setPoint(pos);
 		m_Selection.setMode(FV_SelectionMode_Single);
-		m_Selection.setSelectionAnchor(pos + sUCS4.length());
+		m_Selection.setSelectionAnchor(static_cast<PT_DocPosition>(pos + sUCS4.length()));
 	}
 	UT_Error err = cmdInsertBookmark(szBookmark);
 	// Drop the selection so a subsequent generated-section insert
@@ -13472,7 +13472,7 @@ void FV_View::getBibSources(std::vector<FV_BibSource> & sources) const
 		{
 			continue;
 		}
-		const UT_uint32 n = strtoul(key.c_str() + 4, nullptr, 10);
+		const UT_uint32 n = static_cast<const UT_uint32>(strtoul(key.c_str() + 4, nullptr, 10));
 		const std::string sField = key.substr(dot + 1);
 		FV_BibSource * pSrc = nullptr;
 		for(FV_BibSource & s : sources)
@@ -14997,13 +14997,13 @@ bool FV_View::cmdSortParagraphs(bool bAscending)
 			/* insert before the old text so it inherits the first
 			 * character's formatting, then remove the old text */
 			m_pDoc->insertSpan(posText, newText.ucs4_str(),
-							   newText.length());
+							   static_cast<UT_uint32>(newText.length()));
 		}
 		if (lenText > 0)
 		{
 			UT_uint32 iCount = 0;
-			m_pDoc->deleteSpan(posText + newText.length(),
-							   posText + newText.length() + lenText,
+			m_pDoc->deleteSpan(static_cast<PT_DocPosition>(posText + newText.length()),
+							   static_cast<PT_DocPosition>(posText + newText.length() + lenText),
 							   nullptr, iCount);
 		}
 	}

@@ -57,7 +57,7 @@ bool AP_UnixToolbar_SizeCombo::populate(void)
 	m_vecContents.clear();
 	{
 	    // populate the vector	
-	    int sz = XAP_EncodingManager::fontsizes_mapping.size();
+	    int sz = static_cast<int>(XAP_EncodingManager::fontsizes_mapping.size());
 	    for(int i=0;i<sz;++i) {
 		m_vecContents.push_back(static_cast<const char *>(XAP_EncodingManager::fontsizes_mapping.nth2(i)));
 	    };

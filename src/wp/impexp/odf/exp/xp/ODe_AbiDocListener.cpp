@@ -639,7 +639,7 @@ UT_uint32 ODe_AbiDocListener::_mintChangeRegion(UT_uint8 type,
     region.revId = revId;
     UT_UTF8String_sprintf(region.id, "chg%u", ++m_pAuxData->m_nextChangeId);
     m_pAuxData->m_changeRegions.push_back(region);
-    return m_pAuxData->m_changeRegions.size() - 1;
+    return static_cast<UT_uint32>(m_pAuxData->m_changeRegions.size() - 1);
 }
 
 

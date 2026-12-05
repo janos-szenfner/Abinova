@@ -297,7 +297,7 @@ void ODi_TextContent_ListenerState::startElement (const gchar* pName,
         // Otherwise the spaces will appear in the wrong position.
         _flush();
         
-        m_pAbiDocument->appendSpan(string.ucs4_str(), string.size());
+        m_pAbiDocument->appendSpan(string.ucs4_str(), static_cast<UT_uint32>(string.size()));
 	m_bContentWritten = true;
        
     } else if (!strcmp(pName, "text:tab")) {
@@ -309,7 +309,7 @@ void ODi_TextContent_ListenerState::startElement (const gchar* pName,
         // Otherwise the spaces will appear in the wrong position.
         _flush();
         
-        m_pAbiDocument->appendSpan(string.ucs4_str(), string.size());
+        m_pAbiDocument->appendSpan(string.ucs4_str(), static_cast<UT_uint32>(string.size()));
 	m_bContentWritten = true; 
 
     } else if (!strcmp(pName, "text:table-of-content")) {
@@ -1317,7 +1317,7 @@ static UT_UCS4String ODi_textp_fold_whitespace( const gchar* pBuffer, int length
 {
     bool strip_whitespace = false;
 	UT_UCS4String ret( pBuffer, length, strip_whitespace );
-    int len = ret.length();
+    int len = static_cast<int>(ret.length());
 
     for( int i = 0; i < len; i++ )
     {
@@ -1339,7 +1339,7 @@ static UT_UCS4String ODi_textp_fold_whitespace( const gchar* pBuffer, int length
  */
 static UT_UCS4String ODi_textp_compact_two_or_more_spaces( const UT_UCS4String& s )
 {
-    int len = s.length();
+    int len = static_cast<int>(s.length());
     UT_UCS4String ret;
     ret.reserve( len+1 );
 
@@ -1463,7 +1463,7 @@ void ODi_TextContent_ListenerState::_flush ()
 {
     if (m_charData.size () > 0 && m_bAcceptingText)
     {
-        m_pAbiDocument->appendSpan (m_charData.ucs4_str(), m_charData.size ());
+        m_pAbiDocument->appendSpan (m_charData.ucs4_str(), static_cast<UT_uint32>(m_charData.size ()));
         m_charData.clear ();
         m_bContentWritten = true;
     } 
@@ -1475,7 +1475,7 @@ void ODi_TextContent_ListenerState::_flush ()
  */
 void ODi_TextContent_ListenerState::_pushInlineFmt(const PP_PropertyVector & atts)
 {
-    UT_uint32 start = m_vecInlineFmt.size() + 1;
+    UT_uint32 start = static_cast<UT_uint32>(m_vecInlineFmt.size() + 1);
 
     m_vecInlineFmt.insert(m_vecInlineFmt.end(), atts.begin(), atts.end());
 
@@ -1941,7 +1941,7 @@ void ODi_TextContent_ListenerState::_startParagraphElement (const gchar* /*pName
             // the list text.
             UT_UCS4String string = "\t";
             _flush();
-            m_pAbiDocument->appendSpan(string.ucs4_str(), string.size());
+            m_pAbiDocument->appendSpan(string.ucs4_str(), static_cast<UT_uint32>(string.size()));
             
         } else if (bIsListParagraph && m_alreadyDefinedAbiParagraphForList) {
             // OpenDocument supports multiples paragraphs on a single list item,
@@ -2102,7 +2102,7 @@ void ODi_TextContent_ListenerState::_defineAbiTOCHeadingStyles() {
     std::string props;
     std::string styleName;
     
-    count = m_tablesOfContent.size();
+    count = static_cast<UT_uint32>(m_tablesOfContent.size());
     for (i=0; i<count; i++) {
         pTOCStrux = m_tablesOfContent[i];
         // HARD05: the TOC strux may have been dropped by the load-time

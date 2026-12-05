@@ -97,8 +97,8 @@ bool GR_RSVGVectorImage::convertFromBuffer(const UT_ConstByteBufPtr & pBB,
 	double width = 0.0;
 	double height = 0.0;
 	rsvg_handle_get_intrinsic_size_in_pixels(m_svg, &width, &height);
-	m_size.height = round(height);
-	m_size.width = round(width);
+	m_size.height = static_cast<int>(round(height));
+	m_size.width = static_cast<int>(round(width));
 
 	if (!forceScale)
 		setupScale(m_size.width, m_size.height);

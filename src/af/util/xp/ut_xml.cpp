@@ -58,7 +58,7 @@ UT_uint32 DefaultReader::readBytes (char * buffer, UT_uint32 length)
   UT_ASSERT(in);
   UT_ASSERT(buffer);
 
-  return fread (buffer, 1, length, in);
+  return static_cast<UT_uint32>(fread (buffer, 1, length, in));
 }
 
 void DefaultReader::closeFile (void)
@@ -93,7 +93,7 @@ UT_uint32 UT_XML_BufReader::readBytes (char * buffer, UT_uint32 length)
   if ((buffer == nullptr) || (length == 0))
     return 0;
 
-  UT_uint32 bytes = (m_buffer + m_length) - m_bufptr;
+  UT_uint32 bytes = static_cast<UT_uint32>((m_buffer + m_length) - m_bufptr);
   if (bytes > length) bytes = length;
   memcpy (buffer, m_bufptr, bytes);
   m_bufptr += bytes;
@@ -312,7 +312,7 @@ void UT_XML::setNameSpace (const char * xml_namespace)
   if (xml_namespace) m_namespace = g_strdup (xml_namespace);
 
   m_nslength = 0;
-  if (m_namespace) m_nslength = strlen (m_namespace);
+  if (m_namespace) m_nslength = static_cast<int>(strlen (m_namespace));
 }
 
 bool UT_XML::sniff (const UT_ByteBuf * pBB, const char * xml_type)
@@ -409,7 +409,7 @@ char * UT_XML_Decode ( const char * inKey )
 	toDecode += inKey;
 	toDecode += "\"/>";
 
-	parser.parse ( toDecode.c_str(), toDecode.size () ) ;
+	parser.parse ( toDecode.c_str(), static_cast<UT_uint32>(toDecode.size ()) ) ;
 
 	char * to_return = g_strdup(decoder.getKey().c_str());
 	xxx_UT_DEBUGMSG(("DOM: returning %s from %s\n", to_return, inKey));	

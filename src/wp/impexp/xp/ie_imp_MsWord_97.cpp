@@ -1222,7 +1222,7 @@ cb_print_property (char const *name, GsfDocProp const *prop, DocAndLid * doc)
 				  if(meta && strcmp(meta,"\"\"")) { // ignore '""' props
 					  if(meta[0] == '"')
 						  meta++;
-					  int len = strlen(meta);
+					  int len = static_cast<int>(strlen(meta));
 					  if ((len > 0) && meta[len - 1] == '"') {
 						  meta[len - 1] = '\0';
 					  }
@@ -1479,7 +1479,7 @@ void IE_Imp_MsWord_97::_flush ()
 		  
 		  const UT_UCS4Char * p;
 		  const UT_UCS4Char * pStart = m_pTextRun.ucs4_str();
-		  UT_uint32 iLen = m_pTextRun.size();
+		  UT_uint32 iLen = static_cast<UT_uint32>(m_pTextRun.size());
 		  
 		  UT_BidiCharType iOverride = UT_BIDI_UNSET, cType, cLastType = UT_BIDI_UNSET, cNextType;
 		  UT_uint32 iLast = 0;
@@ -1575,7 +1575,7 @@ void IE_Imp_MsWord_97::_flush ()
 	  else
 	  {
 		  // non-bidi document, just do it the easy way
-		  if (!_appendSpan(m_pTextRun.ucs4_str(), m_pTextRun.size()))
+		  if (!_appendSpan(m_pTextRun.ucs4_str(), static_cast<UT_uint32>(m_pTextRun.size())))
 		  {
 			  UT_DEBUGMSG(("DOM: error appending text run\n"));
 			  return;
@@ -3797,7 +3797,7 @@ int IE_Imp_MsWord_97::_beginPara (wvParseStruct *ps, UT_uint32 /*tag*/,
 		// we will search backward our list vector for the first entry
 		// that has a lower level than we and that will be our parent
 		UT_uint32 myParentID = 0;
-		for(UT_sint32 n = m_vLists.size(); n > 0; n--)
+		for(UT_sint32 n = static_cast<UT_sint32>(m_vLists.size()); n > 0; n--)
 		{
 			ListIdLevelPair * llp = m_vLists[n - 1];
 			UT_nonnull_or_continue(llp);
@@ -5174,7 +5174,7 @@ UT_Error IE_Imp_MsWord_97::_handleImage (Blip * b, long width, long height, long
 			DELETEPV(uncompr);
 			return UT_ERROR;
 		}
-		pictData->append(reinterpret_cast<const UT_Byte*>(uncompr), uncomprLen);
+		pictData->append(reinterpret_cast<const UT_Byte*>(uncompr), static_cast<UT_uint32>(uncomprLen));
 		DELETEPV(uncompr);
 	}
 	else
@@ -5333,7 +5333,7 @@ UT_Error IE_Imp_MsWord_97::_handlePositionedImage (Blip * b, UT_String & sImageN
         DELETEPV(uncompr);
         return error;
     }
-    pictData->append(reinterpret_cast<const UT_Byte*>(uncompr), uncomprLen);
+    pictData->append(reinterpret_cast<const UT_Byte*>(uncompr), static_cast<UT_uint32>(uncomprLen));
     DELETEPV(uncompr);
   }
   else
@@ -7794,7 +7794,7 @@ void IE_Imp_MsWord_97::_parseHyperlinkProps(const wvParseStruct *ps)
 			UT_uint32 cbData = s_propRd32(&buf[p + 4]);
 			p += 8;
 			if(cbData > sz - p)
-				cbData = sz - p;
+				cbData = static_cast<UT_uint32>(sz - p);
 			UT_uint32 blobEnd = p + cbData;
 			if(p + 4 > blobEnd)
 				return false;

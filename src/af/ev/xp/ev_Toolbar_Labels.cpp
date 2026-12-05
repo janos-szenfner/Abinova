@@ -85,7 +85,7 @@ EV_Toolbar_Label::EV_Toolbar_Label(XAP_Toolbar_Id id,
         {
 			if (szStr && *szStr)
 			{
-				UT_uint32 iStrLen  = strlen(szStr);
+				UT_uint32 iStrLen  = static_cast<UT_uint32>(strlen(szStr));
 
 				if(iStrLen > iOldLen)
 				{

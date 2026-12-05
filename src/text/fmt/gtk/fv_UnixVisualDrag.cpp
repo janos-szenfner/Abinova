@@ -97,7 +97,7 @@ void FV_UnixVisualDrag::mouseDrag(UT_sint32 x, UT_sint32 y)
 	 UT_UCS4String sUCS4 = sRaw.ucs4_str ();
 	 UT_UCS4String sProc;
 	 sProc.clear();
-	 UT_uint32 size = sRaw.size();
+	 UT_uint32 size = static_cast<UT_uint32>(sRaw.size());
 	 if(size > 20 )
 	     size = 20;
 	 UT_uint32 i = 0;

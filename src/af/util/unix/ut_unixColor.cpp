@@ -28,17 +28,17 @@
 
 UT_RGBColor* UT_UnixGdkRGBAToRGBColor(const GdkRGBA &color)
 {
-	return new UT_RGBColor(color.red * 255.,
-			       color.green * 255.,
-			       color.blue * 255.);
+	return new UT_RGBColor(static_cast<unsigned char>(color.red * 255.),
+			       static_cast<unsigned char>(color.green * 255.),
+			       static_cast<unsigned char>(color.blue * 255.));
 }
 
 GdkRGBA* UT_UnixRGBColorToGdkRGBA(const UT_RGBColor &rgb)
 {
 	GdkRGBA color;
-	color.red = static_cast<gdouble>((rgb.m_red) )/ 255.;
-	color.green = static_cast<gdouble>((rgb.m_grn) )/ 255.;
-        color.blue = static_cast<gdouble>((rgb.m_blu) )/  255.;
+	color.red = static_cast<float>(static_cast<gdouble>((rgb.m_red) )/ 255.);
+	color.green = static_cast<float>(static_cast<gdouble>((rgb.m_grn) )/ 255.);
+        color.blue = static_cast<float>(static_cast<gdouble>((rgb.m_blu) )/  255.);
 	color.alpha = 1.;
 	return gdk_rgba_copy(&color);
 }

@@ -106,7 +106,7 @@ void AP_UnixBackstage::_invokeMethod(const char * szMethod,
 	AV_View * pView = m_pFrame ? m_pFrame->getCurrentView() : nullptr;
 	UT_return_if_fail(pView);
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? strlen(szData) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
 	pEM->Fn(pView, &emcd);
 }
 

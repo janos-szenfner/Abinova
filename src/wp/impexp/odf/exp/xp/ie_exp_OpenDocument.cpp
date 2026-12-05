@@ -220,7 +220,7 @@ UT_Error IE_Exp_OpenDocument::copyToBuffer(PD_DocumentRange * pDocRange, const U
 	    ? gsf_input_read(fData.get(), size, nullptr) : nullptr;
 	UT_DEBUGMSG(("Writing %d bytes to clipboard \n", static_cast<UT_sint32>(size)));
 	if (pData)
-	    bufODT->append( pData, size);
+	    bufODT->append( pData, static_cast<UT_uint32>(size));
     }
 
     delete pNewExp;
@@ -564,7 +564,7 @@ UT_Error IE_Exp_OpenDocument::_encryptPackage(GsfOutput* pPlainPackage,
             gsf_off_t msz = gsf_input_size(pManifest);
             const guint8* mdata = gsf_input_read(pManifest, msz, nullptr);
             if (mdata)
-                reader.parse(reinterpret_cast<const char*>(mdata), msz);
+                reader.parse(reinterpret_cast<const char*>(mdata), static_cast<UT_uint32>(msz));
             manifestEntries = coll.entries;
             g_object_unref(G_OBJECT(pManifest));
         }

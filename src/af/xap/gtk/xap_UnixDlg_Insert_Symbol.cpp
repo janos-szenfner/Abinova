@@ -557,7 +557,7 @@ void XAP_UnixDialog_Insert_Symbol::SymbolMap_clicked(gint n_press, gdouble x, gd
 {
 	XAP_Draw_Symbol * iDrawSymbol = _getCurrentSymbolMap();
 	UT_return_if_fail(iDrawSymbol);
-	UT_UCS4Char c = iDrawSymbol->calcSymbol(x, y);
+	UT_UCS4Char c = iDrawSymbol->calcSymbol(static_cast<UT_uint32>(x), static_cast<UT_uint32>(y));
 	if (c)
 	{
 		m_PreviousSymbol = m_CurrentSymbol;

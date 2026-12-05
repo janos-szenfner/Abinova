@@ -108,7 +108,7 @@ TFTEST_MAIN("content sniffer recognizes abinova/abiword XML and envelope")
 	TFPASSEQ(static_cast<int>(UT_abwn_encrypt("<x/>", 4, "pw", blob)),
 			 static_cast<int>(UT_AbwnCrypt::Ok));
 	ft = IE_Imp::fileTypeForContents(
-		reinterpret_cast<const char *>(blob.data()), blob.size());
+		reinterpret_cast<const char *>(blob.data()), static_cast<UT_uint32>(blob.size()));
 	TFPASS(ft == IE_Imp::fileTypeForSuffix(".abwn"));
 
 	ft = IE_Imp::fileTypeForContents("not a document at all", 21);
@@ -136,7 +136,7 @@ TFTEST_MAIN("legacy .abw imports and exports well-formed .abwn")
 
 	// round-trip: the exported file re-imports
 	IEFileType ft = IE_Imp::fileTypeForContents(
-		reinterpret_cast<const char *>(xml.data()), xml.size());
+		reinterpret_cast<const char *>(xml.data()), static_cast<UT_uint32>(xml.size()));
 	TFPASS(ft == IE_Imp::fileTypeForSuffix(".abwn"));
 
 	doc->unref();

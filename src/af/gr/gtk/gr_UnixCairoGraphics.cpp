@@ -276,9 +276,9 @@ GR_Graphics *   GR_UnixCairoGraphics::graphicsAllocator(GR_AllocInfo& info)
 inline UT_RGBColor _convertGdkRGBA(const GdkRGBA &c)
 {
 	UT_RGBColor color;
-	color.m_red = c.red * 255;
-	color.m_grn = c.green * 255;
-	color.m_blu = c.blue * 255;
+	color.m_red = static_cast<unsigned char>(c.red * 255);
+	color.m_grn = static_cast<unsigned char>(c.green * 255);
+	color.m_blu = static_cast<unsigned char>(c.blue * 255);
 	return color;
 }
 
@@ -338,14 +338,14 @@ void GR_UnixCairoGraphics::init3dColors(GtkWidget* w)
 
 	GdkRGBA rgba_;
 	rgba_.alpha = 1.;   // we don't really care, abiword does not use transparency
-	rgba_.red = rgba1.red*COLOR_MIX + rgba2.red*(1.-COLOR_MIX);
-	rgba_.green = rgba1.green*COLOR_MIX + rgba2.green*(1.-COLOR_MIX);
-	rgba_.blue = rgba1.blue*COLOR_MIX + rgba2.blue*(1.-COLOR_MIX);
+	rgba_.red = static_cast<float>(rgba1.red*COLOR_MIX + rgba2.red*(1.-COLOR_MIX));
+	rgba_.green = static_cast<float>(rgba1.green*COLOR_MIX + rgba2.green*(1.-COLOR_MIX));
+	rgba_.blue = static_cast<float>(rgba1.blue*COLOR_MIX + rgba2.blue*(1.-COLOR_MIX));
 	m_3dColors[CLR3D_BevelUp]    = _convertGdkRGBA(rgba_);
 
-	rgba_.red = rgba1.red*(1.-COLOR_MIX) + rgba2.red*COLOR_MIX;
-	rgba_.green = rgba1.green*(1.-COLOR_MIX) + rgba2.green*COLOR_MIX;
-	rgba_.blue = rgba1.blue*(1.-COLOR_MIX) + rgba2.blue*COLOR_MIX;
+	rgba_.red = static_cast<float>(rgba1.red*(1.-COLOR_MIX) + rgba2.red*COLOR_MIX);
+	rgba_.green = static_cast<float>(rgba1.green*(1.-COLOR_MIX) + rgba2.green*COLOR_MIX);
+	rgba_.blue = static_cast<float>(rgba1.blue*(1.-COLOR_MIX) + rgba2.blue*COLOR_MIX);
 	m_3dColors[CLR3D_BevelDown]  = _convertGdkRGBA(rgba_);
 
 
@@ -602,7 +602,7 @@ GR_Image * GR_UnixCairoGraphics::genImageFromRectangle(const UT_Rect &rec)
 	GdkPaintable *wp = gtk_widget_paintable_new (m_Widget);
 	GtkSnapshot *snapshot = gtk_snapshot_new ();
 	if (scale > 1)
-		gtk_snapshot_scale (snapshot, scale, scale);
+		gtk_snapshot_scale (snapshot, static_cast<float>(scale), static_cast<float>(scale));
 	gdk_paintable_snapshot (wp, snapshot, widget_w, widget_h);
 	g_object_unref (wp);
 	GskRenderNode *node = gtk_snapshot_free_to_node (snapshot);

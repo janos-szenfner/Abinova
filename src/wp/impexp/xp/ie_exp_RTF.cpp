@@ -352,7 +352,7 @@ UT_sint32 IE_Exp_RTF::_findColor(const char * szColor) const
 		return 0;						// black
 
 	UT_uint32 k;
-	UT_uint32 kLimit = m_vecColors.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_vecColors.size());
 
 	for (k=0; k<kLimit; k++)
 	{
@@ -458,7 +458,7 @@ void IE_Exp_RTF::_rtf_keyword_ifnotdefault(const char * szKey, const char * szVa
 	if (!szValue || !*szValue)
 		return;
 
-	UT_sint32 d = atol(szValue);
+	UT_sint32 d = static_cast<UT_sint32>(atol(szValue));
 	if (d == defaultValue)
 		return;
 
@@ -514,7 +514,7 @@ void IE_Exp_RTF::_rtf_fontname(const char * szFontName)
 
 void IE_Exp_RTF::_rtf_chardata(const std::string& buf)
 {
-    _rtf_chardata( buf.c_str(), buf.length() );
+    _rtf_chardata( buf.c_str(), static_cast<UT_uint32>(buf.length()) );
 }
 
 /*
@@ -689,7 +689,7 @@ bool IE_Exp_RTF::_write_rtf_header(void)
 
 	// write the "font table"....
 
-	kLimit = m_vecFonts.size();
+	kLimit = static_cast<UT_uint32>(m_vecFonts.size());
 	// don't write a font table group if we don't have any font to write.
 	// see bug 1383
 	if (kLimit > 0)
@@ -725,7 +725,7 @@ bool IE_Exp_RTF::_write_rtf_header(void)
 
 	// TODO write the "file table" if necessary...
 
-	kLimit = m_vecColors.size();
+	kLimit = static_cast<UT_uint32>(m_vecColors.size());
 	if (kLimit > 0)
 	{
 		_rtf_nl();
@@ -1031,7 +1031,7 @@ bool IE_Exp_RTF::_write_rtf_header(void)
 				UT_UTF8String_sprintf(s, "rev %d (%s)", rev.getId(), s4.utf8_str());
 			}
 			_rtf_open_brace();
-			_rtf_chardata(s.utf8_str(),s.byteLength());
+			_rtf_chardata(s.utf8_str(),static_cast<UT_uint32>(s.byteLength()));
 			_rtf_semi();
 			_rtf_close_brace();
 		}
@@ -1208,7 +1208,7 @@ void IE_Exp_RTF::_write_tabdef(const char * szTabStops)
 			}
 
 			char pszPosition[32];
-			UT_uint32 iPosLen = p1 - pStart;
+			UT_uint32 iPosLen = static_cast<UT_uint32>(p1 - pStart);
 			UT_return_if_fail(iPosLen < 32);
 			UT_uint32 k;
 			for (k=0; k<iPosLen; k++)
@@ -1238,7 +1238,7 @@ void IE_Exp_RTF::_write_tabdef(const char * szTabStops)
 		std::sort(vecTabs.begin(), vecTabs.end(), compare_tabs);
 
 		UT_uint32 k;
-		UT_uint32 kLimit = vecTabs.size();
+		UT_uint32 kLimit = static_cast<UT_uint32>(vecTabs.size());
 		for (k=0; k<kLimit; k++)
 		{
 			_t * p_t = vecTabs[k];
@@ -1421,7 +1421,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 			if(lab != nullptr)
 			{
 				UT_UTF8String tmp = lab;
-				_rtf_chardata(tmp.utf8_str(),tmp.byteLength());
+				_rtf_chardata(tmp.utf8_str(),static_cast<UT_uint32>(tmp.byteLength()));
 			}
 			else
 			{
@@ -1517,7 +1517,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abifieldfont");
 		_rtf_chardata( static_cast<const char *>(szAbiFieldFont ? szAbiFieldFont : "") ,
-					   szAbiFieldFont ? strlen(szAbiFieldFont) : 0);
+					   szAbiFieldFont ? static_cast<UT_uint32>(strlen(szAbiFieldFont)) : 0);
 		_rtf_close_brace();
 
 		/// list decimal
@@ -1525,7 +1525,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abilistdecimal");
 		_rtf_chardata(static_cast<const char *>(szAbiListDecimal ? szAbiListDecimal : "") ,
-					  szAbiListDecimal ? strlen(szAbiListDecimal) : 0);
+					  szAbiListDecimal ? static_cast<UT_uint32>(strlen(szAbiListDecimal)) : 0);
 		_rtf_close_brace();
 
 		/// list delim
@@ -1533,7 +1533,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abilistdelim");
 		_rtf_chardata(static_cast<const char *>(szAbiListDelim ? szAbiListDelim : "") ,
-					  szAbiListDelim ? strlen( szAbiListDelim) : 0);
+					  szAbiListDelim ? static_cast<UT_uint32>(strlen( szAbiListDelim)) : 0);
 		_rtf_close_brace();
 
 		/// list style
@@ -1541,7 +1541,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abiliststyle");
 		_rtf_chardata(static_cast<const char *>(szListStyle ? szListStyle : "") ,
-					  szListStyle ? strlen( szListStyle) : 0);
+					  szListStyle ? static_cast<UT_uint32>(strlen( szListStyle)) : 0);
 		_rtf_close_brace();
 
 		/// Finished!
@@ -1631,11 +1631,11 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		{
 			_rtf_open_brace();
 			_rtf_keyword("pntxtb");
-			_rtf_chardata(static_cast<const char *>(leftDelim),strlen(static_cast<const char *>(leftDelim)));
+			_rtf_chardata(static_cast<const char *>(leftDelim),static_cast<UT_uint32>(strlen(static_cast<const char *>(leftDelim))));
 			_rtf_close_brace();
 			_rtf_open_brace();
 			_rtf_keyword("pntxta");
-			_rtf_chardata(static_cast<const char *>(rightDelim),strlen(static_cast<const char *>(rightDelim)));
+			_rtf_chardata(static_cast<const char *>(rightDelim),static_cast<UT_uint32>(strlen(static_cast<const char *>(rightDelim))));
 			_rtf_close_brace();
 		}
 		else if(lType >= BULLETED_LIST && lType != NOT_A_LIST)
@@ -2025,7 +2025,7 @@ void IE_Exp_RTF::_output_revision(const s_RTF_AttrPropAdapter & apa, bool bPara,
 		}
 		
 		
-		_rtf_chardata(s.utf8_str(), s.byteLength());
+		_rtf_chardata(s.utf8_str(), static_cast<UT_uint32>(s.byteLength()));
 		_rtf_close_brace();
 		
 
@@ -2254,7 +2254,7 @@ void IE_Exp_RTF::_selectStyles()
 	std::vector<PD_Style*> * pStyles = nullptr;
 	getDoc()->enumStyles(pStyles);
 	UT_return_if_fail( pStyles );
-	UT_uint32 iStyleCount = getDoc()->getStyleCount();
+	UT_uint32 iStyleCount = static_cast<UT_uint32>(getDoc()->getStyleCount());
 
 	for (i = 0; i < iStyleCount; ++i)
 	{
@@ -2519,14 +2519,14 @@ void IE_Exp_RTF::_write_listtable(void)
 	for (decltype(m_vecMultiLevel)::size_type k = 0; k < m_vecMultiLevel.size(); k++)
 	{
 		_rtf_nl();
-		_output_MultiLevelRTF(getNthMultiLevel(k));
+		_output_MultiLevelRTF(getNthMultiLevel(static_cast<UT_uint32>(k)));
 	}
 //
 // Simple Lists
 //
 	for (decltype(m_vecSimpleList)::size_type k = 0; k < m_vecSimpleList.size(); k++) {
 		_rtf_nl();
-		_output_SimpleListRTF(getNthSimple(k));
+		_output_SimpleListRTF(getNthSimple(static_cast<UT_uint32>(k)));
 	}
 //
 // \*\listtable is done now!
@@ -2541,7 +2541,7 @@ void IE_Exp_RTF::_write_listtable(void)
     _rtf_keyword("listoverridetable");
 	for (decltype(m_vecOverides)::size_type i = 0; i < m_vecOverides.size(); i++) {
 		_rtf_nl();
-		_output_OveridesRTF(getNthOveride(i),i);
+		_output_OveridesRTF(getNthOveride(static_cast<UT_uint32>(i)),static_cast<UT_uint32>(i));
 	}
 //
 // Finished!
@@ -2580,7 +2580,7 @@ const ie_exp_RTF_ListOveride& IE_Exp_RTF::getNthOveride(UT_uint32 i) const
  */
 UT_uint32  IE_Exp_RTF::getOverideCount(void) const
 {
-	return m_vecOverides.size();
+	return static_cast<UT_uint32>(m_vecOverides.size());
 }
 
 /*!
@@ -2591,7 +2591,7 @@ UT_uint32 IE_Exp_RTF::getMatchingOverideNum(UT_uint32 ID) const
 {
 	UT_uint32 baseid = ID;
 	for (decltype(m_vecOverides)::size_type i = 0; i < getOverideCount(); i++) {
-		const ie_exp_RTF_ListOveride& pOver = getNthOveride(i);
+		const ie_exp_RTF_ListOveride& pOver = getNthOveride(static_cast<UT_uint32>(i));
 		if (pOver.doesOverideMatch(baseid)) {
 			return pOver.getOverideID();
 		}
@@ -2721,7 +2721,7 @@ void IE_Exp_RTF::_generate_level_Text(const fl_AutoNumConstPtr & pAuto, UT_Strin
 		{
 			LevelText += RightSide;
 		}
-		lenText = LeftSide.size() + RightSide.size() + 1;
+		lenText = static_cast<UT_uint32>(LeftSide.size() + RightSide.size() + 1);
 		xxx_UT_DEBUGMSG(("SEVIOR: Level %d LevelText %s  \n",ifoundLevel,LevelText.c_str()));
 		return;
 	}
@@ -2752,11 +2752,11 @@ void IE_Exp_RTF::_generate_level_Text(const fl_AutoNumConstPtr & pAuto, UT_Strin
 			}
 		}
 		ifoundLevel++;
-		UT_uint32 locPlace = lenText + LeftSide.size();
+		UT_uint32 locPlace = static_cast<UT_uint32>(lenText + LeftSide.size());
 		str.clear();
 		_rtf_nonascii_hex2(locPlace+1,str);
 		LevelNumbers += str;
-		lenText = lenText + LeftSide.size() + RightSide.size() + 1;
+		lenText = static_cast<UT_uint32>(lenText + LeftSide.size() + RightSide.size() + 1);
 		str.clear();
 		_rtf_nonascii_hex2(ifoundLevel-1,str);
 		LevelText += LeftSide;
@@ -3039,7 +3039,7 @@ UT_sint32 IE_Exp_RTF::_findFont(const _rtf_font_info * pfi) const
 	UT_return_val_if_fail(pfi, -1);
 
 	UT_uint32 k;
-	UT_uint32 kLimit = m_vecFonts.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_vecFonts.size());
 
 	for (k=0; k<kLimit; k++)
 	{
@@ -3149,7 +3149,7 @@ bool IE_Exp_RTF::s_escapeString( std::string& outStr, const std::string& inStr,
                                  UT_uint32 iAltChars )
 {
     UT_UTF8String sOutStr;
-    bool ret = s_escapeString( sOutStr, inStr.c_str(), inStr.length(), iAltChars );
+    bool ret = s_escapeString( sOutStr, inStr.c_str(), static_cast<UT_uint32>(inStr.length()), iAltChars );
     outStr = sOutStr.utf8_str();
     return ret;
 }
@@ -3157,7 +3157,7 @@ bool IE_Exp_RTF::s_escapeString( std::string& outStr, const std::string& inStr,
 std::string IE_Exp_RTF::s_escapeString( const std::string& inStr, UT_uint32 iAltChars )
 {
     UT_UTF8String sOutStr;
-    /*bool ret =*/ s_escapeString( sOutStr, inStr.c_str(), inStr.length(), iAltChars );
+    /*bool ret =*/ s_escapeString( sOutStr, inStr.c_str(), static_cast<UT_uint32>(inStr.length()), iAltChars );
     return static_cast<std::string>(sOutStr.utf8_str());
 }
 
@@ -3377,7 +3377,7 @@ ie_exp_RTF_MsWord97List * ie_exp_RTF_MsWord97ListMulti::getListAtLevel(UT_uint32
 	{
 		return nullptr;
 	}
-	UT_uint32 icount = m_vLevels[iLevel]->size();
+	UT_uint32 icount = static_cast<UT_uint32>(m_vLevels[iLevel]->size());
 	if(icount > nthList)
 	{
 		ie_exp_RTF_MsWord97List * pList97 = (*m_vLevels[iLevel])[nthList];

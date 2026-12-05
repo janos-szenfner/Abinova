@@ -577,7 +577,7 @@ void XAP_UnixDialog_FileOpenSaveAs::fileTypeChanged(GtkWidget * w)
 		sSuffix = ".zabw";
 	}
 	bool bFoundSuffix = false;
-	for(i= sFileName.length()-1; i> 0; i--)
+	for(i= static_cast<UT_sint32>(sFileName.length()-1); i> 0; i--)
 	{
 		if(sFileName[i] == '.')
 		{
@@ -1269,7 +1269,7 @@ gint XAP_UnixDialog_FileOpenSaveAs::previewPicture (cairo_t * cr)
 
 		if (!m_previewPixbuf)
 		{
-			painter.drawChars (str.ucs4_str().ucs4_str(), 0, str.size(), pGr->tlu(12), pGr->tlu(static_cast<int>(alloc.height / 2)) - pGr->getFontHeight(fnt)/2);
+			painter.drawChars (str.ucs4_str().ucs4_str(), 0, static_cast<int>(str.size()), pGr->tlu(12), pGr->tlu(static_cast<int>(alloc.height / 2)) - pGr->getFontHeight(fnt)/2);
 		}
 		else
 		{

@@ -305,7 +305,7 @@ abi_stock_from_toolbar_id (const gchar *toolbar_id)
 		}
 	}
 
-	off = tmp1len - underscorelen;
+	off = static_cast<gint>(tmp1len - underscorelen);
 	tmp1[off] = '\0';
 	tokens = g_strsplit (tmp1, "_", 0);
 	g_free (tmp1);

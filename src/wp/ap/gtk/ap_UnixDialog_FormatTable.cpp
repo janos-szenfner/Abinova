@@ -571,7 +571,7 @@ void AP_UnixDialog_FormatTable::_connectSignals(void)
 							G_CALLBACK(s_apply_to_changed),
 							reinterpret_cast<gpointer>(this));
 
-	m_iBorderThicknessConnect = g_signal_connect(G_OBJECT(m_wBorderThickness),
+	m_iBorderThicknessConnect = (guint) g_signal_connect(G_OBJECT(m_wBorderThickness),
 							"notify::selected",
 							G_CALLBACK(s_border_thickness),
 							reinterpret_cast<gpointer>(this));

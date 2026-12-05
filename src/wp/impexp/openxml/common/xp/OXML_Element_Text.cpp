@@ -114,6 +114,6 @@ UT_Error OXML_Element_Text::addToPT(PD_Document * pDocument)
 	UT_return_val_if_fail(pDocument != nullptr && m_pString != nullptr, UT_ERROR);
 
 	//a text tag does not have children, so no need to call addChildrenToPT()
-	return pDocument->appendSpan(m_pString->ucs4_str(), m_pString->length()) ? UT_OK : UT_ERROR; 
+	return pDocument->appendSpan(m_pString->ucs4_str(), static_cast<UT_uint32>(m_pString->length())) ? UT_OK : UT_ERROR; 
 }
 

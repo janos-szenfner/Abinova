@@ -201,7 +201,7 @@ void XAP_Prefs::setMaxRecent(UT_uint32 k)
 
 UT_uint32 XAP_Prefs::getRecentCount(void) const
 {
-	return m_vecRecent.size();
+	return static_cast<UT_uint32>(m_vecRecent.size());
 }
 
 const char* XAP_Prefs::getRecent(UT_uint32 k) const
@@ -385,7 +385,7 @@ XAP_Prefs::~XAP_Prefs(void)
 
 XAP_PrefsScheme* XAP_Prefs::_getNthScheme(UT_uint32 k, const std::vector<XAP_PrefsScheme *> &vecSchemes) const
 {
-	UT_uint32 kLimit = vecSchemes.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(vecSchemes.size());
 	if (k < kLimit) {
 		return vecSchemes.at(k);
 	}
@@ -399,7 +399,7 @@ XAP_PrefsScheme* XAP_Prefs::getNthScheme(UT_uint32 k) const
 
 XAP_PrefsScheme* XAP_Prefs::getScheme(const gchar * szSchemeName) const
 {
-	UT_uint32 kLimit = m_vecSchemes.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_vecSchemes.size());
 
 	for (UT_uint32 k = 0; k < kLimit; k++) {
 		XAP_PrefsScheme * p = getNthScheme(k);
@@ -1108,7 +1108,7 @@ bool XAP_Prefs::savePrefsFile(void)
 				m_currentScheme->getSchemeName().c_str(),
 				static_cast<UT_uint32>(m_bAutoSavePrefs));
 
-		UT_uint32 kLimit = m_vecSchemes.size();
+		UT_uint32 kLimit = static_cast<UT_uint32>(m_vecSchemes.size());
 		UT_uint32 k;
 
 		const gchar * szBuiltinSchemeName = getBuiltinSchemeName();
@@ -1170,7 +1170,7 @@ bool XAP_Prefs::savePrefsFile(void)
 					// UTF-8 the next time the application reads the
 					// prefs file.
 					UT_GrowBuf gb;
-					UT_decodeUTF8string(entry.second.c_str(), entry.second.size(), &gb);
+					UT_decodeUTF8string(entry.second.c_str(), static_cast<UT_uint32>(entry.second.size()), &gb);
 					UT_uint32 length = gb.getLength();
 					fprintf(fp, "\t\t%s=\"", entry.first.c_str());
 					for (UT_uint32 udex=0; udex<length; ++udex)
@@ -1203,7 +1203,7 @@ bool XAP_Prefs::savePrefsFile(void)
 
 		fprintf(fp,"\n\t<Recent\n\t\tmax=\"%u\"\n", m_maxRecent);
 
-		kLimit = m_vecRecent.size();
+		kLimit = static_cast<UT_uint32>(m_vecRecent.size());
 
 		for (k=0; k<kLimit; k++)
 		{

@@ -396,7 +396,7 @@ UT_Error IE_Exp_EPUB::EPUB2_writeNavigation()
 
         }
 
-        closeNTags(ncxXml, tagLevels.size());
+        closeNTags(ncxXml, static_cast<int>(tagLevels.size()));
     }
     else
     {
@@ -559,7 +559,7 @@ UT_Error IE_Exp_EPUB::EPUB3_writeNavigation()
 
         }
 
-        closeNTags(navXHTML, tagLevels.size()*2);
+        closeNTags(navXHTML, static_cast<int>(tagLevels.size()*2));
     }
     else
     {

@@ -142,7 +142,7 @@ XAP_Toolbar_Factory_vec::~XAP_Toolbar_Factory_vec(void)
 
 UT_uint32 XAP_Toolbar_Factory_vec::getNrEntries(void) const
 {
-	return m_Vec_lt.size();
+	return static_cast<UT_uint32>(m_Vec_lt.size());
 }
 
 /*!
@@ -290,7 +290,7 @@ XAP_Toolbar_Factory::getToolbarNames(void)
 {
 	const XAP_StringSet * pSS = m_pApp->getStringSet();
 	UT_uint32 i;
-	UT_uint32 count = m_vecTT.size();
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());
 	
 	//here we can introduce a serious optimization by checking 
 	//that we don't have a already set m_tbNames....
@@ -313,7 +313,7 @@ XAP_Toolbar_Factory::getToolbarNames(void)
  */
 UT_uint32	XAP_Toolbar_Factory::countToolbars(void) const
 {
-	return m_vecTT.size();
+	return static_cast<UT_uint32>(m_vecTT.size());
 }
 
 /*!
@@ -329,7 +329,7 @@ gchar* XAP_Toolbar_Factory::prefKeyForToolbar(UT_uint32 t) const
 
 EV_Toolbar_Layout * XAP_Toolbar_Factory::CreateToolbarLayout(const char * szName)
 {
-	UT_uint32 count = m_vecTT.size();  // NO toolabrs
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 i = 0;
 	bool bFound = false;
 	EV_Toolbar_Layout * pLayout = nullptr;
@@ -378,7 +378,7 @@ void XAP_Toolbar_Factory::restoreToolbarLayout(EV_Toolbar_Layout *pTB)
 {
 	UT_return_if_fail (pTB);
 	UT_String strName = pTB->getName();
-	UT_uint32 count = m_vecTT.size();  // NO toolabrs
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 i = 0;
 	bool bFound = false;
 	XAP_Toolbar_Factory_vec * pVec = nullptr;
@@ -409,7 +409,7 @@ bool  XAP_Toolbar_Factory::addIconBefore(const char * szName,
 								   XAP_Toolbar_Id newId, 
 								   XAP_Toolbar_Id beforeId)
 {
-	UT_uint32 count = m_vecTT.size();  // NO toolabrs
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 i = 0;
 	bool bFound = false;
 	XAP_Toolbar_Factory_vec * pVec = nullptr;
@@ -441,7 +441,7 @@ bool  XAP_Toolbar_Factory::addIconBefore(const char * szName,
 bool  XAP_Toolbar_Factory::addIconAtEnd(const char * szName,
 								   XAP_Toolbar_Id newId )
 {
-	UT_uint32 count = m_vecTT.size();  // NO toolabrs
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 i = 0;
 	bool bFound = false;
 	XAP_Toolbar_Factory_vec * pVec = nullptr;
@@ -472,7 +472,7 @@ bool  XAP_Toolbar_Factory::addIconAfter(const char * szName,
 								   XAP_Toolbar_Id newId, 
 								   XAP_Toolbar_Id afterId)
 {
-	UT_uint32 count = m_vecTT.size();  // NO toolabrs
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 i = 0;
 	bool bFound = false;
 	XAP_Toolbar_Factory_vec * pVec = nullptr;
@@ -502,7 +502,7 @@ bool  XAP_Toolbar_Factory::addIconAfter(const char * szName,
 bool  XAP_Toolbar_Factory::removeIcon(const char * szName,
 									  XAP_Toolbar_Id nukeId)
 {
-	UT_uint32 count = m_vecTT.size();  // NO toolabrs
+	UT_uint32 count = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 i = 0;
 	bool bFound = false;
 	XAP_Toolbar_Factory_vec * pVec = nullptr;
@@ -538,7 +538,7 @@ bool  XAP_Toolbar_Factory::saveToolbarsInCurrentScheme(void)
 	XAP_PrefsScheme *pScheme = pPrefs->getCurrentScheme(true);
 	char buf[100];
 	XAP_Toolbar_Factory_vec * pVec = nullptr;
-	UT_uint32 numTB = m_vecTT.size();  // NO toolabrs
+	UT_uint32 numTB = static_cast<UT_uint32>(m_vecTT.size());  // NO toolabrs
 	UT_uint32 iTB,iLay;
 	for(iTB=0; iTB< numTB;iTB++)
 	{

@@ -1205,7 +1205,7 @@ void OXMLi_ListenerState_Image::endElement (OXMLi_EndElementRequest * rqst)
 											: m_objProgId;
 				mark += "]";
 				OXML_SharedElement txt(
-					new OXML_Element_Text(mark.c_str(), mark.size()));
+					new OXML_Element_Text(mark.c_str(), static_cast<int>(mark.size())));
 				parent->appendElement(txt);
 				/* the run carries the object's identity + part link
 				 * on the marker span for round-trip */

@@ -259,7 +259,7 @@ static void s_emitSegment(IE_Imp_LaTeX * imp, const std::string & text,
 		if (!piece.empty())
 		{
 			UT_UCS4String u(piece.c_str());
-			imp->appendSpanPublic(u.ucs4_str(), u.length());
+			imp->appendSpanPublic(u.ucs4_str(), static_cast<UT_uint32>(u.length()));
 		}
 		if (br == std::string::npos)
 			break;
@@ -902,7 +902,7 @@ bool IE_Imp_LaTeX::_emitTable(const std::vector<std::vector<std::string> > & row
 		for (size_t c = 0; c < cols; c++)
 		{
 			if (c) tprops += " ";
-			tprops += UT_std_string_sprintf("%f", 1.0 / cols);
+			tprops += UT_std_string_sprintf("%f", 1.0 / static_cast<double>(cols));
 		}
 	}
 

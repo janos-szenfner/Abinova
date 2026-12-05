@@ -502,7 +502,7 @@ bool pt_PieceTable::enumStyles(UT_uint32 k,
 {
 	// return the kth style.
 
-	UT_uint32 kLimit = m_hashStyles.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_hashStyles.size());
 	if (k >= kLimit)
 		return false;
 

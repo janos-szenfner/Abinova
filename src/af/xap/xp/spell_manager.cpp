@@ -148,7 +148,7 @@ std::vector<UT_UCS4Char*> SpellChecker::suggestWord(const UT_UCS4Char* word, siz
 
 bool SpellChecker::addToCustomDict (const UT_UCS4Char *word, size_t len)
 {
-	return XAP_App::getApp()->addWordToDict (word, len);
+	return XAP_App::getApp()->addWordToDict (word, static_cast<UT_uint32>(len));
 }
 
 void SpellChecker::correctWord (const UT_UCS4Char * /*toCorrect*/, size_t /*toCorrectLen*/,

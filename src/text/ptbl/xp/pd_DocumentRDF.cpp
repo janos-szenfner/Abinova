@@ -1067,7 +1067,7 @@ public:
             const gchar* szName = nullptr;
             const gchar* szValue = nullptr;
             const PP_AttrProp* AP = *m_apiter;
-            if( AP->getNthProperty( m_apPropertyNumber, szName, szValue) )
+            if( AP->getNthProperty( static_cast<int>(m_apPropertyNumber), szName, szValue) )
             {
 //                UT_DEBUGMSG(("statement iter++/setup_pocol szName :%s\n", szName ));
 //                UT_DEBUGMSG(("statement iter++/setup_pocol szValue:%s\n", szValue ));
@@ -1290,7 +1290,7 @@ PD_RDFModelIterator::setup_pocol()
     xxx_UT_DEBUGMSG(("MI statement iter++/setup_pocol(top) apn:%d\n", m_apPropertyNumber ));
     const gchar* szName = nullptr;
     const gchar* szValue = nullptr;
-    if( m_AP->getNthProperty( m_apPropertyNumber, szName, szValue) )
+    if( m_AP->getNthProperty( static_cast<int>(m_apPropertyNumber), szName, szValue) )
     {
         xxx_UT_DEBUGMSG(("MI statement iter++/setup_pocol szName :%s\n", szName ));
         xxx_UT_DEBUGMSG(("MI statement iter++/setup_pocol szValue:%s\n", szValue ));
@@ -1341,7 +1341,7 @@ PD_RDFModelIterator::moveToNextSubject()
     }
     const gchar* szName = nullptr;
     const gchar* szValue = nullptr;
-    m_AP->getNthProperty( m_apPropertyNumber, szName, szValue );
+    m_AP->getNthProperty( static_cast<int>(m_apPropertyNumber), szName, szValue );
     m_subject = szName;
     m_current = PD_RDFStatement( m_subject, PD_URI(), PD_Object() );
     m_pocol.clear();
@@ -1430,7 +1430,7 @@ PD_RDFModelIterator::operator=( const PD_RDFModelIterator& r )
         {
             POCol::const_iterator b = r.m_pocol.begin();
             POCol::const_iterator i = r.m_pocoliter;
-            int d = std::distance( b, i );
+            int d = static_cast<int>(std::distance( b, i ));
             m_pocoliter = m_pocol.begin();
             advance( m_pocoliter, d );
         }
@@ -3176,7 +3176,7 @@ PD_DocumentRDF::apGetAllSubjects( const PP_AttrProp* AP, PD_URIList& ret )
     {
         const gchar* szName = nullptr;
         const gchar* szValue = nullptr;
-        if( AP->getNthProperty( i, szName, szValue) )
+        if( AP->getNthProperty( static_cast<int>(i), szName, szValue) )
         {
             std::string subj = szName;
             ret.push_back(subj);
@@ -3261,7 +3261,7 @@ PD_DocumentRDF::apGetSubjects( const PP_AttrProp* AP, PD_URIList& ret, const PD_
     {
         const gchar* szName = nullptr;
         const gchar* szValue = nullptr;
-        if( AP->getNthProperty( i, szName, szValue) )
+        if( AP->getNthProperty( static_cast<int>(i), szName, szValue) )
         {
             POCol l = decodePOCol( szValue );
             std::string subj = szName;
@@ -5221,7 +5221,7 @@ void PD_DocumentRDFMutation::apRemove( PP_AttrProp*& AP, const PD_URI& s, const 
         const gchar * szName = nullptr;
         const gchar * szValue = nullptr;
         
-        if( !AP->getNthProperty( i, szName, szValue))
+        if( !AP->getNthProperty( static_cast<int>(i), szName, szValue))
         {
             // failed to get old prop
             continue;
@@ -5417,7 +5417,7 @@ PD_DocumentRDFMutation::handleAddAndRemove( PP_AttrProp* add_, PP_AttrProp* remo
         const gchar * szExistingName = nullptr;
         const gchar * szExistingValue = nullptr;
         
-        if( !existingAP->getNthProperty( i, szExistingName, szExistingValue))
+        if( !existingAP->getNthProperty( static_cast<int>(i), szExistingName, szExistingValue))
         {
             UT_DEBUGMSG(("PD_DocumentRDFMutation::handleAddAndRemove() failed to get prop:%ld\n", static_cast<long>(i )));
             // failed to get old prop
@@ -5480,7 +5480,7 @@ PD_DocumentRDFMutation::handleAddAndRemove( PP_AttrProp* add_, PP_AttrProp* remo
         const gchar * szName = nullptr;
         const gchar * szValue = nullptr;
         
-        if( !add_->getNthProperty( i, szName, szValue))
+        if( !add_->getNthProperty( static_cast<int>(i), szName, szValue))
         {
             // FIXME: failed to get old prop
             continue;

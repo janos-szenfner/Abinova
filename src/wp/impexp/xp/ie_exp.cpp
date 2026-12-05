@@ -148,7 +148,7 @@ UT_UTF8String IE_ExpSniffer::getPreferredSuffix()
 
 void IE_Exp::registerExporter (IE_ExpSniffer * s)
 {
-	UT_sint32 ndx = m_sniffers.size();
+	UT_sint32 ndx = static_cast<UT_sint32>(m_sniffers.size());
 	m_sniffers.push_back (s);
 
 	s->setFileType(ndx+1);
@@ -158,7 +158,7 @@ void IE_Exp::registerExporter (IE_ExpSniffer * s)
 void IE_Exp::unregisterAllExporters ()
 {
 	IE_ExpSniffer * pSniffer = nullptr;
-	UT_uint32 size = m_sniffers.size();
+	UT_uint32 size = static_cast<UT_uint32>(m_sniffers.size());
 
 	for (UT_uint32 i = 0; i < size; i++)
 	{
@@ -243,7 +243,7 @@ UT_uint32 IE_Exp::_writeBytes(const UT_Byte * pBytes, UT_uint32 length)
 bool IE_Exp::_writeBytes(const UT_Byte * sz)
 {
 	size_t length = strlen(reinterpret_cast<const char *>(sz));
-	return (_writeBytes(sz,length)==static_cast<UT_uint32>(length));
+	return (_writeBytes(sz,static_cast<UT_uint32>(length))==static_cast<UT_uint32>(length));
 }
 
 bool IE_Exp::_closeFile(void)
@@ -417,7 +417,7 @@ UT_Error IE_Exp::copyToBuffer(PD_DocumentRange * pDocRange, UT_ByteBuf * pBuf)
 
 void IE_Exp::write(const char * sz)
 {
-	write(sz, strlen(sz));
+	write(sz, static_cast<UT_uint32>(strlen(sz)));
 }
 
 /*! 
@@ -817,7 +817,7 @@ bool IE_Exp::enumerateDlgLabels(UT_uint32 ndx,
 
 UT_uint32 IE_Exp::getExporterCount(void)
 {
-	return m_sniffers.size();
+	return static_cast<UT_uint32>(m_sniffers.size());
 }
 
 

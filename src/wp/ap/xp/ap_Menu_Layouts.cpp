@@ -75,7 +75,7 @@
 			};
 		UT_uint32 getNrEntries(void)
 			{
-				return m_Vec_lt.size();
+				return static_cast<UT_uint32>(m_Vec_lt.size());
 			};
 		_lt * getNth_lt(UT_uint32 n)
 			{

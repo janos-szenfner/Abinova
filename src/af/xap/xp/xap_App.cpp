@@ -323,8 +323,7 @@ bool XAP_App::initialize(const char * szKeyBindingsKey, const char * szKeyBindin
 		m_pInputModes = new XAP_InputModes();
 		UT_ASSERT(m_pInputModes);
 	}
-	bool bResult;
-	bResult = m_pInputModes->createInputMode(bindings.c_str(), pBindingMap);
+	bool bResult = m_pInputModes->createInputMode(bindings.c_str(), pBindingMap);
 	UT_ASSERT(bResult);
 	bResult = m_pInputModes->setCurrentMap(bindings.c_str());
 	UT_ASSERT(bResult);

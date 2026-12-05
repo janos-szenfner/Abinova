@@ -199,7 +199,7 @@ static gboolean convCallback(const gchar *buf,
 			     gpointer byteBuf)
 {
   UT_ByteBuf * pBB = reinterpret_cast<UT_ByteBuf *>(byteBuf);
-  pBB->append(reinterpret_cast<const UT_Byte *>(buf),count);
+  pBB->append(reinterpret_cast<const UT_Byte *>(buf),static_cast<UT_uint32>(count));
   return TRUE;
 }
 

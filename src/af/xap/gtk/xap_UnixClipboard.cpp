@@ -670,7 +670,7 @@ static void read_chunk_cb(GObject *src, GAsyncResult *res, gpointer data)
 		}
 		else
 		{
-			ctx->out->append(ctx->buf, n);
+			ctx->out->append(ctx->buf, static_cast<UT_uint32>(n));
 			s_issue_read_chunk(ctx);
 			return;
 		}
@@ -767,7 +767,7 @@ bool XAP_UnixClipboard::getTextData(T_AllowGet tFrom, void ** ppData,
 	/* keep foreign text out of the fake clipboard (it would be served
 	 * as if it were our own); hand the caller a buffer we own */
 	m_databuf.truncate(0);
-	m_databuf.append(reinterpret_cast<const guchar *>(txt), len);
+	m_databuf.append(reinterpret_cast<const guchar *>(txt), static_cast<UT_uint32>(len));
 	g_free (txt);
 
 	*pLen = static_cast<UT_uint32>(len);

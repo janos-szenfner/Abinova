@@ -260,7 +260,7 @@ UT_Error OXML_List::serialize(IE_Exp_OpenXML* exporter)
 		
 		if(index != std::string::npos)
 		{
-			txt = txt.replace(index+1, 1, 1, '1'+i);
+			txt = txt.replace(index+1, 1, 1, static_cast<char>('1'+i));
 		}
 	
 		std::string fontFamily("Times New Roman");

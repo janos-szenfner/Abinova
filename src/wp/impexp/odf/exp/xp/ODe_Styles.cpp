@@ -91,7 +91,7 @@ bool ODe_Styles::fetchRegularStyleStyles() {
     if (pStyles == nullptr) {
         return false;
     }
-    UT_uint32 iStyleCount = m_pAbiDoc->getStyleCount();
+    UT_uint32 iStyleCount = static_cast<UT_uint32>(m_pAbiDoc->getStyleCount());
     bool ok = true;
 
     for (UT_uint32 k=0; k < iStyleCount && ok; k++)

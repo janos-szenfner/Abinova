@@ -731,7 +731,7 @@ public:
 						m_buf += atts[i];
 						m_buf += "=\"";
 						s_xmlEscapeInto (m_buf, atts[i + 1],
-										 strlen (atts[i + 1]), true);
+										 static_cast<UT_uint32>(strlen (atts[i + 1])), true);
 						m_buf += '"';
 					}
 				m_buf += '>';
@@ -803,7 +803,7 @@ UT_Error IE_Imp_XHTML::_loadFile(GsfInput * input)
 
 				gsf_input_read (input, std::min(size, static_cast<gsf_off_t>(sizeof(buf))), reinterpret_cast<guint8*>(buf));
 				
-				is_xml = recognizeXHTML (buf, std::min(size, static_cast<gsf_off_t>(sizeof(buf))));
+				is_xml = recognizeXHTML (buf, static_cast<UT_uint32>(std::min(size, static_cast<gsf_off_t>(sizeof(buf)))));
 			}
 	}
 
@@ -960,7 +960,7 @@ void IE_Imp_XHTML::startElement(const gchar *name,
 		}
 
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>("<"), 1);
-		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), strlen(name)); //build the mathml
+		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), static_cast<UT_uint32>(strlen(name))); //build the mathml
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
 		return;
 	}
@@ -1279,7 +1279,7 @@ void IE_Imp_XHTML::startElement(const gchar *name,
 			{
 				UT_LocaleTransactor t(LC_NUMERIC, "C");
 				szMarginLeft = UT_std_string_sprintf(" margin-left: %.2fin",
-								  m_utsParents.size() * 0.5);
+								  static_cast<double>(m_utsParents.size()) * 0.5);
 			}
 
 			const int LevelPos = 1;
@@ -1776,7 +1776,7 @@ void IE_Imp_XHTML::endElement(const gchar *name)
 	{
 		UT_return_if_fail(m_pMathBB);
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>("</"), 2);
-		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), strlen(name)); //build the mathml
+		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), static_cast<UT_uint32>(strlen(name))); //build the mathml
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
 		return;
 	}
@@ -2132,7 +2132,7 @@ FG_ConstGraphicPtr IE_Imp_XHTML::importDataURLImage (const gchar * szData)
 
 	UT_ByteBufPtr pBB(new UT_ByteBuf);
 
-	pBB->ins(0, reinterpret_cast<const UT_Byte *>(binbuffer), binlength);
+	pBB->ins(0, reinterpret_cast<const UT_Byte *>(binbuffer), static_cast<UT_uint32>(binlength));
 	FREEP(binbuffer);
 
 	FG_ConstGraphicPtr pfg;
@@ -2824,7 +2824,7 @@ bool IE_Imp_XHTML::bInTable(void)
 bool IE_Imp_XHTML::childOfSection ()
 {
 	bool bChild = false;
-	UT_uint32 count = m_divClasses.size ();
+	UT_uint32 count = static_cast<UT_uint32>(m_divClasses.size ());
 
 	for (UT_uint32 i = 0; i < count; i++)
 		if (m_divClasses[i])

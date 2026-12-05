@@ -97,7 +97,7 @@ struct EditDoc
 		UT_UCS4String s(ascii);
 		if (!doc->appendStrux(PTX_Block, attrs, out))
 			return false;
-		return doc->appendSpan(s.ucs4_str(), s.length());
+		return doc->appendSpan(s.ucs4_str(), static_cast<UT_uint32>(s.length()));
 	}
 
 	bool object(PTObjectType pto, const PP_PropertyVector & attrs)

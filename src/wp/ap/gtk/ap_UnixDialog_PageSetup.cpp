@@ -51,7 +51,7 @@ _ev_convert (char * bufResult,
 	char *pl = bufResult;
 	const char *s = static_cast<const char *>(szString);
 
-	int len = strlen (szString);
+	int len = static_cast<int>(strlen (szString));
 	int i;
 
 	for (i = 0; i < len; i++)
@@ -273,12 +273,12 @@ void AP_UnixDialog_PageSetup::event_OK (void)
 	setPageOrientation (gtk_check_button_get_active (GTK_CHECK_BUTTON (m_radioPagePortrait)) ? PORTRAIT : LANDSCAPE);
 	setPageScale (gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (m_spinPageScale)));
 
-	setMarginTop (gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginTop)));
-	setMarginBottom (gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginBottom)));
-	setMarginLeft (gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginLeft)));
-	setMarginRight (gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginRight)));
-	setMarginHeader (gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginHeader)));
-	setMarginFooter (gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginFooter)));
+	setMarginTop (static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginTop))));
+	setMarginBottom (static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginBottom))));
+	setMarginLeft (static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginLeft))));
+	setMarginRight (static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginRight))));
+	setMarginHeader (static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginHeader))));
+	setMarginFooter (static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginFooter))));
 
 	// The window will only close (on an OK click) if the margins
 	// fit inside the paper size.
@@ -354,8 +354,8 @@ void AP_UnixDialog_PageSetup::event_PageSizeChanged (fp_PageSize::Predefined pd)
 
 	float w, h;
 
-	w = ps.Width (new_units);
-	h = ps.Height (new_units);
+	w = static_cast<float>(ps.Width (new_units));
+	h = static_cast<float>(ps.Height (new_units));
 //  if( !ps.isPortrait())
 //  {
 //	  h = ps.Width (new_units);
@@ -393,19 +393,19 @@ void AP_UnixDialog_PageSetup::event_MarginUnitsChanged (void)
 
 	float top, bottom, left, right, header, footer;
 
-	top    = gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginTop));
-	bottom = gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginBottom));
-	left   = gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginLeft));
-	right  = gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginRight));
-	header = gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginHeader));
-	footer = gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginFooter));
+	top    = static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginTop)));
+	bottom = static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginBottom)));
+	left   = static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginLeft)));
+	right  = static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginRight)));
+	header = static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginHeader)));
+	footer = static_cast<float>(gtk_spin_button_get_value (GTK_SPIN_BUTTON (m_spinMarginFooter)));
 
-	top = UT_convertDimensions (top,    last_margin_unit, mu);
-	bottom = UT_convertDimensions (bottom, last_margin_unit, mu);
-	left = UT_convertDimensions (left,   last_margin_unit, mu);
-	right = UT_convertDimensions (right,  last_margin_unit, mu);
-	header = UT_convertDimensions (header, last_margin_unit, mu);
-	footer = UT_convertDimensions (footer, last_margin_unit, mu);
+	top = static_cast<float>(UT_convertDimensions (top,    last_margin_unit, mu));
+	bottom = static_cast<float>(UT_convertDimensions (bottom, last_margin_unit, mu));
+	left = static_cast<float>(UT_convertDimensions (left,   last_margin_unit, mu));
+	right = static_cast<float>(UT_convertDimensions (right,  last_margin_unit, mu));
+	header = static_cast<float>(UT_convertDimensions (header, last_margin_unit, mu));
+	footer = static_cast<float>(UT_convertDimensions (footer, last_margin_unit, mu));
 
 	last_margin_unit = mu;
 
@@ -469,12 +469,12 @@ void AP_UnixDialog_PageSetup::runModal (XAP_Frame *pFrame)
 void AP_UnixDialog_PageSetup::_connectSignals (void)
 {
   	// the control buttons
- 	m_iEntryPageWidthID = g_signal_connect(G_OBJECT(m_entryPageWidth),
+ 	m_iEntryPageWidthID = (guint) g_signal_connect(G_OBJECT(m_entryPageWidth),
  					   "changed",
  					  G_CALLBACK(s_entryPageWidth_changed),
  					   static_cast<gpointer>(this));
 
- 	m_iEntryPageHeightID = g_signal_connect(G_OBJECT(m_entryPageHeight),
+ 	m_iEntryPageHeightID = (guint) g_signal_connect(G_OBJECT(m_entryPageHeight),
  					   "changed",
  					  G_CALLBACK(s_entryPageHeight_changed),
  					   static_cast<gpointer>(this));
@@ -602,7 +602,7 @@ GtkWidget * AP_UnixDialog_PageSetup::_constructWindow (void)
 		XAP_appendDropDownText(pageSizeDD,
 					pSS->getValue(fp_PageSize::PredefinedToLocalName(static_cast<fp_PageSize::Predefined>( i))));
 	}
-	m_iComboPageSizeListID = g_signal_connect(G_OBJECT(m_comboPageSize),
+	m_iComboPageSizeListID = (guint) g_signal_connect(G_OBJECT(m_comboPageSize),
 							"notify::selected",
 							G_CALLBACK(s_page_size_changed),
 							static_cast<gpointer>(this));

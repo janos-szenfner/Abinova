@@ -428,7 +428,7 @@ void XAP_UnixDialog_Image::_connectSignals (void)
 				   G_CALLBACK(s_HeightSpin_changed),
 				   static_cast<gpointer>(this));
   
-  m_iHeightID = g_signal_connect(G_OBJECT(m_wHeightEntry),
+  m_iHeightID = (guint) g_signal_connect(G_OBJECT(m_wHeightEntry),
 								 "activate",
 								 G_CALLBACK(s_HeightEntry_changed),
 								 static_cast<gpointer>(this));
@@ -491,7 +491,7 @@ void XAP_UnixDialog_Image::_connectSignals (void)
 				   G_CALLBACK(s_wrapping_changed),
 				   static_cast<gpointer>(this));
   
-  m_iWidthID = g_signal_connect(G_OBJECT(m_wWidthEntry),
+  m_iWidthID = (guint) g_signal_connect(G_OBJECT(m_wWidthEntry),
   								"activate",
   								G_CALLBACK(s_WidthEntry_changed),
   								static_cast<gpointer>(this));
