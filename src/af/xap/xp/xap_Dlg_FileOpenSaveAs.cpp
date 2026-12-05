@@ -84,7 +84,7 @@ XAP_Dialog_FileOpenSaveAs::~XAP_Dialog_FileOpenSaveAs(void)
 
 void XAP_Dialog_FileOpenSaveAs::useStart(void)
 {
-	XAP_Dialog_AppPersistent::useStart();
+	XAP_Dialog_Persistent::useStart();
 
 	m_initialPathname.clear();
 	m_finalPathname.clear();
@@ -94,7 +94,7 @@ void XAP_Dialog_FileOpenSaveAs::useStart(void)
 
 void XAP_Dialog_FileOpenSaveAs::useEnd(void)
 {
-	XAP_Dialog_AppPersistent::useEnd();
+	XAP_Dialog_Persistent::useEnd();
 
 	// the dialog is app-persistent; do not keep the encryption
 	// password around until the next use

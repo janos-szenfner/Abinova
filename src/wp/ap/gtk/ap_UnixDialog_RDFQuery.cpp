@@ -244,11 +244,6 @@ AP_UnixDialog_RDFQuery::clear()
         g_list_store_remove_all( m_resultsStore );
 }
 
-void
-AP_UnixDialog_RDFQuery::addStatement( const PD_RDFStatement& st )
-{
-    AP_Dialog_RDFQuery::addStatement(st);
-}
 
 void
 AP_UnixDialog_RDFQuery::setupBindingsView( std::map< std::string, std::string >& b )

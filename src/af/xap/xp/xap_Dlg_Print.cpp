@@ -73,7 +73,7 @@ XAP_Dialog_Print::~XAP_Dialog_Print(void)
 
 void XAP_Dialog_Print::useStart(void)
 {
-	XAP_Dialog_AppPersistent::useStart();
+	XAP_Dialog_Persistent::useStart();
 	
 	FREEP(m_szDocumentTitle);
 	FREEP(m_szDocumentPathname);
@@ -101,7 +101,7 @@ void XAP_Dialog_Print::useStart(void)
 
 void XAP_Dialog_Print::useEnd(void)
 {
-	XAP_Dialog_AppPersistent::useEnd();
+	XAP_Dialog_Persistent::useEnd();
 
 	FREEP(m_szDocumentTitle);
 	FREEP(m_szDocumentPathname);

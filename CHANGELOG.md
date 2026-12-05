@@ -28,6 +28,9 @@ responsibility** — see `README.md`.
     exact edge of the allocation.
   - JPEG CMYK decode scratch memory is released with the matching
     allocator (`g_free` for `g_malloc`).
+  - Removed nine pure-forwarding method overrides that only
+    chained to the base implementation (`cpp:S1185`); explicit
+    qualified callers now target the base implementation directly.
   - Static class members are now accessed through the class
     rather than an instance (`cpp:S2209`, 74 sites) — no behavior
     change, but the access no longer suggests per-instance state.

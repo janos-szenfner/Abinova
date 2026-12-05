@@ -724,7 +724,6 @@ public:
 		}
 	virtual bool tokenKeyword(IE_Imp_RTF * ie, RTF_KEYWORD_ID kwID,
 							  UT_sint32 param, bool paramUsed) override;
-	virtual bool tokenOpenBrace(IE_Imp_RTF * ie) override;
 	virtual bool tokenCloseBrace(IE_Imp_RTF * ie) override;
 	virtual bool tokenData(IE_Imp_RTF * ie, UT_UTF8String & data) override;
 	
@@ -773,10 +772,6 @@ bool IE_Imp_ShpPropParser::tokenKeyword(IE_Imp_RTF * ie, RTF_KEYWORD_ID kwID,
 	return true;
 }
 
-bool IE_Imp_ShpPropParser::tokenOpenBrace(IE_Imp_RTF * ie)
-{
-	return IE_Imp_RTFGroupParser::tokenOpenBrace(ie);
-}
 
 
 bool IE_Imp_ShpPropParser::tokenCloseBrace(IE_Imp_RTF * ie)

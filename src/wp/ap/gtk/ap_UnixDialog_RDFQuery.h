@@ -48,7 +48,6 @@ public:
 	const GtkWidget *getWindow (void) { return m_wDialog; }
 
     virtual void clear() override;
-    virtual void addStatement(const PD_RDFStatement& st) override;
     virtual void addBinding(std::map<std::string, std::string>& b) override;
     virtual void setStatus(const std::string& msg) override;
     virtual void setQueryString(const std::string& sparql) override;

@@ -40,7 +40,6 @@ public:
 	AP_UnixStatusBar(XAP_Frame * pFrame);
 	virtual ~AP_UnixStatusBar(void);
 
-	virtual void setView(AV_View * pView) override;
 	GtkWidget *			createWidget(void);
 
 	virtual void show(void) override;

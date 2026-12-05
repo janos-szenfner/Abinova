@@ -167,7 +167,6 @@ public:
 	virtual void                collapse(void) override;
 	virtual void                markAllRunsDirty(void) override;
 	virtual bool                needsReformat(void) const override;
-	virtual PT_DocPosition      getPosition(bool bActualBlockPosition = false) const override;
 	UT_uint32                   getLength(void) const;
 	virtual void		        redrawUpdate(void) override;
 	virtual fp_Container*		getNewContainer(const fp_Container* pFirstContainer = nullptr) override;

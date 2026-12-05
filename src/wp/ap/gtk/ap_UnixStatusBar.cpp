@@ -186,11 +186,6 @@ AP_UnixStatusBar::~AP_UnixStatusBar(void)
 {
 }
 
-void AP_UnixStatusBar::setView(AV_View * pView)
-{
-	// let the base class do it's thing	
-	AP_StatusBar::setView(pView);
-}
 
 void AP_UnixStatusBar::showProgressBar(void)
 {

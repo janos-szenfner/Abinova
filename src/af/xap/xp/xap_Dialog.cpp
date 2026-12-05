@@ -153,15 +153,7 @@ XAP_Dialog_FramePersistent::~XAP_Dialog_FramePersistent(void)
 {
 }
 
-void XAP_Dialog_FramePersistent::useStart(void)
-{
-	XAP_Dialog_Persistent::useStart();
-}
 
-void XAP_Dialog_FramePersistent::useEnd(void)
-{
-	XAP_Dialog_Persistent::useEnd();
-}
 
 /*****************************************************************/
 
@@ -174,15 +166,7 @@ XAP_Dialog_AppPersistent::~XAP_Dialog_AppPersistent(void)
 {
 }
 
-void XAP_Dialog_AppPersistent::useStart(void)
-{
-	XAP_Dialog_Persistent::useStart();
-}
 
-void XAP_Dialog_AppPersistent::useEnd(void)
-{
-	XAP_Dialog_Persistent::useEnd();
-}
 
 
 

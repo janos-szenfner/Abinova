@@ -71,7 +71,6 @@ public:
 	virtual void		clearScreen(void) override;
 	virtual void		draw(dg_DrawArgs*) override;
 	virtual void		draw(GR_Graphics*) override {}
-	virtual void        setY(UT_sint32 iY) override;
 	virtual void        setContainer(fp_Container * pContainer) override;
 	virtual fp_Container * getNextContainerInSection(void) const override;
 	virtual fp_Container * getPrevContainerInSection(void) const override;

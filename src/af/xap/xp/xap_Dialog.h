@@ -184,9 +184,7 @@ public:
 	XAP_Dialog_FramePersistent(XAP_DialogFactory * pDlgFactory, XAP_Dialog_Id id, const char * helpUrl = nullptr );
 	virtual ~XAP_Dialog_FramePersistent(void);
 
-	virtual void				useStart(void) override;
 	virtual void				runModal(XAP_Frame * pFrame) override = 0;
-	virtual void				useEnd(void) override;
 
 	static XAP_Dialog_Type		s_getPersistence(void) { return XAP_DLGT_FRAME_PERSISTENT; };
 
@@ -199,9 +197,7 @@ public:
 	XAP_Dialog_AppPersistent(XAP_DialogFactory * pDlgFactory, XAP_Dialog_Id id, const char * helpUrl = nullptr );
 	virtual ~XAP_Dialog_AppPersistent(void);
 
-	virtual void				useStart(void) override;
 	virtual void				runModal(XAP_Frame * pFrame) override = 0;
-	virtual void				useEnd(void) override;
 
 	static XAP_Dialog_Type		s_getPersistence(void) { return XAP_DLGT_APP_PERSISTENT; };
 
