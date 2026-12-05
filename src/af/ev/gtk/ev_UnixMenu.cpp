@@ -644,7 +644,7 @@ void EV_UnixMenu::_buildItems(GMenu * pMenuRoot, bool isPopup)
 
 	for (size_t k = 0; (k < nrLabelItemsInLayout); k++)
 	{
-		EV_Menu_LayoutItem * pLayoutItem = m_pMenuLayout->getLayoutItem(k);
+		EV_Menu_LayoutItem * pLayoutItem = m_pMenuLayout->getLayoutItem(static_cast<UT_uint32>(k));
 		UT_continue_if_fail(pLayoutItem);
 
 		XAP_Menu_Id id = pLayoutItem->getMenuId();
@@ -927,7 +927,7 @@ bool EV_UnixMenu::_refreshMenu(AV_View * pView)
 
 	for (size_t k = 0; k < nrLabelItemsInLayout; ++k)
 	{
-		EV_Menu_LayoutItem * pLayoutItem = m_pMenuLayout->getLayoutItem(k);
+		EV_Menu_LayoutItem * pLayoutItem = m_pMenuLayout->getLayoutItem(static_cast<UT_uint32>(k));
 		UT_continue_if_fail(pLayoutItem);
 
 		XAP_Menu_Id id = pLayoutItem->getMenuId();

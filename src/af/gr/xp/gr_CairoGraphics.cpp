@@ -639,7 +639,7 @@ bool GR_CairoGraphics::itemize(UT_TextIterator & text, GR_Itemization & I)
 		i += n;
 	}
 
-	UT_uint32 iByteLength = utf8.byteLength();
+	UT_uint32 iByteLength = static_cast<UT_uint32>(utf8.byteLength());
 	
 	PangoAttrList *pAttrList = pango_attr_list_new();
 	PangoAttrIterator *pIter = pango_attr_list_get_iterator (pAttrList);
@@ -751,7 +751,7 @@ GR_CairoGraphics::_calculateLogicalOffsets (PangoGlyphString * pGlyphs,
 				s = g_utf8_next_char (s);
 				offset++;
 		        }
-			pLogOffsets[i] =  offset;
+			pLogOffsets[i] =  static_cast<int>(offset);
 		}
 	}
 	else // GR_ShapingInfo.m_iVisDir == UT_BIDI_RTL)
@@ -764,7 +764,7 @@ GR_CairoGraphics::_calculateLogicalOffsets (PangoGlyphString * pGlyphs,
 				s = g_utf8_next_char (s);
 				offset++;
 		        }			
-			pLogOffsets[i] =  offset;
+			pLogOffsets[i] =  static_cast<int>(offset);
 		}
 	}
 
@@ -1022,7 +1022,7 @@ bool GR_CairoGraphics::shape(GR_ShapingInfo & si, GR_RenderInfo *& ri)
 	// need to set the embedding level here based on the level of our run
 	pItem->m_pi->analysis.level = si.m_iVisDir == UT_BIDI_RTL ? 1 : 0;
 	
-	pango_shape(utf8.utf8_str(), utf8.byteLength(),
+	pango_shape(utf8.utf8_str(), static_cast<int>(utf8.byteLength()),
 				&(pItem->m_pi->analysis), RI->m_pGlyphs);
 
 	pItem->m_pi->analysis.font = pPangoFontOrig;
@@ -1505,7 +1505,7 @@ void GR_CairoGraphics::renderChars(GR_RenderInfo & ri)
 		const char * pOffset = g_utf8_offset_to_pointer (pUtf8, iOffsetStart);
 		
 		if (pOffset)
-			iOffsetStart = pOffset - pUtf8;
+			iOffsetStart = static_cast<UT_sint32>(pOffset - pUtf8);
 		xxx_UT_DEBUGMSG(("iOffsetStart (in bytes): %d\n", iOffsetStart));
 		
 		UT_sint32 iOffsetEnd
@@ -1519,7 +1519,7 @@ void GR_CairoGraphics::renderChars(GR_RenderInfo & ri)
 		xxx_UT_DEBUGMSG(("RI.m_iCharCount: %d, RI.m_iOffset: %d, RI.m_iLength: %d, rtl: %s\n", RI.m_iCharCount, RI.m_iOffset, RI.m_iLength, RI.m_iVisDir == UT_BIDI_RTL ? "yes" : "no"));
 			
 		if (pOffset)
-			iOffsetEnd = pOffset - pUtf8;
+			iOffsetEnd = static_cast<UT_sint32>(pOffset - pUtf8);
 		xxx_UT_DEBUGMSG(("iOffsetEnd (in bytes): %d\n", iOffsetEnd));
 
 		//	
@@ -1847,7 +1847,7 @@ bool GR_CairoGraphics::_scriptBreak(GR_PangoRenderInfo &ri)
 #else
 	pango_break(ri.sUTF8->utf8_str(),
 #endif
-				GR_PangoRenderInfo::sUTF8->byteLength(),
+				static_cast<int>(GR_PangoRenderInfo::sUTF8->byteLength()),
 				&(pItem->m_pi->analysis),
 				GR_PangoRenderInfo::s_pLogAttrs, GR_PangoRenderInfo::s_iStaticSize);
 
@@ -2325,7 +2325,7 @@ UT_uint32 GR_CairoGraphics::XYToPosition(const GR_RenderInfo & ri, UT_sint32 x,
 	// we need to convert from layout units
 
 	int x_pos = ltpunz(x);
-	int len = utf8.byteLength();
+	int len = static_cast<int>(utf8.byteLength());
 	int iPos = len;
 	int iTrailing;
 	const char * pUtf8 = utf8.utf8_str();
@@ -2348,7 +2348,7 @@ UT_uint32 GR_CairoGraphics::XYToPosition(const GR_RenderInfo & ri, UT_sint32 x,
 		return RI.m_iLength;
 	}
 	
-	i = g_utf8_pointer_to_offset(pUtf8, pUtf8 + iPos);
+	i = static_cast<UT_sint32>(g_utf8_pointer_to_offset(pUtf8, pUtf8 + iPos));
 	
 	if(iTrailing)
 		i++;
@@ -2420,11 +2420,11 @@ void GR_CairoGraphics::positionToXY(const GR_RenderInfo & ri,
 	}
 
 	if (pOffset)
-		iByteOffset = pOffset - pUtf8;
+		iByteOffset = static_cast<UT_sint32>(pOffset - pUtf8);
 	
 	pango_glyph_string_index_to_x (RI.m_pGlyphs,
 								   const_cast<char*>(pUtf8), // do not like this ...
-								   utf8.byteLength(),
+								   static_cast<int>(utf8.byteLength()),
 								   &(pItem->m_pi->analysis), 
 								   iByteOffset,
 								   bTrailing,
@@ -2586,7 +2586,7 @@ void GR_CairoGraphics::drawChars(const UT_UCS4Char* pChars,
 	// this function expect indexes in bytes !!! (stupid)
 	GList * pItems = pango_itemize(getContext(),
 								   utf8.utf8_str(),
-								   0, utf8.byteLength(),
+								   0, static_cast<int>(utf8.byteLength()),
 								   nullptr, nullptr);
 	
 	int iItemCount = g_list_length(pItems);
@@ -2723,7 +2723,7 @@ UT_uint32 GR_CairoGraphics::measureString(const UT_UCS4Char * pChars,
 	// this function expect indexes in bytes !!! (stupid)
 	GList * pItems = pango_itemize(getLayoutContext(),
 								   utf8.utf8_str(),
-								   0, utf8.byteLength(),
+								   0, static_cast<int>(utf8.byteLength()),
 								   nullptr, nullptr);
 	
 	PangoGlyphString * pGstring = pango_glyph_string_new();
@@ -2816,8 +2816,8 @@ UT_uint32 GR_CairoGraphics::measureString(const UT_UCS4Char * pChars,
 		if (pWidths)
 		{
 			int charLength =
-				UT_MIN(g_utf8_strlen(utf8.utf8_str() + pItem->offset, -1),
-					   pItem->num_chars);
+				static_cast<int>(UT_MIN(g_utf8_strlen(utf8.utf8_str() + pItem->offset, -1),
+					   pItem->num_chars));
 
 			xxx_UT_DEBUGMSG(("*** strlen %d, num-chars %d ***\n",
 						 g_utf8_strlen(utf8.utf8_str() + pItem->offset, -1),
@@ -3362,7 +3362,7 @@ const std::vector<std::string> & GR_CairoGraphics::getAllFontNames(void)
 
 UT_uint32 GR_CairoGraphics::getAllFontCount()
 {
-	return getAllFontNames().size();
+	return static_cast<UT_uint32>(getAllFontNames().size());
 }
 
 GR_Font * GR_CairoGraphics::getDefaultFont(GR_Font::FontFamilyEnum f,
@@ -4046,7 +4046,7 @@ static PangoGlyph getGlyphForChar(UT_UCS4Char g,
 	// this function expect indexes in bytes !!! (stupid)
 	GList * pItems = pango_itemize(context,
 								   utf8.utf8_str(),
-								   0, utf8.byteLength(),
+								   0, static_cast<int>(utf8.byteLength()),
 								   nullptr, nullptr);
 	
 	int iItemCount = g_list_length(pItems);

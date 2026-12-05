@@ -1713,8 +1713,8 @@ void fp_Page::_drawWatermark(dg_DrawArgs* pDA)
 
 	const UT_sint32 iX = pDA->xoff + iPageW / 2 -
 		static_cast<UT_sint32>(iTextW) / 2;
-	const UT_sint32 iY = pDA->yoff + iPageH / 2 +
-		(pG->getFontAscent() - pG->getFontDescent()) / 2;
+	const UT_sint32 iY = static_cast<UT_sint32>(pDA->yoff + iPageH / 2 +
+		(pG->getFontAscent() - pG->getFontDescent()) / 2);
 
 	/* rotate the stamp -45 degrees about the page centre. getCairo()
 	 * auto-beginPaints outside a running paint which unbalances the

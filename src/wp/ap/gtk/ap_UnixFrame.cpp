@@ -316,8 +316,8 @@ void AP_UnixFrame::_scrollFuncY(void * pData, UT_sint32 yoff, UT_sint32 /*yrange
 	// (with clamping).  then cause the view to scroll.
 	
 	gfloat yoffNew = static_cast<gfloat>(yoff);
-	gfloat yoffMax = gtk_adjustment_get_upper(pFrameImpl->m_pVadj) - 
-		gtk_adjustment_get_page_size(pFrameImpl->m_pVadj);
+	gfloat yoffMax = static_cast<gfloat>(gtk_adjustment_get_upper(pFrameImpl->m_pVadj) -
+		gtk_adjustment_get_page_size(pFrameImpl->m_pVadj));
 	if (yoffMax <= 0)
 		yoffNew = 0;
 	else if (yoffNew > yoffMax)
@@ -377,8 +377,8 @@ void AP_UnixFrame::_scrollFuncX(void * pData, UT_sint32 xoff, UT_sint32 /*xrange
 	// (with clamping).  then cause the view to scroll.
 
 	gfloat xoffNew = static_cast<gfloat>(xoff);
-	gfloat xoffMax = gtk_adjustment_get_upper(pFrameImpl->m_pHadj) - 
-		gtk_adjustment_get_page_size(pFrameImpl->m_pHadj);
+	gfloat xoffMax = static_cast<gfloat>(gtk_adjustment_get_upper(pFrameImpl->m_pHadj) -
+		gtk_adjustment_get_page_size(pFrameImpl->m_pHadj));
 	if (xoffMax <= 0)
 		xoffNew = 0;
 	else if (xoffNew > xoffMax)

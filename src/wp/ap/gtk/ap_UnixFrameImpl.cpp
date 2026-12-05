@@ -1291,8 +1291,8 @@ void AP_UnixFrameImpl::_scrollFuncY2(void * pData, UT_sint32 yoff,
 		return;
 
 	gfloat yoffNew = static_cast<gfloat>(yoff);
-	gfloat yoffMax = gtk_adjustment_get_upper(pImpl->m_pVadj2) -
-		gtk_adjustment_get_page_size(pImpl->m_pVadj2);
+	gfloat yoffMax = static_cast<gfloat>(gtk_adjustment_get_upper(pImpl->m_pVadj2) -
+		gtk_adjustment_get_page_size(pImpl->m_pVadj2));
 	if (yoffMax <= 0)
 		yoffNew = 0;
 	else if (yoffNew > yoffMax)

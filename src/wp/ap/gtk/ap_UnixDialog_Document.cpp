@@ -747,13 +747,13 @@ GtkWidget * AP_UnixDialog_Document::_constructWindow()
 void AP_UnixDialog_Document::_readWidgets()
 {
 	setMarginTop(static_cast<float>(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wSpinTop))));
-	setMarginBottom(gtk_spin_button_get_value(
-		GTK_SPIN_BUTTON(m_wSpinBottom)));
+	setMarginBottom(static_cast<float>(gtk_spin_button_get_value(
+		GTK_SPIN_BUTTON(m_wSpinBottom))));
 	setMarginLeft(static_cast<float>(gtk_spin_button_get_value(GTK_SPIN_BUTTON(m_wSpinLeft))));
-	setMarginRight(gtk_spin_button_get_value(
-		GTK_SPIN_BUTTON(m_wSpinRight)));
-	setMarginGutter(gtk_spin_button_get_value(
-		GTK_SPIN_BUTTON(m_wSpinGutter)));
+	setMarginRight(static_cast<float>(gtk_spin_button_get_value(
+		GTK_SPIN_BUTTON(m_wSpinRight))));
+	setMarginGutter(static_cast<float>(gtk_spin_button_get_value(
+		GTK_SPIN_BUTTON(m_wSpinGutter))));
 	setGutterPosition(_dropdown_index(GTK_DROP_DOWN(m_wGutterPos)) == 1
 					  ? GUTTER_TOP : GUTTER_LEFT);
 	setMultiplePages(static_cast<tMultiPage>(_dropdown_index(
@@ -766,10 +766,10 @@ void AP_UnixDialog_Document::_readWidgets()
 		GTK_CHECK_BUTTON(m_wOddEven)));
 	setDifferentFirstPage(gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(m_wFirstPage)));
-	setMarginHeader(gtk_spin_button_get_value(
-		GTK_SPIN_BUTTON(m_wSpinHeader)));
-	setMarginFooter(gtk_spin_button_get_value(
-		GTK_SPIN_BUTTON(m_wSpinFooter)));
+	setMarginHeader(static_cast<float>(gtk_spin_button_get_value(
+		GTK_SPIN_BUTTON(m_wSpinHeader))));
+	setMarginFooter(static_cast<float>(gtk_spin_button_get_value(
+		GTK_SPIN_BUTTON(m_wSpinFooter))));
 }
 
 /* mini page preview: shaded margins, mirrored pair for Mirror
