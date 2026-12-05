@@ -61,6 +61,34 @@ responsibility** — see `README.md`.
     grouping, UUID temporal compares, column-order setup, top
     ruler cell status, ODF list style creation, OpenXML/RTF
     import tails).
+  - `fb_ColumnBreaker` no longer reassigns `pFirstLayout` four
+    times in the start-page branch without ever reading it; the
+    type-discrimination chain keeps only its debug assertions.
+  - Dead margin computation removed from math-run layout, dead
+    chained assignment in the XML logger, dead initializer in the
+    symbol-picker coordinate math.
+  - `UT_UCS4_strstr`/`UT_UCS4_stristr` return const pointers into
+    the haystack, matching the input type — no caller wrote through
+    the result, and the const_casts inside are gone.
+  - Legacy `const_cast`s removed where the called method or function
+    has since become const-correct — compiler-verified noise across
+    the view/layout code (`getBlocksInSelection`, `getSpanAP` query
+    paths, `findSectionForHdrFtr`, fribidi input) (`cpp:S859`).
+  - `XAP_StringSet` owns its language-name copy as mutable memory
+    instead of casting constness away at destruction; the Unix
+    encoding manager heap-allocates the fallback "C" locale string
+    like every other list element so no cleanup path can ever free
+    a string literal.
+  - The precision-conversion sweep is now complete (`cpp:S5276`,
+    all 908 sites): integer and floating-point conversions in the
+    cairo graphics pipeline, spin-button margin reads, adjustment
+    arithmetic, and menu layout indices are explicit `static_cast`s.
+    Verified against a full-tree rescan — zero findings remain for
+    this rule. `cpp:S836`, `cpp:S1763`, `cpp:S3923`, `cpp:S2209`,
+    `cpp:S1185` and `cpp:S1048` are eliminated entirely; the four
+    remaining `cpp:S3519` warnings are analyzer-provable false
+    positives (sentinel-terminated tables and in-stride row math
+    it cannot reason about), documented in the audit notes.
 
 ## [4.0.18] — 2026-11-27
 
