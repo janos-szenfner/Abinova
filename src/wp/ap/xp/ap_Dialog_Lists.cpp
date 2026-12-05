@@ -1211,7 +1211,7 @@ void AP_Lists_preview::drawImmediate(const UT_Rect* clip)
 			ucs_label[len] = 0;
 
 			len = UT_UCS4_strlen(ucs_label);
-			yloc = yoff + iAscent + (iHeight - 2*yoff -iFont)*i/4;
+			yloc = yoff + iAscent + (iHeight - 2*yoff -iFont)*i/4;  // NOSONAR cpp:S1854 — consumed by the commented-out painter.drawChars below; kept for re-enablement
 			//    painter.drawChars(ucs_label,0,len,xoff+indent,yloc);
 			twidth = m_gc->measureString(ucs_label,0,len,nullptr);
 			if(twidth > maxw)

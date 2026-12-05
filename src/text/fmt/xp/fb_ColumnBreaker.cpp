@@ -779,7 +779,6 @@ UT_sint32 fb_ColumnBreaker::_breakSection(fp_Page * pStartPage)
 				{
 					// The object is broken at the column break
 					pLastContainerToKeep = pCurContainer;
-					pOffendingContainer = pCurContainer->getNextContainerInSection();
 					break;
 				}
 			}

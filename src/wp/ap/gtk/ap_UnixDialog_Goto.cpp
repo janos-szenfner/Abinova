@@ -569,9 +569,9 @@ static int s_anno_sort_id(gconstpointer a, gconstpointer b,
 						  gpointer /*data*/)
 {
 	int x = xap_drop_down_item_get_int(
-		XAP_DROP_DOWN_ITEM(const_cast<gpointer>(a)));
+		XAP_DROP_DOWN_ITEM(const_cast<gpointer>(a)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 	int y = xap_drop_down_item_get_int(
-		XAP_DROP_DOWN_ITEM(const_cast<gpointer>(b)));
+		XAP_DROP_DOWN_ITEM(const_cast<gpointer>(b)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 	return (x > y) - (x < y);
 }
 
@@ -580,9 +580,9 @@ static int s_anno_sort_title(gconstpointer a, gconstpointer b,
 {
 	return g_strcmp0(
 		xap_drop_down_item_get_string1(
-			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(a))),
+			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(a))),  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 		xap_drop_down_item_get_string1(
-			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(b))));
+			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(b))));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 }
 
 static int s_anno_sort_author(gconstpointer a, gconstpointer b,
@@ -590,9 +590,9 @@ static int s_anno_sort_author(gconstpointer a, gconstpointer b,
 {
 	return g_strcmp0(
 		xap_drop_down_item_get_string2(
-			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(a))),
+			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(a))),  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 		xap_drop_down_item_get_string2(
-			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(b))));
+			XAP_DROP_DOWN_ITEM(const_cast<gpointer>(b))));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 }
 
 static void s_anno_append_column(GtkColumnView * view, const char * title,

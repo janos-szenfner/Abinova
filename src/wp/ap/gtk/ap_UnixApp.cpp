@@ -675,7 +675,7 @@ bool AP_UnixApp::pasteDataToDocRange(PD_DocumentRange * pDocRange,
 			if (szutf8) { 
 				IE_Imp_XHTML * pImpHTML = new IE_Imp_XHTML(pDocRange->m_pDoc);
 				bSuccess = pImpHTML->pasteFromBuffer(pDocRange,reinterpret_cast<const unsigned char *>(szutf8),iwritten,"UTF-8");
-				g_free(const_cast<char *>(szutf8));
+				g_free(const_cast<char *>(szutf8));  // NOSONAR cpp:S859 — freeing heap memory owned here; the const typing is the local declaration's, the allocation was mutable
 				DELETEP(pImpHTML);
 			}
 		}
@@ -1040,7 +1040,7 @@ bool AP_UnixApp::getCurrentSelection(const char** formatList,
 
     UT_DEBUGMSG(("Clipboard::getCurrentSelection: copying %d bytes in format [%s].\n",
 		 m_selectionByteBuf.getLength(),formatList[j]));
-    *ppData = const_cast<void *>(static_cast<const void *>(m_selectionByteBuf.getPointer(0)));
+    *ppData = static_cast<void *>(m_selectionByteBuf.getPointer(0));
     *pLen = m_selectionByteBuf.getLength();
     *pszFormatFound = formatList[j];
     return true;

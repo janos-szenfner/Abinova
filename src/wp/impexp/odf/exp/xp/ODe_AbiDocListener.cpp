@@ -1838,7 +1838,6 @@ void ODe_AbiDocListener::_outputData(const UT_UCS4Char* pData, UT_uint32 length)
     if (!sBuf.empty()) {
         if(nSpaces > 1)
             _appendSpaces(&sBuf, nSpaces);
-        nSpaces = 0;
         m_pCurrentImpl->insertText(sBuf);
     }
 }

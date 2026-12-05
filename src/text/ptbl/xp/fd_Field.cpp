@@ -94,7 +94,6 @@ bool fd_Field::update(void)
 
 	      UT_UCS4_strcpy_char(testUCSFieldText,
 				  testChars);
-	      UT_uint32 len = UT_UCS4_strlen(testUCSFieldText);
 	      PT_DocPosition dPos = m_pPieceTable->getFragPosition(&m_fragObject)
 		+ m_fragObject.getLength();
 	      // delete old span first

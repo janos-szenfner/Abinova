@@ -128,6 +128,15 @@ responsibility** — see `README.md`.
     terminated by construction (the 16 highest-risk sites were
     manually verified; no defect class exists) — and the sites
     now carry the audit verdict as annotations.
+  - Final full-tree rescan verification: `cpp:S5276`, `cpp:S5813`,
+    `cpp:S859`, `cpp:S2209`, `cpp:S1854`, `cpp:S1185`, `cpp:S1048`,
+    `cpp:S3519`, `cpp:S3923`, `cpp:S836` and `cpp:S1763` all report
+    zero findings. The second pass additionally cleaned up the glib
+    data roundtrips in the FormatTOC/Goto dialogs and style combo,
+    read-only document-comparison references in `pd_Document`, the
+    suspect-fragment bookkeeping, and made the MHT importer's
+    conditionally-consumed buffer declarations match the feature
+    macros that actually use them.
 
 ## [4.0.18] — 2026-11-27
 

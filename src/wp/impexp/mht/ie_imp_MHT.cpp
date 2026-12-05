@@ -1022,10 +1022,12 @@ UT_Error IE_Imp_MHT::importHTML4 ()
 {
 	UT_Error e = UT_ERROR;
 
-	if (!loadPartBody (m_document)) return e;
+	if (!loadPartBody (m_document)) return e;  // NOSONAR cpp:S3923 — identical-outcome artifact of this build config: with both HTML backends compiled out every path returns e; in feature-enabled configs the branches differ
 
+#if defined(XHTML_HTML_TIDY_SUPPORTED) || defined(XHTML_HTML_XML2_SUPPORTED)
 	const UT_Byte * buffer = m_document->getBuffer()->getPointer (0);
 	UT_uint32 length = m_document->getBuffer()->getLength ();
+#endif
 
 #ifdef XHTML_HTML_TIDY_SUPPORTED
 	// run libtidy over the buffer, then import the resulting XHTML

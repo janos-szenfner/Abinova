@@ -1120,10 +1120,9 @@ fp_Run * fl_ContainerLayout::getFirstRun(void) const
 */
 UT_uint32 fl_ContainerLayout::getPosition(bool bActualBlockPos) const
 {
-	const fl_ContainerLayout * pL = this;
 	if(!bActualBlockPos && (getContainerType() != FL_CONTAINER_TOC))
 	{
-		pL = static_cast<fl_ContainerLayout *>(getNextBlockInDocument());
+		const fl_ContainerLayout * pL = static_cast<fl_ContainerLayout *>(getNextBlockInDocument());
 		if(pL == nullptr)
 		{
 		  PT_DocPosition pos = getDocLayout()->getDocument()->getStruxPosition(getStruxDocHandle());

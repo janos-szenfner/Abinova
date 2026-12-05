@@ -5876,7 +5876,7 @@ bool PD_Document::replaceDataItem(const char * szName, const UT_ConstByteBufPtr 
 
 	if (!mime_type.empty())
 	{
-		g_free(const_cast<gpointer>(pPair->pToken));
+		g_free(const_cast<gpointer>(pPair->pToken));  // NOSONAR cpp:S859 — freeing heap memory this struct owns; the const typing is the struct's, the allocation was mutable
 		pPair->pToken = g_strdup(mime_type.c_str());
 	}
 
@@ -7380,7 +7380,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 			//
 			// Append a block!
 			//
-			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));
+			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments; the suspect-frag bookkeeping treats them as the mutable objects they are
 			return true;
 		}
 	}
@@ -7465,7 +7465,7 @@ bool PD_Document::insertObjectBeforeFrag(const pf_Frag * pF, PTObjectType pto,
 			//
 			// Append a block!
 			//
-			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));
+			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments; the suspect-frag bookkeeping treats them as the mutable objects they are
 			return true;
 		}
 	}
@@ -7486,7 +7486,7 @@ bool PD_Document::insertFmtMarkBeforeFrag(const pf_Frag * pF)
 			//
 			// Append a block!
 			//
-			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));
+			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments; the suspect-frag bookkeeping treats them as the mutable objects they are
 			return true;
 		}
 	}
@@ -7620,7 +7620,7 @@ bool PD_Document::areDocumentStylesheetsEqual(const AD_Document &D) const
 	if(D.getType() != ADDOCUMENT_ABIWORD)
 		return false;
 
-	PD_Document &d = const_cast<PD_Document &>(static_cast<const PD_Document &>(D));
+	const PD_Document &d = static_cast<const PD_Document &>(D);
 	UT_return_val_if_fail(m_pPieceTable || d.m_pPieceTable, false);
 
 	const std::map<std::string,PD_Style*> & hS1 = m_pPieceTable->getAllStyles();
@@ -8740,7 +8740,7 @@ bool PD_Document::areDocumentContentsEqual(const AD_Document &D, UT_uint32 &pos)
 	if(D.getType() != ADDOCUMENT_ABIWORD)
 		return false;
 	
-	PD_Document &d = const_cast<PD_Document &>(static_cast<const PD_Document &>(D));
+	const PD_Document &d = static_cast<const PD_Document &>(D);
 	UT_return_val_if_fail(m_pPieceTable || d.m_pPieceTable, false);
 		
 	// test the docs for length
@@ -8884,7 +8884,7 @@ bool PD_Document::areDocumentFormatsEqual(const AD_Document &D, UT_uint32 &pos) 
 	if(D.getType() != ADDOCUMENT_ABIWORD)
 		return false;
 	
-	PD_Document &d = const_cast<PD_Document &>(static_cast<const PD_Document &>(D));
+	const PD_Document &d = static_cast<const PD_Document &>(D);
 	UT_return_val_if_fail(m_pPieceTable || d.m_pPieceTable, false);
 		
 	//  scroll through the documents comparing fmt

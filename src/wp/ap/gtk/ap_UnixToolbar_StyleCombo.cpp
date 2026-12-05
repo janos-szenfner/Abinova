@@ -172,7 +172,7 @@ bool AP_UnixToolbar_StyleCombo::repopulate(void)
 			continue;
 		}
 
-		list = g_slist_prepend (list, const_cast<gpointer>(static_cast<const void *>(pStyle->getName())));
+		list = g_slist_prepend (list, const_cast<gpointer>(static_cast<const void *>(pStyle->getName())));  // NOSONAR cpp:S859 — glib list stores the pointer opaquely and never writes through it
 
 		/* wysiwyg styles are disabled for now 
 		   // also test before enabling

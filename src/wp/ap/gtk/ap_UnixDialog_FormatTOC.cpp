@@ -655,7 +655,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 		gtk_check_button_set_active(GTK_CHECK_BUTTON(pW),FALSE);
 		_setHasHeadingSensitivity(FALSE);
 	}
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-has-heading")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-has-heading")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 	g_signal_connect(G_OBJECT(pW),
 					 "toggled",
 					 G_CALLBACK(s_HasHeading_changed),
@@ -664,7 +664,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	sVal = getTOCPropVal("toc-heading");
 	pW = _getWidget("edHeadingText");
 	XAP_gtk_entry_set_text(GTK_EDITABLE(pW),sVal.c_str());
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-heading")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-heading")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 
 	sVal = getTOCPropVal("toc-heading-style");
@@ -672,7 +672,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	pt_PieceTable::s_getLocalisedStyleName(sVal.c_str(), sLoc);
 	gtk_label_set_text(GTK_LABEL(pW), sLoc.c_str());
 	g_object_set_data(G_OBJECT(_getWidget("lbChangeHeadingStyle")),"display-widget",static_cast<gpointer>(pW));
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-heading-style")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-heading-style")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 
 	FV_View * pView = static_cast<FV_View *>(getActiveFrame()->getCurrentView());
@@ -682,7 +682,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	pt_PieceTable::s_getLocalisedStyleName(sVal.c_str(), sLoc);
 	gtk_label_set_text(GTK_LABEL(pW), sLoc.c_str());
 	g_object_set_data(G_OBJECT(_getWidget("wChangeDisp")),"display-widget",static_cast<gpointer>(pW));
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-dest-style")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-dest-style")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 
 	sVal = getTOCPropVal("toc-has-label",getMainLevel());
@@ -695,7 +695,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	{
 		gtk_check_button_set_active(GTK_CHECK_BUTTON(pW),FALSE);
 	}
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-has-label")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-has-label")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 	g_signal_connect(G_OBJECT(pW),
 					 "toggled",
 					 G_CALLBACK(s_HasLabel_changed),
@@ -704,12 +704,12 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	sVal = getTOCPropVal("toc-label-after",getDetailsLevel());
 	pW = _getWidget("edTextAfter");
 	XAP_gtk_entry_set_text(GTK_EDITABLE(pW),sVal.c_str());
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-label-after")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-label-after")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 	sVal = getTOCPropVal("toc-label-before",getDetailsLevel());
 	pW = _getWidget("edTextBefore");
 	XAP_gtk_entry_set_text(GTK_EDITABLE(pW),sVal.c_str());
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-label-before")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-label-before")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 	sVal = getTOCPropVal("toc-label-inherits",getDetailsLevel());
 	pW = _getWidget("cbInherit");
@@ -721,7 +721,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	{
 		gtk_check_button_set_active(GTK_CHECK_BUTTON(pW),FALSE);
 	}
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-label-inherits")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-label-inherits")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 	g_signal_connect(G_OBJECT(pW),
 					 "toggled",
 					 G_CALLBACK(s_check_changedDetails),
@@ -764,7 +764,7 @@ void  AP_UnixDialog_FormatTOC::_fillGUI(void)
 	pt_PieceTable::s_getLocalisedStyleName(sVal.c_str(), sLoc);
 	gtk_label_set_text(GTK_LABEL(pW), sLoc.c_str());
 	g_object_set_data(G_OBJECT(_getWidget("wChangeFill")),"display-widget",static_cast<gpointer>(pW));
-	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-source-style")));
+	g_object_set_data(G_OBJECT(pW),"toc-prop",const_cast<gpointer>(static_cast<const void *>( "toc-source-style")));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 	sVal = getTOCPropVal("toc-tab-leader",getDetailsLevel());
 	pW = _getWidget("wTabLeaderChoose");

@@ -773,7 +773,7 @@ struct MMLParser {
 	}
 
 	static const char *attr(xmlNode *e, const char *nm) {
-		xmlChar *v = xmlGetProp(e, BAD_CAST nm);
+		xmlChar *v = xmlGetProp(e, BAD_CAST nm);  // NOSONAR cpp:S859 — BAD_CAST is libxml2's own idiom for its non-const-correct API; xmlGetProp never writes the name
 		if (!v) return nullptr;
 		static thread_local std::string s;
 		s = reinterpret_cast<const char *>(v);

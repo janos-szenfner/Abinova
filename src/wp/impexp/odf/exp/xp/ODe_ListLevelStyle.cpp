@@ -162,7 +162,7 @@ void ODe_Bullet_ListLevelStyle::fetchAttributesFromAbiBlock(
     // it's a free font.
     m_fontName = "FreeSerif";
     
-    rAP.getProperty("list-style", pValue);
+    ok = rAP.getProperty("list-style", pValue);
     
     if (!ok || !pValue || !strcmp(pValue, "Bullet List")) {
         ucs4Char = 8226; // U+2022 BULLET
@@ -242,7 +242,7 @@ void ODe_Numbered_ListLevelStyle::fetchAttributesFromAbiBlock(
     const gchar* pValue = nullptr;
     bool ok = false;
 
-    ok = rAP.getProperty("list-style", pValue);
+    rAP.getProperty("list-style", pValue);
     
     if (!pValue || !strcmp(pValue, "Numbered List")) {
         m_numFormat = "1";

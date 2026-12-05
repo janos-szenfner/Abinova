@@ -903,7 +903,7 @@ bool pt_PieceTable::_fixHdrFtrReferences(const gchar * pszHdrType, const gchar *
 					PP_PropertyVector pAttrs = {
 						pszHdrType, pszMyHdrId2
 					};
-					bRet &= _fmtChangeStruxWithNotify(PTC_RemoveFmt, const_cast<pf_Frag_Strux*>(static_cast<const pf_Frag_Strux*>(pFrag)),
+					bRet &= _fmtChangeStruxWithNotify(PTC_RemoveFmt, const_cast<pf_Frag_Strux*>(static_cast<const pf_Frag_Strux*>(pFrag)),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that fmtChange legitimately mutates
 													  pAttrs, PP_NOPROPS, false);
 				}
 			}
@@ -968,7 +968,7 @@ bool pt_PieceTable::_fixHdrFtrReferences(const gchar * pszHdrType, const gchar *
 					PP_PropertyVector pAttrs = {
 						"revision", Revisions.getXMLstring()
 					};
-					bRet &= _fmtChangeStruxWithNotify(PTC_SetFmt, const_cast<pf_Frag_Strux*>(static_cast<const pf_Frag_Strux*>(pFrag)),
+					bRet &= _fmtChangeStruxWithNotify(PTC_SetFmt, const_cast<pf_Frag_Strux*>(static_cast<const pf_Frag_Strux*>(pFrag)),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that fmtChange legitimately mutates
 													  pAttrs, PP_NOPROPS, false);
 				}
 			}

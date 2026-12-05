@@ -93,7 +93,7 @@ struct SumView
 	 * text is `txt`; 0 when no block matches */
 	PT_DocPosition endOfTextBlock(const char *txt) const
 	{
-		const size_t want = strlen(txt);
+		const size_t want = strlen(txt);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for (fl_BlockLayout *pBlock = layout->findBlockAtPosition(2);
 			 pBlock; pBlock = pBlock->getNextBlockInDocument())
 		{
