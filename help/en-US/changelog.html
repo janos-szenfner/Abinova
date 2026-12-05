@@ -4,6 +4,18 @@
 <h1>Changelog</h1>
 <p>All notable changes in this experimental Abinova GTK4 fork, grouped by category. Based on upstream Abiword 3.1.90 (<code>5e3e1cc</code> import).</p>
 <p>This project is experimental and supplied <b>without any warranty or responsibility</b> — see <code>README.md</code>.</p>
+<h2>[4.1] — 2026-12-06</h2>
+<h3>Bug fixes</h3>
+<ul>
+<li><b>Correctness hardening across the whole tree</b> — a full static-analysis pass (790 translation units) fixed every finding in eleven correctness rule classes. User-visible consequences: the zoom type can no longer be read uninitialized on a failure path, JPEG CMYK images free their scratch memory with the matching allocator, property-table and image-format-table builders can no longer overrun their allocations, the ISO-8859 encoding-name buffer no longer rides the exact edge of its allocation, and destructors tearing down layout/importer object graphs can no longer terminate the process if a throwing operation escapes mid-teardown.</li>
+<li><b>Shared attribute storage no longer corrupted during ODF export</b> — stripping a trailing '+' from the line-height property wrote a terminator into storage shared with the rest of the document; the export now works on a private copy.</li>
+<li><b>OpenXML import no longer silently drops content</b> — a failed paragraph insertion in the attribute-less path now aborts cleanly instead of losing the paragraph.</li>
+</ul>
+<h3>Refactoring</h3>
+<ul>
+<li><b>Const-correctness redesign</b> — the attribute query on layout runs is split into a pure const query and a non-const variant that also synchronises revision visibility, and piece-table lookups now vend mutable handles through proper overloads, eliminating the call-site casts that used to paper over both designs.</li>
+</ul>
+
 <h2>[4.0.18] — 2026-11-27</h2>
 <h3>Bug fixes</h3>
 <ul>

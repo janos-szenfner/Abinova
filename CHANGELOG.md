@@ -6,7 +6,7 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
-## [4.1] — in progress
+## [4.1] — 2026-12-06
 
 ### Bug fixes
 
