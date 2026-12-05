@@ -3710,7 +3710,7 @@ gchar *IE_Imp_RTF::_parseFldinstBlock (UT_ByteBuf & _buf, gchar *xmlField, bool 
 	memcpy (newBuf, pBuf, len);
 	newBuf [len] = 0;
 	Instr = newBuf;
-	instr = const_cast<char *>(Instr.c_str());
+	instr = Instr.data(); // C++17: mutable access, no cast needed
 	instr = strtok (instr, " \\{}"); // This writes a nullptr into Instr somewhere
 	                                 // I assume this is OK since the char storage
 	                                 // Within the class is contiguous.

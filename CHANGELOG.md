@@ -33,6 +33,10 @@ responsibility** — see `README.md`.
     import cascade and piece-table header/footer walks, pointless
     stores immediately before `break`/`return`, dead initializers,
     and radio-group bookkeeping assignments nothing consumed.
+  - First `const_cast` audit fixes (`cpp:S859`): removed casts that
+    were pure noise where the callee already takes `const char *`,
+    and replaced a `strtok`-through-`c_str()` hack in the RTF field
+    importer with C++17 mutable `data()` access.
   - Implicit integer-precision-losing conversions are now explicit
     `static_cast`s (`cpp:S5276`) — first pass covers every file not
     otherwise touched in this cycle; the conversion already happened

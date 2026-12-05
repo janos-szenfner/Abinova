@@ -2940,8 +2940,8 @@ void IE_Exp_RTF::_output_ListRTF(const fl_AutoNumConstPtr & pAuto, UT_uint32 iLe
 		marg = ((static_cast<float>( iLevel)) +1.0f) * marg;
 		UT_String_sprintf(smarg,"%fin",marg);
 		UT_String_sprintf(sindent,"%fin",indent);
-		_rtf_keyword_ifnotdefault_twips("li",const_cast<char*>(smarg.c_str()),0);
-		_rtf_keyword_ifnotdefault_twips("fi",const_cast<char*>(sindent.c_str()),0);
+		_rtf_keyword_ifnotdefault_twips("li",smarg.c_str(),0);
+		_rtf_keyword_ifnotdefault_twips("fi",sindent.c_str(),0);
 	}
 //
 // Output the indents and alignments. Use the first sdh to get these.
