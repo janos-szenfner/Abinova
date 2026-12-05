@@ -551,6 +551,10 @@ PT_AttrPropIndex            getAPIFromSOH(pf_Frag_Object* odh) const;
 													   PTStruxType pts,
 													   fl_ContainerLayout* * psfh) const;
 	bool					getStruxOfTypeFromPosition(PT_DocPosition, PTStruxType pts, const pf_Frag_Strux* * sdh) const;
+	/* non-const overload: a mutable document owns mutable fragments, so
+	   callers that will legitimately mutate the strux should use this
+	   instead of casting away constness at the call site */
+	bool					getStruxOfTypeFromPosition(PT_DocPosition pos, PTStruxType pts, pf_Frag_Strux* * sdh);
 	/* This is used by the importers. */
 	bool					getMutStruxOfTypeFromPosition(PT_DocPosition, PTStruxType pts, pf_Frag_Strux* * sdh) const;
     pf_Frag_Strux*       getBlockFromPosition( PT_DocPosition pos ) const;
@@ -559,6 +563,8 @@ PT_AttrPropIndex            getAPIFromSOH(pf_Frag_Object* odh) const;
 
 	bool					getNextStruxOfType(const pf_Frag_Strux* pfs, PTStruxType pts,
 											   const pf_Frag_Strux* * nextsdh) const;
+	bool					getNextStruxOfType(const pf_Frag_Strux* pfs, PTStruxType pts,
+											   pf_Frag_Strux* * nextsdh);
 	bool					getPrevMutStruxOfType(const pf_Frag_Strux* pfs, PTStruxType pts,
 											   pf_Frag_Strux* * prevsdh) const;
 	bool					getPrevStruxOfType(const pf_Frag_Strux* pfs, PTStruxType pts,
@@ -671,8 +677,10 @@ PT_AttrPropIndex            getAPIFromSOH(pf_Frag_Object* odh) const;
 	bool                    isCellAtPos(PT_DocPosition pos) const;
 	pf_Frag_Strux*    getEndTableMutStruxFromTableStrux(const pf_Frag_Strux* table) const;
 	const pf_Frag_Strux*    getEndTableStruxFromTableStrux(const pf_Frag_Strux* table) const;
+	pf_Frag_Strux*          getEndTableStruxFromTableStrux(const pf_Frag_Strux* table);
 	pf_Frag_Strux*    getEndCellMutStruxFromCellStrux(const pf_Frag_Strux* cell) const;
 	const pf_Frag_Strux*    getEndCellStruxFromCellStrux(const pf_Frag_Strux* cell) const;
+	pf_Frag_Strux*          getEndCellStruxFromCellStrux(const pf_Frag_Strux* cell);
 	const pf_Frag_Strux*       getEndTableStruxFromTablePos(PT_DocPosition posTable) const;
 	bool                 getRowsColsFromTableStrux(const pf_Frag_Strux* table,
 													bool bShowRevisions, UT_uint32 iRevisionLevel,
@@ -1008,7 +1016,7 @@ private:
 	UT_sint32               m_iNewHdrHeight;
 	UT_sint32               m_iNewFtrHeight;
 	bool                    m_bMarginChangeOnly;
-	std::vector<pf_Frag *> m_vecSuspectFrags;
+	std::vector<const pf_Frag *> m_vecSuspectFrags;	/*!< bookkeeping only — nothing mutates through these handles */
 	std::set<const pf_Frag *> m_deletedRepairFrags;
 
 	bool                    m_bVDND;

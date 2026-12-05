@@ -62,7 +62,7 @@ namespace {
 
 struct FV_TblCell
 {
-	const pf_Frag_Strux *	sdh;
+	pf_Frag_Strux *			sdh;
 	PT_DocPosition			pos;
 	PT_DocPosition			posEndCell;
 	UT_sint32				row, col, rowspan, colspan;
@@ -70,7 +70,7 @@ struct FV_TblCell
 
 struct FV_TblCells
 {
-	const pf_Frag_Strux *	tableSDH;
+	pf_Frag_Strux *			tableSDH;
 	PT_DocPosition			posTable;
 	PT_DocPosition			posEnd;
 	std::vector<FV_TblCell>	cells;
@@ -118,9 +118,9 @@ static UT_sint32 fv_attachInt(const FV_View * view, const PD_Document * doc,
  * inside the anchor's table (whole-cell selections sit the anchor on
  * the strux itself), or the first table fully inside the selection
  * range (select-all / drags spanning the whole table) */
-static const pf_Frag_Strux * fv_tableSDH(const FV_View * view, const PD_Document * doc)
+static pf_Frag_Strux * fv_tableSDH(const FV_View * view, PD_Document * doc)
 {
-	const pf_Frag_Strux * tableSDH = nullptr;
+	pf_Frag_Strux * tableSDH = nullptr;
 	if (doc->getStruxOfTypeFromPosition(view->getPoint(),
 									  PTX_SectionTable, &tableSDH) &&
 		tableSDH)
@@ -140,11 +140,11 @@ static const pf_Frag_Strux * fv_tableSDH(const FV_View * view, const PD_Document
 	/* neither endpoint sits inside a table (partial overlaps were
 	 * caught above), so the only hit left is a table fully inside
 	 * the selection: scan forward from the section strux */
-	const pf_Frag_Strux * sdh = nullptr;
+	pf_Frag_Strux * sdh = nullptr;
 	if (!doc->getStruxOfTypeFromPosition(posStart, PTX_Section, &sdh) ||
 		!sdh)
 		return nullptr;
-	const pf_Frag_Strux * tab = nullptr;
+	pf_Frag_Strux * tab = nullptr;
 	while (doc->getNextStruxOfType(sdh, PTX_SectionTable, &tab) && tab)
 	{
 		PT_DocPosition posTab = doc->getStruxPosition(tab);
@@ -157,11 +157,11 @@ static const pf_Frag_Strux * fv_tableSDH(const FV_View * view, const PD_Document
 	return nullptr;
 }
 
-static bool fv_enumTable(const FV_View * view, const PD_Document * doc,
+static bool fv_enumTable(const FV_View * view, PD_Document * doc,
 						 FV_TblCells & out)
 {
 	UT_return_val_if_fail(view && doc, false);
-	const pf_Frag_Strux * tableSDH = fv_tableSDH(view, doc);
+	pf_Frag_Strux * tableSDH = fv_tableSDH(view, doc);
 	if (!tableSDH)
 		return false;
 
@@ -175,7 +175,7 @@ static bool fv_enumTable(const FV_View * view, const PD_Document * doc,
 	 * were dropped, which is why the ribbon's style-option checks
 	 * snapped back as if unclickable */
 	out.posTable = doc->getStruxPosition(tableSDH) + 1;
-	const pf_Frag_Strux * endSDH = doc->getEndTableStruxFromTableStrux(tableSDH);
+	pf_Frag_Strux * endSDH = doc->getEndTableStruxFromTableStrux(tableSDH);
 	if (!endSDH)
 		return false;
 	out.posEnd = doc->getStruxPosition(endSDH);
@@ -185,17 +185,17 @@ static bool fv_enumTable(const FV_View * view, const PD_Document * doc,
 
 	/* collect every cell strux between the table markers; row/col
 	 * come from the *-attach attributes (grid coordinates) */
-	for (const pf_Frag * pf = tableSDH->getNext();
+	for (pf_Frag * pf = tableSDH->getNext();
 		 pf && pf != endSDH; pf = pf->getNext())
 	{
 		if (pf->getType() != pf_Frag::PFT_Strux)
 			continue;
-		const pf_Frag_Strux * sdh = static_cast<const pf_Frag_Strux*>(pf);
+		pf_Frag_Strux * sdh = static_cast<pf_Frag_Strux*>(pf);
 		if (sdh->getStruxType() == PTX_SectionTable)
 		{
 			/* nested table inside a cell: its cells belong to the
 			 * inner table, not to us - skip to its end strux */
-			const pf_Frag_Strux * nestEnd =
+			pf_Frag_Strux * nestEnd =
 				doc->getEndTableStruxFromTableStrux(sdh);
 			if (nestEnd)
 			{
@@ -211,7 +211,7 @@ static bool fv_enumTable(const FV_View * view, const PD_Document * doc,
 		c.pos = doc->getStruxPosition(sdh);
 		/* snapshot the end position now: strux pointers can go stale
 		 * across piece-table mutations, positions cannot */
-		const pf_Frag_Strux * endCell =
+		pf_Frag_Strux * endCell =
 			doc->getEndCellStruxFromCellStrux(sdh);
 		c.posEndCell = endCell ? doc->getStruxPosition(endCell) : 0;
 		c.row = fv_attachInt(view, doc, sdh, "top-attach", 0);
@@ -256,7 +256,7 @@ static void fv_writeTableProps(PD_Document * doc,
 	props.push_back(ABINOVA_TBL_LOOK_ATTR);
 	props.push_back(look.toString());
 	if (noUndo)
-		doc->changeStruxFmtNoUndo(PTC_SetFmt, const_cast<pf_Frag_Strux*>(t.tableSDH),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
+		doc->changeStruxFmtNoUndo(PTC_SetFmt, t.tableSDH,
 								  PP_NOPROPS, props);
 	else
 		doc->changeStruxFmt(PTC_AddFmt, t.posTable, t.posTable,
@@ -279,7 +279,7 @@ static void fv_applyStyleCells(PD_Document * doc,
 			continue;
 		PP_PropertyVector props = fv_propsVec(cp.cellProps);
 		if (noUndo)
-			doc->changeStruxFmtNoUndo(PTC_AddFmt, const_cast<pf_Frag_Strux*>(c.sdh),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
+			doc->changeStruxFmtNoUndo(PTC_AddFmt, c.sdh,
 									  PP_NOPROPS, props);
 		else
 			doc->changeStruxFmt(PTC_AddFmt, c.pos + 1, c.pos + 1,
@@ -558,11 +558,11 @@ namespace {
 struct FV_TSPreview
 {
 	bool				active = false;
-	const pf_Frag_Strux * tableSDH = nullptr;
+	pf_Frag_Strux *		tableSDH = nullptr;
 	std::string			oldStyleId;
 	std::string			oldLook;
 	struct SavedCell {
-		const pf_Frag_Strux *	sdh;
+		pf_Frag_Strux *			sdh;
 		PP_PropertyVector		attrs;
 		PP_PropertyVector		props;
 	};
@@ -620,10 +620,10 @@ void FV_View::cmdTableStylePreviewEnd()
 		if (!sc.sdh)
 			continue;
 		m_pDoc->changeStruxFmtNoUndo(PTC_SetExactly,
-									 const_cast<pf_Frag_Strux*>(sc.sdh),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
+									 sc.sdh,
 									 sc.attrs, sc.props);
 	}
-	const pf_Frag_Strux * tableSDH = s_preview.tableSDH;
+	pf_Frag_Strux * tableSDH = s_preview.tableSDH;
 	s_preview.cells.clear();
 	s_preview.tableSDH = nullptr;
 	if (tableSDH)
@@ -633,7 +633,7 @@ void FV_View::cmdTableStylePreviewEnd()
 			ABINOVA_TBL_LOOK_ATTR, s_preview.oldLook
 		};
 		m_pDoc->changeStruxFmtNoUndo(PTC_SetFmt,
-									 const_cast<pf_Frag_Strux*>(tableSDH),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
+									 tableSDH,
 									 PP_NOPROPS, props);
 	}
 	m_pDoc->setDontImmediatelyLayout(false);

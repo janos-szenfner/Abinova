@@ -176,11 +176,22 @@ public:
 	virtual void        printText(void) {};
 #endif
 
+	/* const overloads are pure queries: they refresh the revisions
+	 * cache (a logical constness detail) but never touch layout
+	 * visibility.  The non-const overloads additionally synchronise
+	 * the run's visibility with the revision display mode — that is
+	 * genuine layout-state mutation, and it is what the measurement
+	 * pipeline relies on. */
 	void                getSpanAP(const PP_AttrProp * &pSpanAP);
 	const PP_AttrProp * getSpanAP(void);
+	void                getSpanAP(const PP_AttrProp * &pSpanAP) const;
+	const PP_AttrProp * getSpanAP(void) const;
+private:
+	bool                _querySpanAP(const PP_AttrProp * &pSpanAP, bool & bHiddenRevision) const;
+public:
 
 
-	inline void         getBlockAP(const PP_AttrProp * &pBlockAP)
+	inline void         getBlockAP(const PP_AttrProp * &pBlockAP) const
 	                                     {getBlock()->getAP(pBlockAP);}
 
 
@@ -531,7 +542,7 @@ private:
 	UT_sint32               m_iminOverline;
 	UT_sint32               m_iOverlineXoff;
 	fp_HyperlinkRun *		m_pHyperlink;
-	std::unique_ptr<PP_RevisionAttr> m_pRevisions;
+	mutable std::unique_ptr<PP_RevisionAttr> m_pRevisions;	/*!< cache — updated by the const query overloads */
 
 	// A local cache of the page color. This makes clearscreen() a bit faster
 	UT_RGBColor       		m_pColorPG;

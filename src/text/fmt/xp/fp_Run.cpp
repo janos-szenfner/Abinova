@@ -841,25 +841,33 @@ const PP_AttrProp * fp_Run::getSpanAP(void)
 	return pAP;
 }
 
-/*! returns PP_AttrProp associated with this span, taking on board the
-    presence of revisions
-    \param pSpan : location to store the PP_AttrProp
-*/
-void fp_Run::getSpanAP(const PP_AttrProp * &pSpanAP)
+const PP_AttrProp * fp_Run::getSpanAP(void) const
+{
+	const PP_AttrProp * pAP = nullptr;
+	getSpanAP(pAP);
+	return pAP;
+}
+
+/*! shared query implementation for all getSpanAP overloads: fetches the
+    attr-prop and refreshes the revisions cache, without touching layout
+    visibility.
+    \return true when the caller should synchronise visibility (false on
+    the TOC and block-fallback paths, matching the historic behavior) */
+bool fp_Run::_querySpanAP(const PP_AttrProp * &pSpanAP, bool & bHiddenRevision) const
 {
 	if(getBlock()->isContainedByTOC())
 	{
 		getBlockAP(pSpanAP);
-		return;
+		return false;
 	}
-		
+
 	//first we need to ascertain if this revision is visible
 	FV_View* pView = _getView();
-	UT_return_if_fail(pView);
+	UT_return_val_if_fail(pView, false);
 
 	UT_uint32 iId  = pView->getRevisionLevel();
 	bool bShow     = pView->isShowRevisions();
-	bool bHiddenRevision = false;
+	bHiddenRevision = false;
 
 	std::optional<std::unique_ptr<PP_RevisionAttr>> revisions(std::unique_ptr<PP_RevisionAttr>(nullptr));
 	if(getType() != FPRUN_FMTMARK && getType() != FPRUN_DUMMY && getType() != FPRUN_DIRECTIONMARKER)
@@ -877,8 +885,22 @@ void fp_Run::getSpanAP(const PP_AttrProp * &pSpanAP)
 		//		UT_ASSERT(UT_SHOULD_NOT_HAPPEN); track these down later.
 		//
 		getBlockAP(pSpanAP);
-		return;
+		return false;
 	}
+	return true;
+}
+
+/*! returns PP_AttrProp associated with this span, taking on board the
+    presence of revisions — non-const overload: also synchronises the
+    run's visibility with the revision display mode, which is genuine
+    layout-state mutation relied on by the measurement pipeline
+    \param pSpan : location to store the PP_AttrProp
+*/
+void fp_Run::getSpanAP(const PP_AttrProp * &pSpanAP)
+{
+	bool bHiddenRevision = false;
+	if(!_querySpanAP(pSpanAP, bHiddenRevision))
+		return;
 	if(bHiddenRevision)
 	{
 		setVisibility(FP_HIDDEN_REVISION);
@@ -887,6 +909,14 @@ void fp_Run::getSpanAP(const PP_AttrProp * &pSpanAP)
 	{
 		setVisibility(FP_VISIBLE);
 	}
+}
+
+/*! const overload: pure query — refreshes the revisions cache but never
+    touches layout visibility */
+void fp_Run::getSpanAP(const PP_AttrProp * &pSpanAP) const
+{
+	bool bHiddenRevision = false;
+	_querySpanAP(pSpanAP, bHiddenRevision);
 }
 
 void fp_Run::setX(UT_sint32 iX, bool /*bDontClearIfNeeded*/)

@@ -138,6 +138,33 @@ responsibility** — see `README.md`.
     conditionally-consumed buffer declarations match the feature
     macros that actually use them.
 
+### Refactoring
+
+- **Architectural const-correctness redesign** — the two documented
+  const-debt items are now fixed at the design level instead of
+  being worked around with `const_cast` at call sites:
+  - `fp_Run::getSpanAP` is split into a const/non-const overload
+    pair sharing a private `_querySpanAP` implementation: the const
+    overloads are pure attribute queries that only refresh the
+    revisions cache (now a `mutable` logical-constness detail),
+    while the non-const overloads additionally synchronise the
+    run's visibility with the revision display mode — the genuine
+    layout-state mutation the measurement pipeline relies on.
+    Query-only callers (image dialog attribute reads in
+    `ap_EditMethods`) no longer cast away constness.
+  - `PD_Document` piece-table lookups gain mutable overloads
+    (`getStruxOfTypeFromPosition`, `getNextStruxOfType`,
+    `getEndTableStruxFromTableStrux`, `getEndCellStruxFromCellStrux`)
+    using the standard const-overload idiom — one justified cast
+    inside the API, where a non-const document provably owns mutable
+    fragments, replacing per-call-site casts in mutation flows. The
+    table-style command's snapshot structs and preview state now
+    hold mutable handles end-to-end, `pt_PieceTable`'s header/footer
+    repair loop drops its redundant local const (the fragment list
+    accessors always vended mutable handles), and the suspect-frag
+    repair bookkeeping is retyped `std::vector<const pf_Frag *>`
+    since nothing ever mutated through it — the honest direction.
+
 ## [4.0.18] — 2026-11-27
 
 ### Bug fixes

@@ -2280,14 +2280,14 @@ bool PD_Document::repairDoc(void)
 	UT_sint32 i = 0;
 	for(i=0; i< static_cast<UT_sint32>(m_vecSuspectFrags.size()); i++)
 	{
-		pf = m_vecSuspectFrags[i];
-		UT_DEBUGMSG(("Suspect frag %d pointer %p \n", i, static_cast<void*>(pf)));
-		if(pf->getType() == pf_Frag::PFT_Strux)
+		const pf_Frag * pfSuspect = m_vecSuspectFrags[i];
+		UT_DEBUGMSG(("Suspect frag %d pointer %p \n", i, static_cast<const void*>(pfSuspect)));
+		if(pfSuspect->getType() == pf_Frag::PFT_Strux)
 		{
-			pfs = static_cast<pf_Frag_Strux *>(pf);
-			if((pfs->getStruxType() != PTX_Block) && (pfs->getStruxType() != PTX_EndFootnote) && (pfs->getStruxType() != PTX_EndEndnote)  && (pfs->getStruxType() != PTX_EndAnnotation) )
+			const pf_Frag_Strux * pfsSuspect = static_cast<const pf_Frag_Strux *>(pfSuspect);
+			if((pfsSuspect->getStruxType() != PTX_Block) && (pfsSuspect->getStruxType() != PTX_EndFootnote) && (pfsSuspect->getStruxType() != PTX_EndEndnote)  && (pfsSuspect->getStruxType() != PTX_EndAnnotation) )
 			{
-				pf_Frag * pfNext = pf->getNext();
+				pf_Frag * pfNext = pfSuspect->getNext();
 				if(pfNext && ((pfNext->getType() ==  pf_Frag::PFT_Text) || (pfNext->getType() ==  pf_Frag::PFT_Object) || (pfNext->getType() ==  pf_Frag::PFT_FmtMark)))
 				{
 					//
@@ -2296,7 +2296,7 @@ bool PD_Document::repairDoc(void)
 					insertStruxBeforeFrag(pfNext, PTX_Block, PP_NOPROPS);
 					bRepaired = true;
 				}
-				else if(pfNext && (pfs->getStruxType() == PTX_SectionCell) && (pfNext->getType() == pf_Frag::PFT_Strux) )
+				else if(pfNext && (pfsSuspect->getStruxType() == PTX_SectionCell) && (pfNext->getType() == pf_Frag::PFT_Strux) )
 				{
 					pf_Frag_Strux * pfNexts = static_cast<pf_Frag_Strux *>(pfNext);
 					if(pfNexts->getStruxType() == PTX_EndCell)
@@ -2308,7 +2308,7 @@ bool PD_Document::repairDoc(void)
 						bRepaired = true;
 					}
 				}
-				else if(pfNext && (pfs->getStruxType() == PTX_EndTable) && ((pfNext->getType() == pf_Frag::PFT_Strux) || (pfNext == m_pPieceTable->getFragments().getLast())))
+				else if(pfNext && (pfsSuspect->getStruxType() == PTX_EndTable) && ((pfNext->getType() == pf_Frag::PFT_Strux) || (pfNext == m_pPieceTable->getFragments().getLast())))
 			    {
 					if(pfNext == m_pPieceTable->getFragments().getLast())
 					{
@@ -2332,7 +2332,7 @@ bool PD_Document::repairDoc(void)
 						
 					}
 				}
-				else if(pfs->getStruxType() == PTX_EndTable && pfNext == nullptr)
+				else if(pfsSuspect->getStruxType() == PTX_EndTable && pfNext == nullptr)
 				{
 					appendStrux(PTX_Block, PP_NOPROPS);
 				}
@@ -7345,6 +7345,37 @@ bool PD_Document::_exportFindVisDirectionRunAtPos(PT_DocPosition pos)
 	return _exportInitVisDirection(pos);
 }
 
+bool PD_Document::getNextStruxOfType(const pf_Frag_Strux* pfs, PTStruxType pts,
+									 pf_Frag_Strux* * nextsdh)
+{
+	const pf_Frag_Strux* csdh = nullptr;
+	bool bRet = static_cast<const PD_Document*>(this)->getNextStruxOfType(pfs, pts, &csdh);
+	// justified: this document is non-const, so its fragments are mutable objects
+	*nextsdh = const_cast<pf_Frag_Strux*>(csdh);  // NOSONAR cpp:S859 — const-overload idiom: non-const document owns mutable fragments
+	return bRet;
+}
+
+pf_Frag_Strux* PD_Document::getEndCellStruxFromCellStrux(const pf_Frag_Strux* cell)
+{
+	// justified: this document is non-const, so its fragments are mutable objects
+	return const_cast<pf_Frag_Strux*>(static_cast<const PD_Document*>(this)->getEndCellStruxFromCellStrux(cell));  // NOSONAR cpp:S859 — const-overload idiom: non-const document owns mutable fragments
+}
+
+bool PD_Document::getStruxOfTypeFromPosition(PT_DocPosition pos, PTStruxType pts, pf_Frag_Strux* * sdh)
+{
+	const pf_Frag_Strux* csdh = nullptr;
+	bool bRet = static_cast<const PD_Document*>(this)->getStruxOfTypeFromPosition(pos, pts, &csdh);
+	// justified: this document is non-const, so its fragments are mutable objects
+	*sdh = const_cast<pf_Frag_Strux*>(csdh);  // NOSONAR cpp:S859 — const-overload idiom: non-const document owns mutable fragments
+	return bRet;
+}
+
+pf_Frag_Strux* PD_Document::getEndTableStruxFromTableStrux(const pf_Frag_Strux* table)
+{
+	// justified: this document is non-const, so its fragments are mutable objects
+	return const_cast<pf_Frag_Strux*>(static_cast<const PD_Document*>(this)->getEndTableStruxFromTableStrux(table));  // NOSONAR cpp:S859 — const-overload idiom: non-const document owns mutable fragments
+}
+
 bool PD_Document::insertStruxBeforeFrag(const pf_Frag * pF, PTStruxType pts,
 										const PP_PropertyVector & attributes,
 										pf_Frag_Strux ** ppfs_ret)
@@ -7380,7 +7411,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 			//
 			// Append a block!
 			//
-			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments; the suspect-frag bookkeeping treats them as the mutable objects they are
+			m_vecSuspectFrags.push_back(pF);
 			return true;
 		}
 	}
@@ -7465,7 +7496,7 @@ bool PD_Document::insertObjectBeforeFrag(const pf_Frag * pF, PTObjectType pto,
 			//
 			// Append a block!
 			//
-			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments; the suspect-frag bookkeeping treats them as the mutable objects they are
+			m_vecSuspectFrags.push_back(pF);
 			return true;
 		}
 	}
@@ -7486,7 +7517,7 @@ bool PD_Document::insertFmtMarkBeforeFrag(const pf_Frag * pF)
 			//
 			// Append a block!
 			//
-			m_vecSuspectFrags.push_back(const_cast<pf_Frag*>(pF));  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments; the suspect-frag bookkeeping treats them as the mutable objects they are
+			m_vecSuspectFrags.push_back(pF);
 			return true;
 		}
 	}
