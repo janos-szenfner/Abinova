@@ -12397,7 +12397,7 @@ static bool s_doPageSetupDlg (FV_View * pView)
 	double orig_wid = -1, orig_ht = -1, final_wid = -1, final_ht = -1;
 	UT_Dimension orig_ut = DIM_IN, final_ut = DIM_IN;
 	fp_PageSize pSize(pDoc->getPageSize()->getPredefinedName());
-	orig_def = pSize.NameToPredefined(pSize.getPredefinedName());
+	orig_def = fp_PageSize::NameToPredefined(pSize.getPredefinedName());
 	//
 	// Set first page of the dialog properties.
 	//
@@ -12546,7 +12546,7 @@ static bool s_doPageSetupDlg (FV_View * pView)
 		return true;
 	}
 
-	final_def = pSize.NameToPredefined(pDialog->getPageSize().getPredefinedName());
+	final_def = fp_PageSize::NameToPredefined(pDialog->getPageSize().getPredefinedName());
 	final_ori = pDialog->getPageOrientation();
 	final_scale = pDialog->getPageScale()/100.0;
 	pSize.Set(final_def);
@@ -12738,7 +12738,7 @@ static bool s_applyPageSize(FV_View * pView, const char * szPredefined,
 	fp_PageSize::Predefined curDef =
 		fp_PageSize::NameToPredefined(cur->getPredefinedName());
 	fp_PageSize pSize(szPredefined);
-	fp_PageSize::Predefined newDef = pSize.NameToPredefined(
+	fp_PageSize::Predefined newDef = fp_PageSize::NameToPredefined(
 		pSize.getPredefinedName());
 
 	UT_Dimension ut = DIM_IN;
@@ -13091,7 +13091,7 @@ Defun1(docSettings)
 	/* current page size / orientation / scale */
 	fp_PageSize pSize(pDoc->getPageSize()->getPredefinedName());
 	fp_PageSize::Predefined def =
-		pSize.NameToPredefined(pSize.getPredefinedName());
+		fp_PageSize::NameToPredefined(pSize.getPredefinedName());
 	if (def == fp_PageSize::psCustom)
 	{
 		UT_Dimension u0 = pDoc->getPageSize()->getDims();

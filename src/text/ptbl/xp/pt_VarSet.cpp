@@ -207,7 +207,7 @@ bool pt_VarSet::mergeAP(PTChangeFmt ptc, PT_AttrPropIndex apiOld,
 			// create a new AP that is exactly given by the atts/props
 			// presented.
 			
-			PP_AttrProp * pNew = papOld->createExactly(attributes,properties);
+			PP_AttrProp * pNew = PP_AttrProp::createExactly(attributes,properties);
 			if (!pNew)
 				return false;
 

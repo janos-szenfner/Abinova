@@ -1084,10 +1084,10 @@ bool GR_CairoGraphics::shape(GR_ShapingInfo & si, GR_RenderInfo *& ri)
 	RI->m_iZoom = 100;
 
 	// Make sure that s_pOwnerUTF8 and s_pOwnerLogAttrs are not referencing RI
-	if (RI->s_pOwnerLogAttrs == RI)
-		RI->s_pOwnerLogAttrs = nullptr;
-	if (RI->s_pOwnerUTF8 == RI)
-		RI->s_pOwnerUTF8 = nullptr;
+	if (GR_PangoRenderInfo::s_pOwnerLogAttrs == RI)
+		GR_PangoRenderInfo::s_pOwnerLogAttrs = nullptr;
+	if (GR_PangoRenderInfo::s_pOwnerUTF8 == RI)
+		GR_PangoRenderInfo::s_pOwnerUTF8 = nullptr;
 
 	return true;
 }
@@ -1836,22 +1836,22 @@ bool GR_CairoGraphics::_scriptBreak(GR_PangoRenderInfo &ri)
 	UT_return_val_if_fail(ri.getUTF8Text(), false);
 
 	// the buffer has to have at least one more slot than the number of glyphs
-	if(!ri.s_pLogAttrs || ri.s_iStaticSize < ri.sUTF8->length() + 1)
+	if(!GR_PangoRenderInfo::s_pLogAttrs || GR_PangoRenderInfo::s_iStaticSize < GR_PangoRenderInfo::sUTF8->length() + 1)
 	{
 		UT_return_val_if_fail(ri.allocStaticBuffers(ri.sUTF8->length()+1),
 							  false);
 	}
 
 #if defined(PANGO_VERSION_1_44)
-	pango_default_break(ri.sUTF8->utf8_str(),
+	pango_default_break(GR_PangoRenderInfo::sUTF8->utf8_str(),
 #else
 	pango_break(ri.sUTF8->utf8_str(),
 #endif
-				ri.sUTF8->byteLength(),
+				GR_PangoRenderInfo::sUTF8->byteLength(),
 				&(pItem->m_pi->analysis),
-				ri.s_pLogAttrs, ri.s_iStaticSize);
+				GR_PangoRenderInfo::s_pLogAttrs, GR_PangoRenderInfo::s_iStaticSize);
 
-	ri.s_pOwnerLogAttrs = &ri;
+	GR_PangoRenderInfo::s_pOwnerLogAttrs = &ri;
 	return true;
 }
 
@@ -1864,7 +1864,7 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 	GR_PangoRenderInfo & RI = static_cast<GR_PangoRenderInfo &>(ri);
 	iNext = -1;
 
-	if(!RI.s_pLogAttrs || RI.s_pOwnerLogAttrs != &ri)
+	if(!GR_PangoRenderInfo::s_pLogAttrs || GR_PangoRenderInfo::s_pOwnerLogAttrs != &ri)
 	{
 		if(!_scriptBreak(RI))
 			return false;
@@ -1876,7 +1876,7 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 		// the caller wants to know if break can occur on the (logically) right
 		// edge of the given character
 		
-		if(ri.m_iOffset + 1 >= static_cast<UT_sint32>(RI.s_iStaticSize))
+		if(ri.m_iOffset + 1 >= static_cast<UT_sint32>(GR_PangoRenderInfo::s_iStaticSize))
 		{
 			// we are quering past what have data for
 			return false;
@@ -1912,14 +1912,14 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 		return veto;
 	};
 
-	if(RI.s_pLogAttrs[ri.m_iOffset + iDelta].is_line_break &&
+	if(GR_PangoRenderInfo::s_pLogAttrs[ri.m_iOffset + iDelta].is_line_break &&
 	   !vetoBreak(ri.m_iOffset + iDelta))
 		return true;
 
 	// find the next break
 	for(UT_sint32 i = ri.m_iOffset + iDelta + 1; i < RI.m_iLength; ++i)
 	{
-		if(RI.s_pLogAttrs[i].is_line_break && !vetoBreak(i))
+		if(GR_PangoRenderInfo::s_pLogAttrs[i].is_line_break && !vetoBreak(i))
 		{
 			iNext = i - iDelta;
 			break;
@@ -1977,7 +1977,7 @@ UT_uint32 GR_CairoGraphics::adjustCaretPosition(GR_RenderInfo & ri,
 	UT_return_val_if_fail(ri.getType() == GRRI_CAIRO_PANGO, 0);
 	GR_PangoRenderInfo & RI = static_cast<GR_PangoRenderInfo &>(ri);
 	
-	if(!RI.s_pLogAttrs || RI.s_pOwnerLogAttrs != &ri)
+	if(!GR_PangoRenderInfo::s_pLogAttrs || GR_PangoRenderInfo::s_pOwnerLogAttrs != &ri)
 		_scriptBreak(RI);
 
 	UT_return_val_if_fail( RI.s_pLogAttrs, RI.m_iOffset );
@@ -1985,11 +1985,11 @@ UT_uint32 GR_CairoGraphics::adjustCaretPosition(GR_RenderInfo & ri,
 	UT_sint32 iOffset = ri.m_iOffset;
 
 	if(bForward)
-		while(!RI.s_pLogAttrs[iOffset].is_cursor_position &&
+		while(!GR_PangoRenderInfo::s_pLogAttrs[iOffset].is_cursor_position &&
 			  iOffset < RI.m_iLength)
 			iOffset++;
 	else
-		while(!RI.s_pLogAttrs[iOffset].is_cursor_position && iOffset > 0)
+		while(!GR_PangoRenderInfo::s_pLogAttrs[iOffset].is_cursor_position && iOffset > 0)
 			iOffset--;
 	
 	return iOffset;
@@ -2003,7 +2003,7 @@ void GR_CairoGraphics::adjustDeletePosition(GR_RenderInfo & ri)
 	if(ri.m_iOffset + ri.m_iLength >= static_cast<UT_sint32>(RI.m_iCharCount))
 		return;
 	
-	if(!RI.s_pLogAttrs || RI.s_pOwnerLogAttrs != &ri)
+	if(!GR_PangoRenderInfo::s_pLogAttrs || GR_PangoRenderInfo::s_pOwnerLogAttrs != &ri)
 		_scriptBreak(RI);
 
 	UT_return_if_fail( RI.s_pLogAttrs);
@@ -2014,7 +2014,7 @@ void GR_CairoGraphics::adjustDeletePosition(GR_RenderInfo & ri)
 	// get the offset of the character that follows the deleted segment
 	UT_sint32 iNextOffset = static_cast<UT_sint32>(ri.m_iOffset )+ ri.m_iLength;
 
-	if(RI.s_pLogAttrs[iNextOffset].is_cursor_position)
+	if(GR_PangoRenderInfo::s_pLogAttrs[iNextOffset].is_cursor_position)
 	{
 		// the next char is a valid caret position, so we are OK
 		return;
@@ -2027,17 +2027,17 @@ void GR_CairoGraphics::adjustDeletePosition(GR_RenderInfo & ri)
 
 	UT_sint32 iOffset = iNextOffset - 1;
 	while(iOffset > 0 && iOffset > ri.m_iOffset &&
-		  !RI.s_pLogAttrs[iOffset].is_cursor_position)
+		  !GR_PangoRenderInfo::s_pLogAttrs[iOffset].is_cursor_position)
 		iOffset--;
 
-	if(RI.s_pLogAttrs[iOffset].is_cursor_position)
+	if(GR_PangoRenderInfo::s_pLogAttrs[iOffset].is_cursor_position)
 	{
 		// our delete segment includes the base character, so we have to delete
 		// the entire cluster
 		iNextOffset = iOffset + 1;
 		
-		while(iNextOffset < static_cast<UT_sint32>(RI.s_iStaticSize )- 1 // -1 because iLogBuffSize is char count +1
-			  && !RI.s_pLogAttrs[iNextOffset].is_cursor_position)
+		while(iNextOffset < static_cast<UT_sint32>(GR_PangoRenderInfo::s_iStaticSize )- 1 // -1 because iLogBuffSize is char count +1
+			  && !GR_PangoRenderInfo::s_pLogAttrs[iNextOffset].is_cursor_position)
 			iNextOffset++;
 
 		
@@ -4092,7 +4092,7 @@ bool GR_PangoFont::glyphBox(UT_UCS4Char g, UT_Rect & rec, GR_Graphics * pG)
 	PangoRectangle ink_rect;
 	pango_font_get_glyph_extents(m_pLayoutF, iGlyphIndx, &ink_rect, nullptr);
 
-	double dSize = resRatio *static_cast<double>(pG->getResolution() )/
+	double dSize = resRatio *static_cast<double>(GR_Graphics::getResolution() )/
 								  static_cast<double>(pG->getDeviceResolution());
 
 	rec.left   = static_cast<UT_sint32>(0.5 + fontPoints2float(dSize, ink_rect.x));

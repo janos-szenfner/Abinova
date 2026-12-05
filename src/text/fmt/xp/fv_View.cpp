@@ -16394,7 +16394,7 @@ bool FV_View::insertFootnote(bool bFootnote)
 	//
 	// But if we are the first thing in the document, we have no attr prop.
 	if (pAP_in) {
-		PP_AttrProp * pAP_after = pAP_in->createExactly(pAP_in->getAttributes(),pAP_in->getProperties());
+		PP_AttrProp * pAP_after = PP_AttrProp::createExactly(pAP_in->getAttributes(),pAP_in->getProperties());
 		bRet = m_pDoc->insertFmtMark(PTC_AddFmt,FanchEnd+2,pAP_after);
 		// insertFmtMark reads the AP but does not adopt it
 		DELETEP(pAP_after);
@@ -16784,7 +16784,7 @@ UT_uint32 FV_View::calculateZoomPercentForPageWidth() const
 		return getGraphics()->getZoomPercentage();
 
 	double scale = (getWindowWidth() - (2 * getPageViewLeftMargin())) /
-		(pageWidth * (static_cast<double>(getGraphics()->getResolution())/
+		(pageWidth * (static_cast<double>(GR_Graphics::getResolution())/
 					  								   static_cast<double>(getGraphics()->getZoomPercentage()) * 100.0));
 	//				  (100.0 * 100.0)));
 	//
@@ -16799,7 +16799,7 @@ UT_uint32 FV_View::calculateZoomPercentForPageWidth() const
 		UT_sint32 iExtra = 72; // extra 0.5 inches for rounding errors
 		xxx_UT_DEBUGMSG(("Doing extra calculation Left %d Right %d \n",iLeft,iRight));
 		scale = (getWindowWidth() - 2 * getPageViewLeftMargin() + iLeft +iRight - iExtra - iNormalOffset) /
-			(pageWidth * (static_cast<double>(getGraphics()->getResolution()) / 
+			(pageWidth * (static_cast<double>(GR_Graphics::getResolution()) / 
 						  static_cast<double>(getGraphics()->getZoomPercentage()) * 100.0));
 	}
 	return static_cast<UT_uint32>(scale * 100.0);
@@ -16834,7 +16834,7 @@ UT_uint32 FV_View::calculateZoomPercentForPageHeight() const
 		return getGraphics()->getZoomPercentage();
 
 	double scale = (getWindowHeight() - (2 * getPageViewTopMargin())) /
-		(pageHeight * (static_cast<double>(getGraphics()->getResolution()) /
+		(pageHeight * (static_cast<double>(GR_Graphics::getResolution()) /
 		                         static_cast<double>(getGraphics()->getZoomPercentage()) * 100.0));
 
 	return static_cast<UT_uint32>(scale * 100.0);

@@ -1313,70 +1313,70 @@ void FL_DocLayout::getStringFromFootnoteVal(UT_String & sVal, UT_sint32 iVal, Fo
 		break;
 	case FOOTNOTE_TYPE_LOWER:
 	{
-		char * val = autoCalc.dec2ascii(iVal,96);
+		char * val = fl_AutoNum::dec2ascii(iVal,96);
 		UT_String_sprintf (sVal,"%s",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_LOWER_PAREN:
 	{
-		char * val = autoCalc.dec2ascii(iVal,96);
+		char * val = fl_AutoNum::dec2ascii(iVal,96);
 		UT_String_sprintf (sVal,"(%s)",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_LOWER_OPEN_PAREN:
 	{
-		char * val = autoCalc.dec2ascii(iVal,96);
+		char * val = fl_AutoNum::dec2ascii(iVal,96);
 		UT_String_sprintf (sVal,"%s)",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_UPPER:
 	{
-		char * val = autoCalc.dec2ascii(iVal,64);
+		char * val = fl_AutoNum::dec2ascii(iVal,64);
 		UT_String_sprintf (sVal,"%s",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_UPPER_PAREN:
 	{
-		char * val = autoCalc.dec2ascii(iVal,64);
+		char * val = fl_AutoNum::dec2ascii(iVal,64);
 		UT_String_sprintf (sVal,"(%s)",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_UPPER_OPEN_PAREN:
 	{
-		char * val = autoCalc.dec2ascii(iVal,64);
+		char * val = fl_AutoNum::dec2ascii(iVal,64);
 		UT_String_sprintf (sVal,"%s)",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_LOWER_ROMAN:
 	{
-		char * val = autoCalc.dec2roman(iVal,true);
+		char * val = fl_AutoNum::dec2roman(iVal,true);
 		UT_String_sprintf (sVal,"%s",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_LOWER_ROMAN_PAREN:
 	{
-		char * val = autoCalc.dec2roman(iVal,true);
+		char * val = fl_AutoNum::dec2roman(iVal,true);
 		UT_String_sprintf (sVal,"(%s)",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_UPPER_ROMAN:
 	{
-		char * val = autoCalc.dec2roman(iVal,false);
+		char * val = fl_AutoNum::dec2roman(iVal,false);
 		UT_String_sprintf (sVal,"%s",val);
 		FREEP(val);
 		break;
 	}
 	case FOOTNOTE_TYPE_UPPER_ROMAN_PAREN:
 	{
-		char * val = autoCalc.dec2roman(iVal,false);
+		char * val = fl_AutoNum::dec2roman(iVal,false);
 		UT_String_sprintf (sVal,"(%s)",val);
 		FREEP(val);
 		break;

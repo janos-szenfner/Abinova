@@ -1218,8 +1218,8 @@ bool GR_Graphics::shape(GR_ShapingInfo & si, GR_RenderInfo *& pri)
 		justify(*pRI);
 
 	// make sure that we invalidate the static buffers if we own them
-	if(pRI->s_pOwner == pRI)
-		pRI->s_pOwner = nullptr;
+	if(GR_XPRenderInfo::s_pOwner == pRI)
+		GR_XPRenderInfo::s_pOwner = nullptr;
 	
 	return true;
 }
@@ -1297,8 +1297,8 @@ void GR_Graphics::measureRenderedCharWidths(GR_RenderInfo & ri)
 	}
 	
 	// make sure that we invalidate the static buffers if we own them
-	if(RI.s_pOwner == &RI)
-		RI.s_pOwner = nullptr;
+	if(GR_XPRenderInfo::s_pOwner == &RI)
+		GR_XPRenderInfo::s_pOwner = nullptr;
 	
 }
 
@@ -1340,7 +1340,7 @@ void GR_Graphics::renderChars(GR_RenderInfo & ri)
 	UT_return_if_fail(ri.getType() == GRRI_XP);
 	GR_XPRenderInfo & RI = static_cast<GR_XPRenderInfo &>(ri);
 
-	drawChars(RI.s_pCharBuff,RI.m_iOffset,RI.m_iLength,RI.m_xoff,RI.m_yoff,RI.s_pAdvances);
+	drawChars(GR_XPRenderInfo::s_pCharBuff,RI.m_iOffset,RI.m_iLength,RI.m_xoff,RI.m_yoff,GR_XPRenderInfo::s_pAdvances);
 
 	
 }
@@ -1458,8 +1458,8 @@ UT_sint32 GR_Graphics::resetJustification(GR_RenderInfo & ri, bool /* bPermanent
 		RI.m_iJustificationPoints = 0;
 		RI.m_iJustificationAmount = 0;
 
-		if(RI.s_pOwner == &RI)
-			RI.s_pOwner = nullptr;
+		if(GR_XPRenderInfo::s_pOwner == &RI)
+			GR_XPRenderInfo::s_pOwner = nullptr;
 
 	}
 
@@ -1565,8 +1565,8 @@ void GR_Graphics::justify(GR_RenderInfo & ri)
 				break;
 		}
 
-		if(RI.s_pOwner == &RI)
-			RI.s_pOwner = nullptr;
+		if(GR_XPRenderInfo::s_pOwner == &RI)
+			GR_XPRenderInfo::s_pOwner = nullptr;
 	}
 }
 

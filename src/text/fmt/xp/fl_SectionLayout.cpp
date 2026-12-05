@@ -1104,7 +1104,7 @@ UT_sint32 fl_DocSectionLayout::getActualColumnWidth(void) const
 
 UT_sint32 fl_DocSectionLayout::getWidth(void) const
 {
-	UT_sint32 ires = m_pLayout->getGraphics()->getResolution();
+	UT_sint32 ires = GR_Graphics::getResolution();
 	UT_sint32 width = static_cast<UT_sint32>(ires * m_pLayout->m_docViewPageSize.Width(DIM_IN));
 	return width;
 }

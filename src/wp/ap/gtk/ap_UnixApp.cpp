@@ -1338,7 +1338,7 @@ bool AP_UnixApp::doWindowlessArgs(const AP_Args *Args, bool & bSuccess)
 {
 	bSuccess = true;
 
-	if (Args->m_sGeometry)
+	if (AP_Args::m_sGeometry)
     {
 		// [--geometry <X geometry string>]
 
@@ -1349,7 +1349,7 @@ bool AP_UnixApp::doWindowlessArgs(const AP_Args *Args, bool & bSuccess)
 		guint width = 0;
 		guint height = 0;
 
-		s_parseGeometry(Args->m_sGeometry, &x, &y, &width, &height);
+		s_parseGeometry(AP_Args::m_sGeometry, &x, &y, &width, &height);
 		
 		// use both by default
 		UT_uint32 f = (XAP_UnixApp::GEOMETRY_FLAG_SIZE
@@ -1367,17 +1367,17 @@ bool AP_UnixApp::doWindowlessArgs(const AP_Args *Args, bool & bSuccess)
 		Args->getApp()->setGeometry(x, y, width, height, f);
 	}
 
-	if (Args->m_sPrintTo) 
+	if (AP_Args::m_sPrintTo) 
 	{
 		fprintf(stderr, "%s\n", m_pStringSet->getValue(AP_STRING_ID_COMMAND_LINE_PRINTING_DEPRECATED));
 
 		bSuccess = false;
 		return false;
 	}
-	if (Args->m_iToThumb > 0) 
+	if (AP_Args::m_iToThumb > 0) 
 	{
 
-		if (Args->m_sFiles[0])
+		if (AP_Args::m_sFiles[0])
 	    {
 			return true;
 	    }

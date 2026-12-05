@@ -233,7 +233,7 @@ bool IE_Imp_EPUB::pasteFromBuffer(PD_DocumentRange* pDocRange,
     //
     GsfInput * pInStream = gsf_input_memory_new(static_cast<const guint8 *>( pData),
             static_cast<gsf_off_t>( lenData), FALSE);
-    pEPUBImp->loadFile(newDoc, pInStream);
+    IE_Imp_EPUB::loadFile(newDoc, pInStream);
     g_object_unref(G_OBJECT(pInStream));
 
     newDoc->finishRawCreation();

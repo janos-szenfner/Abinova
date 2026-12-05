@@ -105,7 +105,7 @@ bool IE_Imp_OpenDocument::pasteFromBuffer(PD_DocumentRange * pDocRange,
     GsfInput * pInStream =  gsf_input_memory_new(static_cast<const guint8 *>( pData), 
 						 static_cast<gsf_off_t>( lenData),
 						 FALSE);
-    pODImp->loadFile(newDoc, pInStream);
+    IE_Imp_OpenDocument::loadFile(newDoc, pInStream);
     // pInStream deleted after load.
     newDoc->finishRawCreation();
 

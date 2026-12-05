@@ -181,7 +181,7 @@ static void _css_length (const char *str,GR_Graphics* pG,
 	{
 		double iImageLength = UT_convertDimensionless(str);
 
-		double fScale = pG ? (pG->getResolution() / 72.0) : 1;
+		double fScale = pG ? (GR_Graphics::getResolution() / 72.0) : 1;
 		*iDisplayLength = static_cast<UT_sint32>(iImageLength * fScale);
 
 		fScale = 1440.0 / 72.0;

@@ -28,6 +28,9 @@ responsibility** — see `README.md`.
     exact edge of the allocation.
   - JPEG CMYK decode scratch memory is released with the matching
     allocator (`g_free` for `g_malloc`).
+  - Static class members are now accessed through the class
+    rather than an instance (`cpp:S2209`, 74 sites) — no behavior
+    change, but the access no longer suggests per-instance state.
   - Removed unreachable code after `abort()` and collapsed eight
     if/else structures whose branches were identical (menu radio
     grouping, UUID temporal compares, column-order setup, top

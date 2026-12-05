@@ -1417,7 +1417,7 @@ s_LaTeX_Listener::s_LaTeX_Listener(PD_Document * pDocument, IE_Exp_LaTeX * pie,
 
 	m_pie->write("\\documentclass[");
 	
-	fp_PageSize::Predefined ps = pDocument->m_docPageSize.NameToPredefined(pDocument->m_docPageSize.getPredefinedName());
+	fp_PageSize::Predefined ps = fp_PageSize::NameToPredefined(pDocument->m_docPageSize.getPredefinedName());
 	switch(ps)
 	{
 	    case fp_PageSize::psA4:
