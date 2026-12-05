@@ -985,8 +985,8 @@ bool FL_DocLayout::AnchoredObjectHelper(double x, double y, UT_sint32 iPage, UT_
 	{
 	    return false;
 	}
-	UT_sint32 xPos = UT_LAYOUT_RESOLUTION*x;
-	UT_sint32 yPos = UT_LAYOUT_RESOLUTION*y;
+	UT_sint32 xPos = static_cast<UT_sint32>(UT_LAYOUT_RESOLUTION*x);
+	UT_sint32 yPos = static_cast<UT_sint32>(UT_LAYOUT_RESOLUTION*y);
 	bool bBOL,bEOL,isTOC;
 	pPage->mapXYToPosition(xPos,yPos, pos, bBOL,bEOL,isTOC);
 	//
@@ -4515,8 +4515,8 @@ void FL_DocLayout::considerSmartQuoteCandidateAt(fl_BlockLayout *block, UT_uint3
 					if (!lang.empty()) {
 						const XAP_LangInfo* found = XAP_EncodingManager::findLangInfoByLocale(lang.c_str());
 						if (found) {
-							nOuterQuoteStyleIndex = found->outerQuoteIdx;
-							nInnerQuoteStyleIndex = found->innerQuoteIdx;
+							nOuterQuoteStyleIndex = static_cast<gint>(found->outerQuoteIdx);
+							nInnerQuoteStyleIndex = static_cast<gint>(found->innerQuoteIdx);
 						}
 					}
 				}

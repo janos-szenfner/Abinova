@@ -1208,7 +1208,7 @@ bool fl_ContainerLayout::isOnScreen() const
 
 	pView->getVisibleDocumentPagesAndRectangles(vRect, vPages);
 
-	UT_uint32 iCount = vPages.size();
+	UT_uint32 iCount = static_cast<UT_uint32>(vPages.size());
 
 	if(!iCount)
 		return false;

@@ -37,11 +37,16 @@ responsibility** — see `README.md`.
     were pure noise where the callee already takes `const char *`,
     and replaced a `strtok`-through-`c_str()` hack in the RTF field
     importer with C++17 mutable `data()` access.
+  - Two more `const_cast`-removals in `ut_misc` by making the
+    property-string walk mutable instead of casting constness away.
   - Implicit integer-precision-losing conversions are now explicit
     `static_cast`s (`cpp:S5276`) — first pass covers every file not
     otherwise touched in this cycle; the conversion already happened
     implicitly at exactly these sites, so behavior is unchanged and
-    the intent is now documented in the code.
+    the intent is now documented in the code. A
+    second pass completes the sweep across the remaining files
+    after a fresh scan — a small number of conversions inside
+    macro invocations or pre-existing casts stay as-is by design.
   - Destructors that free layout/importer object graphs are
     wrapped so a throwing operation can never escape and terminate
     the process mid-teardown (`cpp:S1048`, 8 destructors).

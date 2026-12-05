@@ -606,7 +606,7 @@ void AP_TopRuler::_drawTickMark(const UT_Rect * pClipRect,
 
 		sprintf(buf, "%d", n);
 		UT_UCS4_strcpy_char(span, buf);
-		UT_uint32 len = strlen(buf);
+		UT_uint32 len = static_cast<UT_uint32>(strlen(buf));
 
 		// measureString returns logical units, same as xTick.
 		UT_sint32 w = m_pG->measureString(span, 0, len, nullptr);
@@ -1209,7 +1209,7 @@ const char * AP_TopRuler::_getTabStopString(AP_TopRulerInfo * pInfo, UT_sint32 k
 		pEnd++;
 	}
 
-	UT_uint32 iLen = pEnd - pStart;
+	UT_uint32 iLen = static_cast<UT_uint32>(pEnd - pStart);
 	UT_return_val_if_fail (iLen<20, nullptr);
 
 	static char buf[20];
@@ -3320,7 +3320,7 @@ void AP_TopRuler::mouseRelease(EV_EditModifierState ems, EV_EditMouseButton /* e
 			     {
 			          std::vector<UT_sint32> vecRelWidths;
 				  UT_String sProps = sColWidths.c_str();;
-				  UT_sint32 sizes = sProps.size();
+				  UT_sint32 sizes = static_cast<UT_sint32>(sProps.size());
 				  i = 0;
 				  UT_sint32 j =0;
 				  UT_sint32 tot = 0;

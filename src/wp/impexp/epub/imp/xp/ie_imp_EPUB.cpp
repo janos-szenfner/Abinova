@@ -343,7 +343,7 @@ UT_Error IE_Imp_EPUB::readMetadata()
     ContainerListener containerListener;
     metaParser.setListener(&containerListener);
 
-    if (metaParser.parse(metaXml.c_str(), metaXml.size()) != UT_OK
+    if (metaParser.parse(metaXml.c_str(), static_cast<UT_uint32>(metaXml.size())) != UT_OK
             || !containerListener.isRootOk())
     {
         UT_DEBUGMSG(("Incorrect container.xml file\n"));
@@ -409,7 +409,7 @@ UT_Error IE_Imp_EPUB::readPackage()
     UT_XML opfParser;
     OpfListener opfListener;
     opfParser.setListener(&opfListener);
-    if (opfParser.parse(opfXml.c_str(), opfXml.size()) != UT_OK
+    if (opfParser.parse(opfXml.c_str(), static_cast<UT_uint32>(opfXml.size())) != UT_OK
             || !opfListener.isRootOk())
     {
         UT_DEBUGMSG(("Incorrect opf file found \n"));

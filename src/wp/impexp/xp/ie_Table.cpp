@@ -563,7 +563,7 @@ UT_sint32 ie_Table::getNumCols(void) const
 UT_sint32 ie_Table::getNestDepth(void) const
 {
 	UT_return_val_if_fail(!m_sLastTable.empty(), 0);
-	return m_sLastTable.size() - 1;
+	return static_cast<UT_sint32>(m_sLastTable.size() - 1);
 }
 
 
@@ -1898,7 +1898,7 @@ ie_imp_table_control::~ie_imp_table_control(void)
 
 UT_sint32 ie_imp_table_control::getNestDepth(void)
 {
-	return m_sLastTable.size() - 1;
+	return static_cast<UT_sint32>(m_sLastTable.size() - 1);
 }
 
 void ie_imp_table_control::OpenTable(void)

@@ -53,7 +53,7 @@ bool UT_XML_cloneNoAmpersands(gchar *& rszDest, const gchar * szSource)
 	if (szSource == nullptr)
 		return false;
 
-	UT_uint32 length = strlen(szSource) + 1;
+	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);
 	rszDest = static_cast<gchar *>(UT_calloc(length, sizeof(gchar)));
 
 	if (!rszDest)
@@ -79,7 +79,7 @@ bool UT_XML_cloneConvAmpersands(gchar *& rszDest, const gchar * szSource)
 	if (szSource == nullptr)
 		return false;
 
-	UT_uint32 length = strlen(szSource) + 1;
+	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);
 	rszDest = static_cast<gchar *>(UT_calloc(length, sizeof(gchar)));
 
 	if (!rszDest)
@@ -114,7 +114,7 @@ const gchar *UT_XML_transNoAmpersands(const gchar * szSource)
 	if (szSource == nullptr)
 		return nullptr;
 
-	UT_uint32 length = strlen(szSource) + 1;
+	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);
 	if (length > iDestBufferLength) {
 		if (rszDestBuffer && iDestBufferLength) {
 			g_free(rszDestBuffer);
@@ -182,7 +182,7 @@ bool UT_ensureValidXML(std::string & str)
     const UT_Byte * p = reinterpret_cast<const UT_Byte *>(str.c_str());	// gchar is signed...
 
     xxx_UT_DEBUGMSG(("p = %p, ps = %p, start = %p\n", p, ps, start));
-    UT_uint32 len = str.size();
+    UT_uint32 len = static_cast<UT_uint32>(str.size());
 
     int bytesInSequence = 0;
     int bytesExpectedInSequence = 0;
@@ -190,7 +190,7 @@ bool UT_ensureValidXML(std::string & str)
     std::string s(p, start);
     s.reserve(len);
 
-    UT_uint32 k = start - p;
+    UT_uint32 k = static_cast<UT_uint32>(start - p);
 
     for (; k < len; k++) {
       if (p[k] < 0x80) { // plain us-ascii part of latin-1
@@ -931,7 +931,7 @@ bool UT_UCS4_cloneString(UT_UCS4Char ** dest, const UT_UCS4Char * src)
 
 bool UT_UCS4_cloneString_char(UT_UCS4Char ** dest, const char * src)
 {
-  UT_uint32 length = strlen(src) + 1;
+  UT_uint32 length = static_cast<UT_uint32>(strlen(src) + 1);
   *dest = static_cast<UT_UCS4Char *>(UT_calloc(length,sizeof(UT_UCS4Char)));
   if (!*dest)
     return false;
@@ -1216,10 +1216,10 @@ const char* std_size_string(float f)
 {
   static char string[24];
   int i=static_cast<int>(f);
-  if(f-i<0.1) {
+  if(f-static_cast<float>(i)<0.1) {
     sprintf(string, "%d", i);
   } else {
-    int fr = int(10*(f-i));
+    int fr = int(10*(f-static_cast<float>(i)));
     sprintf(string,"%d.%d", i, fr);
   }
   return string;

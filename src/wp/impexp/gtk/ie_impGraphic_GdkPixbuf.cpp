@@ -45,7 +45,7 @@ static void _write_png( png_structp png_ptr,
 		        png_size_t length )
 {
 	UT_ByteBuf* bb = static_cast<UT_ByteBuf*>(png_get_io_ptr(png_ptr));
-	bb->append(data, length);
+	bb->append(data, static_cast<UT_uint32>(length));
 	return;
 }
 
@@ -377,7 +377,7 @@ GdkPixbuf * IE_ImpGraphic_GdkPixbuf::_loadXPM(const UT_ConstByteBufPtr & pBB)
 		return nullptr;
 	}
 
-	const char ** pszStr = static_cast<const char **>(UT_calloc(vecStr.size(),sizeof(char *)));
+	const char ** pszStr = static_cast<const char **>(UT_calloc(static_cast<UT_uint32>(vecStr.size()),sizeof(char *)));
 	for(i=0; i< static_cast<UT_sint32>(vecStr.size()); i++)
 		pszStr[i] = vecStr[i];
 	pixbuf = gdk_pixbuf_new_from_xpm_data(pszStr);

@@ -86,7 +86,7 @@ abi_rdf_query_row_new (const std::vector< std::string >& values)
 {
 	AbiRdfQueryRow *row =
 		ABI_RDF_QUERY_ROW (g_object_new (ABI_TYPE_RDF_QUERY_ROW, nullptr));
-	row->nvalues = values.size();
+	row->nvalues = static_cast<guint>(values.size());
 	row->values = g_new0 (gchar*, row->nvalues + 1);
 	for (guint i = 0; i < row->nvalues; i++)
 		row->values[i] = g_strdup (values[i].c_str());

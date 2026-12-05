@@ -180,7 +180,7 @@ std::string UT_pathSuffix(std::string path)
  */
 bool UT_addOrReplacePathSuffix(std::string & sPath, const char * sSuffix)
 {
-  UT_sint32 i = sPath.length() - 1;
+  UT_sint32 i = static_cast<UT_sint32>(sPath.length() - 1);
   const char *sSlash = "/";
   const char *sBSlash = "\\";
   const char *sDot = ".";
@@ -453,7 +453,7 @@ const gchar ** UT_splitPropsToArray(gchar * pProps)
 {
 		UT_return_val_if_fail( pProps, nullptr);
 	
-		UT_uint32 iLen = strlen(pProps);
+		UT_uint32 iLen = static_cast<UT_uint32>(strlen(pProps));
 	
 		// a trailing ';' terminates the last pair rather than
 		// starting a phantom empty one - trim it up front or the
@@ -464,8 +464,8 @@ const gchar ** UT_splitPropsToArray(gchar * pProps)
 		UT_uint32 i = 1; // *props != 0 => at least one
 
 		char * semi = nullptr;
-		const char * p = pProps;
- 		while((semi = const_cast<char *>( strchr(p, ';'))))
+		char * p = pProps;
+ 		while((semi = strchr(p, ';')))
 		{
 			*semi = 0;
 			p = semi + 1;
@@ -478,7 +478,7 @@ const gchar ** UT_splitPropsToArray(gchar * pProps)
 		const gchar ** pPropsArray = new const gchar *[2 * iPropCount + 1];
 		UT_return_val_if_fail( pPropsArray, nullptr );
 	
-		const char * pStart = pProps;
+		char * pStart = pProps;
 
 		// we want to include the 0-terminator
 		for(i = 0; i <= iLen; i++)
@@ -490,7 +490,7 @@ const gchar ** UT_splitPropsToArray(gchar * pProps)
 				if(j + 2 >= 2 * iPropCount + 1)
 					break;
 				pPropsArray[j++] = pStart;
-				char * colon = const_cast<char *>(  strchr(pStart, ':'));
+				char * colon = strchr(pStart, ':');
 				if(!colon)
 				{
 					UT_ASSERT(colon);
@@ -533,7 +533,7 @@ UT_uint64 UT_hash64(const char * p, UT_uint32 bytelen)
 	
 	if(!bytelen)
 	{
-		bytelen = strlen(p);
+		bytelen = static_cast<UT_uint32>(strlen(p));
 	}
 
 	UT_return_val_if_fail( bytelen, MYZERO );
@@ -554,7 +554,7 @@ UT_uint32 UT_hash32(const char * p, UT_uint32 bytelen)
 	
 	if(!bytelen)
 	{
-		bytelen = strlen(p);
+		bytelen = static_cast<UT_uint32>(strlen(p));
 	}
 
 	UT_return_val_if_fail( bytelen, 0 );

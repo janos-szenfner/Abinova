@@ -291,7 +291,7 @@ bool IE_TOCHelper::isTOCStyle(const gchar * styleName, int * out_level) const
 
 int IE_TOCHelper::getNumTOCEntries() const
 {
-  return mTOCStrings.size ();
+  return static_cast<int>(mTOCStrings.size ());
 }
 
 UT_UTF8String IE_TOCHelper::getNthTOCEntry(int nth, int * out_level) const

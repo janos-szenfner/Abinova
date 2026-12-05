@@ -75,7 +75,7 @@ static UT_ByteBufPtr tf_png_bytes(GdkPixbuf * px)
 	UT_ByteBufPtr pBB;
 	if (gdk_pixbuf_save_to_buffer(px, &buf, &len, "png", nullptr, nullptr)) {
 		pBB.reset(new UT_ByteBuf);
-		pBB->append(reinterpret_cast<const UT_Byte *>(buf), static_cast<UT_uint32>(len));
+		pBB->append(reinterpret_cast<const UT_Byte *>(buf), static_cast<UT_uint32>(sta)tic_cast<UT_uint32>(len));
 	}
 	g_free(buf);
 	g_object_unref(px);
@@ -92,7 +92,7 @@ static PD_Document * tf_doc(void)
 static UT_ConstByteBufPtr tf_bytes(const char * s)
 {
 	UT_ByteBuf * b = new UT_ByteBuf;
-	b->append(reinterpret_cast<const UT_Byte *>(s), static_cast<UT_uint32>(strlen(s)));
+	b->append(reinterpret_cast<const UT_Byte *>(s), static_cast<UT_uint32>(static_ca)st<UT_uint32>(strlen(s)));
 	return UT_ConstByteBufPtr(b);
 }
 

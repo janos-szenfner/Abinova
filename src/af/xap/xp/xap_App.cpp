@@ -365,7 +365,7 @@ bool XAP_App::initialize(const char * szKeyBindingsKey, const char * szKeyBindin
 bool XAP_App::addListener(AV_Listener * pListener, 
 							 AV_ListenerId * pListenerId)
 {
-	UT_sint32 kLimit = m_vecPluginListeners.size();
+	UT_sint32 kLimit = static_cast<UT_sint32>(m_vecPluginListeners.size());
 	UT_sint32 k;
 
 	// see if we can recycle a cell in the vector.
@@ -442,7 +442,7 @@ bool XAP_App::notifyListeners(AV_View * pView, const AV_ChangeMask hint, void * 
 	// notify listeners of a change.
 		
 	AV_ListenerId lid;
-	AV_ListenerId lidCount = m_vecPluginListeners.size();
+	AV_ListenerId lidCount = static_cast<AV_ListenerId>(m_vecPluginListeners.size());
 
 	// for each listener in our vector, we send a notification.
 	// we step over null listners (for listeners which have been
@@ -730,7 +730,7 @@ void XAP_App::notifyFrameCountChange() // default is empty method
 
 UT_sint32 XAP_App::getFrameCount() const
 {
-	return m_vecFrames.size();
+	return static_cast<UT_sint32>(m_vecFrames.size());
 }
 
 XAP_Frame * XAP_App::getFrame(UT_sint32 ndx) const
@@ -901,7 +901,7 @@ void XAP_App::rememberFocussedFrame( XAP_Frame * pJustFocussedFrame)
 UT_sint32 XAP_App::safefindFrame( XAP_Frame * f) const
 {
 	size_t ff = reinterpret_cast<size_t>(f);
-	UT_sint32 num_frames = m_vecFrames.size();
+	UT_sint32 num_frames = static_cast<UT_sint32>(m_vecFrames.size());
 	UT_sint32 i;
 	for( i = 0; i< num_frames; i++)
 	{
@@ -1137,20 +1137,20 @@ void XAP_App::parseAndSetGeometry(const char *string)
     next = const_cast<char *>(string);
     if (*next != '+' && *next != '-')
 	{
-        nw = strtoul(next, &next, 10);
+        nw = static_cast<UT_uint32>(strtoul(next, &next, 10));
         if(*next == 'x' || *next == 'X')
 		{
 			next++;
-            nh = strtoul(next, &next, 10);
+            nh = static_cast<UT_uint32>(strtoul(next, &next, 10));
             nflags |= PREF_FLAG_GEOMETRY_SIZE;
         }
     }
     if (*next == '+' || *next == '-')
 	{
-        nx = strtoul(next, &next, 10);
+        nx = static_cast<UT_sint32>(strtoul(next, &next, 10));
         if(*next == '+' || *next == '-')
 		{
-            ny = strtoul(next, &next, 10);
+            ny = static_cast<UT_sint32>(strtoul(next, &next, 10));
             nflags |= PREF_FLAG_GEOMETRY_POS;
         }
     }
@@ -1205,7 +1205,7 @@ void XAP_App::setKbdLanguage(const char * pszLang)
 						if(pView)
 						{
 							EV_EditMethodCallData CallData(m_pKbdLang->m_szLangCode,
-														   strlen(m_pKbdLang->m_szLangCode));
+														   static_cast<UT_uint32>(strlen(m_pKbdLang->m_szLangCode)));
 
 							pEM->Fn(pView,&CallData);
 						}

@@ -536,7 +536,7 @@ bool PD_Document::sendChangeAuthorCR(pp_Author * pAuthor)
 bool PD_Document::_buildAuthorProps(pp_Author * pAuthor, PP_PropertyVector & props) const
 {
 	const PP_AttrProp * pAP = pAuthor->getAttrProp();
-	UT_uint32 iCnt = pAP->getPropertyCount();
+	UT_uint32 iCnt = static_cast<UT_uint32>(pAP->getPropertyCount());
 	props.clear();
 	UT_DEBUGMSG(("_buildAuthorProps getAuthorInt %d \n",pAuthor->getAuthorInt()));
 	props.push_back("id");
@@ -1919,7 +1919,7 @@ bool PD_Document::insertSpan( PT_DocPosition dpos,
                               PP_AttrProp *p_AttrProp )
 {
 	UT_UCS4String t( s );
-    return insertSpan( dpos, t.ucs4_str(), t.length(), p_AttrProp );
+    return insertSpan( dpos, t.ucs4_str(), static_cast<UT_uint32>(t.length()), p_AttrProp );
 }
 
 
@@ -1967,7 +1967,7 @@ bool PD_Document::insertSpan(PT_DocPosition dpos, const UT_UCS4Char * pbuf,
 			case UCS_LRO:
 				if((p - pStart) > 0)
 				{
-					result &= m_pPieceTable->insertSpan(cur_pos, pStart, p - pStart);
+					result &= m_pPieceTable->insertSpan(cur_pos, pStart, static_cast<UT_uint32>(p - pStart));
 					cur_pos += p - pStart;
 				}
 				
@@ -1981,7 +1981,7 @@ bool PD_Document::insertSpan(PT_DocPosition dpos, const UT_UCS4Char * pbuf,
 			case UCS_RLO:
 				if((p - pStart) > 0)
 				{
-					result &= m_pPieceTable->insertSpan(cur_pos, pStart, p - pStart);
+					result &= m_pPieceTable->insertSpan(cur_pos, pStart, static_cast<UT_uint32>(p - pStart));
 					cur_pos += p - pStart;
 				}
 				
@@ -1995,7 +1995,7 @@ bool PD_Document::insertSpan(PT_DocPosition dpos, const UT_UCS4Char * pbuf,
 			case UCS_PDF:
 				if((p - pStart) > 0)
 				{
-					result &= m_pPieceTable->insertSpan(cur_pos, pStart, p - pStart);
+					result &= m_pPieceTable->insertSpan(cur_pos, pStart, static_cast<UT_uint32>(p - pStart));
 					cur_pos += p - pStart;
 				}
 				
@@ -2014,7 +2014,7 @@ bool PD_Document::insertSpan(PT_DocPosition dpos, const UT_UCS4Char * pbuf,
 			case UCS_RLE:
 				if((p - pStart) > 0)
 				{
-					result &= m_pPieceTable->insertSpan(cur_pos, pStart, p - pStart);
+					result &= m_pPieceTable->insertSpan(cur_pos, pStart, static_cast<UT_uint32>(p - pStart));
 					cur_pos += p - pStart;
 				}
 				
@@ -2028,7 +2028,7 @@ bool PD_Document::insertSpan(PT_DocPosition dpos, const UT_UCS4Char * pbuf,
 	// A length of zero can occur if one of the already-handled characters
 	// in the above switch comprises the entire span.
 	if((length - (pStart - pbuf)) > 0)
-		result &= m_pPieceTable->insertSpan(cur_pos, pStart, length - (pStart - pbuf));
+		result &= m_pPieceTable->insertSpan(cur_pos, pStart, static_cast<UT_uint32>(length - (pStart - pbuf)));
 
 	if (insertedSpanLength)
 	{
@@ -2787,7 +2787,7 @@ bool PD_Document::appendSpan(const UT_UCS4Char * pbuf, UT_uint32 length)
 		{
 			case UCS_LRO:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->appendSpan(pStart,p - pStart);
+					result &= m_pPieceTable->appendSpan(pStart,static_cast<UT_uint32>(p - pStart));
 
 				attrs[1] = "dir-override:ltr";
 				result &= m_pPieceTable->appendFmt(attrs);
@@ -2797,7 +2797,7 @@ bool PD_Document::appendSpan(const UT_UCS4Char * pbuf, UT_uint32 length)
 
 			case UCS_RLO:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->appendSpan(pStart,p - pStart);
+					result &= m_pPieceTable->appendSpan(pStart,static_cast<UT_uint32>(p - pStart));
 
 				attrs[1] = "dir-override:rtl";
 				result &= m_pPieceTable->appendFmt(attrs);
@@ -2808,7 +2808,7 @@ bool PD_Document::appendSpan(const UT_UCS4Char * pbuf, UT_uint32 length)
 
 			case UCS_PDF:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->appendSpan(pStart,p - pStart);
+					result &= m_pPieceTable->appendSpan(pStart,static_cast<UT_uint32>(p - pStart));
 
 				if((m_iLastDirMarker == UCS_RLO) || (m_iLastDirMarker == UCS_LRO))
 				{
@@ -2823,7 +2823,7 @@ bool PD_Document::appendSpan(const UT_UCS4Char * pbuf, UT_uint32 length)
 			case UCS_LRE:
 			case UCS_RLE:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->appendSpan(pStart,p - pStart);
+					result &= m_pPieceTable->appendSpan(pStart,static_cast<UT_uint32>(p - pStart));
 
 				pStart = p + 1;
 				m_iLastDirMarker = *p;
@@ -2836,7 +2836,7 @@ bool PD_Document::appendSpan(const UT_UCS4Char * pbuf, UT_uint32 length)
 #if DEBUG
 #endif
 
-			result &= m_pPieceTable->appendSpan(pStart,length - (pStart-pbuf));
+			result &= m_pPieceTable->appendSpan(pStart,static_cast<UT_uint32>(length - (pStart-pbuf)));
 		}
 	return result;
 }
@@ -3028,7 +3028,7 @@ bool PD_Document::changeDocPropeties(const PP_PropertyVector & pAtts, const PP_P
 		time_t iTime = szTime ? static_cast<time_t>(strtoll(szTime, nullptr, 10)) : 0;
 		UT_uint32 iVer = atoi(szVersion);
 		UT_UCS4Char * pD = nullptr;
-		UT_uint32 iLen = sDesc.ucs4_str().size();
+		UT_uint32 iLen = static_cast<UT_uint32>(sDesc.ucs4_str().size());
 		pD = new UT_UCS4Char [iLen+1];
 		UT_UCS4_strncpy(pD,sDesc.ucs4_str().ucs4_str(),iLen);
 		pD[iLen] = 0;
@@ -4406,7 +4406,7 @@ bool PD_Document::removeStyle(const gchar * pszName)
 // Now replace all pointers to this style in basedon or followedby
 // with Normal
 //
-	UT_uint32 nstyles = getStyleCount();
+	UT_uint32 nstyles = static_cast<UT_uint32>(getStyleCount());
 	UT_uint32 i;
 	std::vector<PD_Style*> * pStyles = nullptr;
 	enumStyles(pStyles);
@@ -5970,7 +5970,7 @@ bool PD_Document::enumDataItems(UT_uint32 k,
 {
 	// return the kth data item.
 
-	UT_uint32 kLimit = m_hashDataItems.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_hashDataItems.size());
 	if (k >= kLimit)
 		return false;
 
@@ -6610,7 +6610,7 @@ fl_AutoNumPtr PD_Document::getListByID(UT_uint32 id) const
 
 bool PD_Document::enumLists(UT_uint32 k, fl_AutoNumConstPtr & pAutoNum) const
 {
-	UT_uint32 kLimit = m_vecLists.size();
+	UT_uint32 kLimit = static_cast<UT_uint32>(m_vecLists.size());
 	if (k >= kLimit)
 		return false;
 
@@ -6626,7 +6626,7 @@ fl_AutoNumPtr PD_Document::getNthList(UT_uint32 i) const
 
 UT_uint32 PD_Document::getListsCount(void) const
 {
-	return m_vecLists.size();
+	return static_cast<UT_uint32>(m_vecLists.size());
 }
 
 void PD_Document::addList(const fl_AutoNumPtr & pAutoNum)
@@ -6753,7 +6753,7 @@ void PD_Document::enableListUpdates(void)
 
 void PD_Document::updateDirtyLists(void)
 {
-	UT_uint32 iNumLists = m_vecLists.size();
+	UT_uint32 iNumLists = static_cast<UT_uint32>(m_vecLists.size());
 	UT_uint32 i;
 	bool bDirtyList = false;
 	for(i=0; i< iNumLists; i++)
@@ -6790,7 +6790,7 @@ void PD_Document::updateDirtyLists(void)
 
 bool PD_Document::fixListHierarchy(void)
 {
-	UT_uint32 iNumLists = m_vecLists.size();
+	UT_uint32 iNumLists = static_cast<UT_uint32>(m_vecLists.size());
 
 	if (iNumLists == 0)
 	{
@@ -7400,7 +7400,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 		{
 			case UCS_LRO:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,p - pStart);
+					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,static_cast<UT_uint32>(p - pStart));
 
 				attrs[1] = "dir-override:ltr";
 				result &= m_pPieceTable->appendFmt(attrs);
@@ -7410,7 +7410,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 
 			case UCS_RLO:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,p - pStart);
+					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,static_cast<UT_uint32>(p - pStart));
 
 				attrs[1] = "dir-override:rtl";
 				result &= m_pPieceTable->appendFmt(attrs);
@@ -7421,7 +7421,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 
 			case UCS_PDF:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,p - pStart);
+					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,static_cast<UT_uint32>(p - pStart));
 
 				if((m_iLastDirMarker == UCS_RLO) || (m_iLastDirMarker == UCS_LRO))
 				{
@@ -7436,7 +7436,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 			case UCS_LRE:
 			case UCS_RLE:
 				if((p - pStart) > 0)
-					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,p - pStart);
+					result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,static_cast<UT_uint32>(p - pStart));
 
 				pStart = p + 1;
 				m_iLastDirMarker = *p;
@@ -7444,7 +7444,7 @@ bool PD_Document::insertSpanBeforeFrag(const pf_Frag * pF, const UT_UCS4Char * p
 		}
 	}
 
-	result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,length - (pStart-pbuf));
+	result &= m_pPieceTable->insertSpanBeforeFrag(pF,pStart,static_cast<UT_uint32>(length - (pStart-pbuf)));
 	return result;
 }
 
@@ -9304,7 +9304,7 @@ PD_XMLIDCreator::createUniqueXMLID( const std::string& desiredID, bool deepCopyR
         && std::count( desiredID.begin(), desiredID.end(), '-' ) > 2 )
     {
         const int preambleLength = 2;
-        int epos  = desiredID.find( '-', preambleLength );
+        int epos  = static_cast<int>(desiredID.find( '-', preambleLength ));
         trimmedID = desiredID.substr( preambleLength, epos-preambleLength );
         UT_DEBUGMSG(("createUniqueXMLID() epos:%d trimmedID:%s desired:%s\n",
                      epos, trimmedID.c_str(), desiredID.c_str() ));

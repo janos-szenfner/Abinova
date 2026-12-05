@@ -705,7 +705,7 @@ static bool BNF_number (const char ** pptr, float * number) // number
 
 	if (bValid)
     {
-		int number_length = number_end - number_start + 1;
+		int number_length = static_cast<int>(number_end - number_start + 1);
 		char* number_buffer = new char[number_length];
 		char* number_ptr = number_buffer;
 		while (number_start < number_end)

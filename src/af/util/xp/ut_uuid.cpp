@@ -131,7 +131,7 @@ bool  UT_UUID::_parse(const char * in, struct uuid &uuid) const
     }
 
 	// parse it
-    uuid.time_low = strtoul(in, nullptr, 16);
+    uuid.time_low = static_cast<UT_uint32>(strtoul(in, nullptr, 16));
     uuid.time_mid = static_cast<UT_uint16>(strtoul(in+9, nullptr, 16));
     uuid.time_high_and_version = static_cast<UT_uint16>(strtoul(in+14, nullptr, 16));
     uuid.clock_seq = static_cast<UT_uint16>(strtoul(in+19, nullptr, 16));

@@ -194,7 +194,7 @@ void fp_FootnoteContainer::draw(dg_DrawArgs* pDA)
 		UT_sint32 width = (getPage()->getWidth() - iLeftMargin -iRightMargin)/3;
 		UT_sint32 xoffEnd = pDA->xoff + width;
 
-		UT_sint32 yline = pDA->yoff;
+		UT_sint32 yline = static_cast<UT_sint32>(pDA->yoff);
 		pDA->pG->setColor(black);
 		pDA->pG->setLineProperties(pDA->pG->tlu(1),
 									 GR_Graphics::JOIN_MITER,
@@ -526,7 +526,7 @@ void fp_AnnotationContainer::draw(dg_DrawArgs* pDA)
 			    da.yoff = pDA->yoff + pContainer->getY() + pLine->getAscent();
 			    da.bDirtyRunsOnly = false;
 			    m_iXLabel = da.xoff;
-			    m_iYLabel = da.yoff;
+			    m_iYLabel = static_cast<UT_sint32>(da.yoff);
 			    pAR->draw(&da);
 			    da.xoff = pDA->xoff + pContainer->getX();
 			}
@@ -830,7 +830,7 @@ void fp_EndnoteContainer::draw(dg_DrawArgs* pDA)
 		UT_sint32 xoffStart = pDA->xoff;
 		UT_sint32 width = (getPage()->getWidth() - iLeftMargin - iRightMargin)/3;
 		UT_sint32 xoffEnd = pDA->xoff + width;
-		UT_sint32 yline = pDA->yoff;
+		UT_sint32 yline = static_cast<UT_sint32>(pDA->yoff);
 		pDA->pG->setColor(black);
 		pDA->pG->setLineProperties(pDA->pG->tlu(1),
 								   GR_Graphics::JOIN_MITER,

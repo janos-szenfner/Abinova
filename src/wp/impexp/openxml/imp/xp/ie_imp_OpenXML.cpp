@@ -160,7 +160,7 @@ static void _parsePropsPart(GsfInfile * zip, const char * szName,
 	{
 		const guint8 * data = gsf_input_read(stream, len, nullptr);
 		if (data)
-			reader.parse(reinterpret_cast<const char *>(data), len);
+			reader.parse(reinterpret_cast<const char *>(data), static_cast<UT_uint32>(len));
 	}
 	g_object_unref(G_OBJECT(stream));
 }

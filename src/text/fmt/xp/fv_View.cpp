@@ -1118,7 +1118,7 @@ void FV_View::copyTextToClipboard(const UT_UCS4String sIncoming, bool /*useClipb
 	pCopyLinkView->getLayout()->formatAll();
 	
 	/* insert the string in the new document, select it, and copy it */
-	pCopyLinkView->cmdCharInsert(sIncoming.ucs4_str(), sIncoming.length(),false);
+	pCopyLinkView->cmdCharInsert(sIncoming.ucs4_str(), static_cast<UT_uint32>(sIncoming.length()),false);
 	pCopyLinkView->cmdSelect(0,0,FV_DOCPOS_BOD,FV_DOCPOS_EOD);
 	pCopyLinkView->cmdCopy();
 
@@ -7661,7 +7661,7 @@ bool FV_View::removeDropCap(void)
 	{
 		UT_UCS4String uCh(sChar.c_str());
 		bRet = m_pDoc->insertSpan(posFrame + 1, uCh.ucs4_str(),
-								  uCh.length());
+								  static_cast<UT_uint32>(uCh.length()));
 	}
 	m_pDoc->endUserAtomicGlob();
 	_restorePieceTableState();
@@ -7859,7 +7859,7 @@ bool FV_View::insertSignatureLine(const FV_SignatureSetup & sig)
 			{
 				UT_UCS4String sPara(para.pText->c_str());
 				bRet = m_pDoc->insertSpan(posCur, sPara.ucs4_str(),
-										  sPara.length());
+										  static_cast<UT_uint32>(sPara.length()));
 				if(!bRet)
 				{
 					break;
@@ -9321,7 +9321,7 @@ bool FV_View::gotoTarget(AP_JumpTarget type, const char *numberString)
 
 	UT_uint32 number = 0;
 	if(type != AP_JUMPTARGET_BOOKMARK && type != AP_JUMPTARGET_XMLID)
-		number = atol(numberString);
+		number = static_cast<UT_uint32>(atol(numberString));
 
 	if (dec || inc)
 		numberString--;
@@ -15231,7 +15231,7 @@ bool FV_View::setAnnotationText(UT_uint32 iAnnotation, const std::string & sText
 	// Insert the new text
 	//
 	UT_UCS4String text(sText);
-	m_pDoc->insertSpan(posStart+1, text.ucs4_str(),text.size(),pAttrProp_Before);
+	m_pDoc->insertSpan(posStart+1, text.ucs4_str(),static_cast<UT_uint32>(text.size()),pAttrProp_Before);
 	m_pDoc->endUserAtomicGlob();
 
 	// Signal PieceTable Changes have finished
@@ -15279,7 +15279,7 @@ bool FV_View::setAnnotationText(UT_uint32 iAnnotation, const std::string & sText
 	// Insert the new text
 	//
 	UT_UCS4String text(sText);
-	m_pDoc->insertSpan(posStart+1, text.ucs4_str(), text.size(),pAttrProp_Before);
+	m_pDoc->insertSpan(posStart+1, text.ucs4_str(), static_cast<UT_uint32>(text.size()),pAttrProp_Before);
 	//
 	// Set the annotation properties
 	//
@@ -15704,7 +15704,7 @@ bool FV_View::insertAnnotation(UT_sint32 iAnnotation,
 		const PP_AttrProp * pSpanAP = nullptr;
 		const PP_AttrProp * pBlockAP = nullptr;
 		getAttributes(&pSpanAP,&pBlockAP,posAnnotation+2);
-		bRet = m_pDoc->insertSpan(posAnnotation+2, sUCS4.ucs4_str(),sUCS4.length(),const_cast<PP_AttrProp *>(pSpanAP));
+		bRet = m_pDoc->insertSpan(posAnnotation+2, sUCS4.ucs4_str(),static_cast<UT_uint32>(sUCS4.length()),const_cast<PP_AttrProp *>(pSpanAP));
 
 	}
 	// Signal piceTable is stable again and close off the glob
@@ -16162,7 +16162,7 @@ bool FV_View::replaceThesaurusWord(const UT_UCS4Char * szWord,
 	_setSelectionAnchor();
 	_setPoint(posE);
 	_drawSelection();
-	return cmdCharInsert(repl.ucs4_str(), repl.length());
+	return cmdCharInsert(repl.ucs4_str(), static_cast<UT_uint32>(repl.length()));
 }
 
 // RIVERA

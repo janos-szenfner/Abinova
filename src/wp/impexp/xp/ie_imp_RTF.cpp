@@ -399,7 +399,7 @@ bool RTF_msword97_level::ParseLevelText(const std::string & szLevelText,const st
 	char const * pText = szLevelText.c_str();
 	UT_sint32 ilength = 0;
 	UT_sint32 icurrent = 0;
-	UT_sint32 istrlen = szLevelText.size();
+	UT_sint32 istrlen = static_cast<UT_sint32>(szLevelText.size());
 	bool bIsUnicode;
 	while (pText[0] != '\0' && icurrent < 1000)
 	{
@@ -1496,7 +1496,7 @@ IE_Imp_RTF::~IE_Imp_RTF()
 		UT_DEBUGMSG(("Deleting fonts In RTF destructor %p \n", static_cast<void*>(this)));
 
 		// and the font table (can't use the macro as we allow nullptrs in the vector
-		UT_sint32 size = m_fontTable.size();
+		UT_sint32 size = static_cast<UT_sint32>(m_fontTable.size());
 		UT_sint32 i =0;
 		for (i = size-1; i>=0; i--)
 		{
@@ -1710,7 +1710,7 @@ void IE_Imp_RTF::RemoveRowInfo(void)
 
 UT_sint32 IE_Imp_RTF::getPasteDepth(void)
 {
-	return m_pasteTableStack.size();
+	return static_cast<UT_sint32>(m_pasteTableStack.size());
 }
 
 /*!
@@ -2179,7 +2179,7 @@ void IE_Imp_RTF::HandleRow(void)
 	m_bCellHandled = false;
 	m_bContentFlushed = false;
 	m_bRowJustPassed = true;
-	m_iStackLevelAtRow = m_stateStack.size();
+	m_iStackLevelAtRow = static_cast<UT_sint32>(m_stateStack.size());
 	m_bDoCloseTable = false;
 	m_iNoCellsSinceLastRow = 0;
 }
@@ -2285,7 +2285,7 @@ void IE_Imp_RTF::HandleNote(void)
 		FlushStoredChars(true);
 	}
 
-	m_iDepthAtFootnote = m_stateStack.size();
+	m_iDepthAtFootnote = static_cast<UT_sint32>(m_stateStack.size());
 
 	std::string footpid;
 	if(m_bNoteIsFNote)
@@ -2417,7 +2417,7 @@ UT_Error IE_Imp_RTF::_parseText()
 	// remember the depth of stack on entry, and if the depth of stack
 	// drops bellow this level return (this is so that we can call
 	// this method recursively)
-	UT_sint32 iRTFStackDepth = m_stateStack.size();
+	UT_sint32 iRTFStackDepth = static_cast<UT_sint32>(m_stateStack.size());
 	UT_DEBUGMSG(("IE_Imp_RTF::_parseText: stack depth %d\n", iRTFStackDepth));
 
 	while (ok  &&  static_cast<UT_sint32>(m_stateStack.size() )>= iRTFStackDepth && ReadCharFromFile(&c))
@@ -3175,7 +3175,7 @@ bool IE_Imp_RTF::ReadKeyword(char* pKeyword, UT_sint32* pParam, bool* pParamUsed
 		}
 		parameter[count] = 0;
 		xxx_UT_DEBUGMSG(("parameter %s \n",parameter));
-		*pParam = atol(parameter);
+		*pParam = static_cast<UT_sint32>(atol(parameter));
 		if (fNegative)
 			*pParam = -*pParam;
 	}
@@ -6015,7 +6015,7 @@ bool IE_Imp_RTF::HandleStarKeyword()
 					//	UT_ASSERT(UT_SHOULD_NOT_HAPPEN);
 					//	return false;
 					//	}
-					m_pAnnotation->m_iRTFLevel = m_stateStack.size();
+					m_pAnnotation->m_iRTFLevel = static_cast<UT_sint32>(m_stateStack.size());
 					xxx_UT_DEBUGMSG(("Found annotation content depth %d \n",m_pAnnotation->m_iRTFLevel));
 					return true;
 				}
@@ -7076,7 +7076,7 @@ bool IE_Imp_RTF::ApplyParagraphAttributes(bool bDontInsert)
 		if(pOver->isTab(iLevel))
 		{
 			UT_uint32 i = 0;
-			UT_uint32 count = pOver->getTabStopVect(iLevel)->size();
+			UT_uint32 count = static_cast<UT_uint32>(pOver->getTabStopVect(iLevel)->size());
 			for(i=0; i< count; i++)
 			{
 				m_currentRTFState.m_paraProps.m_tabStops.push_back(pOver->getTabStopVect(iLevel)->at(i));
@@ -7516,7 +7516,7 @@ bool IE_Imp_RTF::ApplyParagraphAttributes(bool bDontInsert)
 //
 // Remove the trailing ";" if needed.
 //
-	UT_sint32 eol = propBuffer.size();
+	UT_sint32 eol = static_cast<UT_sint32>(propBuffer.size());
 	while(eol >= 0 && (propBuffer[eol] == ' ' || propBuffer[eol] == 0))
 	{
 		eol--;
@@ -9871,7 +9871,7 @@ bool IE_Imp_RTF::CreateDataItemfromStream(void)
 			return false;
 		}
 			
-		bin_byte = (bin_byte << bits_per_char) + digit;
+		bin_byte = static_cast<UT_Byte>((bin_byte << bits_per_char) + digit);
 			
 		// if we have a complete byte, we put it in the buffer
 		if (--chLeft == 0)
@@ -10848,7 +10848,7 @@ bool IE_Imp_RTF::HandleSubscriptPosition(UT_uint32 pos)
 
 bool IE_Imp_RTF::HandleFontSize(long sizeInHalfPoints)
 {
-	return HandleFloatCharacterProp (sizeInHalfPoints*0.5, &m_currentRTFState.m_charProps.m_fontSize);
+	return HandleFloatCharacterProp (static_cast<double>(sizeInHalfPoints)*0.5, &m_currentRTFState.m_charProps.m_fontSize);
 }
 
 
@@ -11228,7 +11228,7 @@ void IE_Imp_RTF::_appendHdrFtr ()
 
 	UT_return_if_fail(m_pImportFile);
 
-	numHdrFtr = m_hdrFtrTable.size();
+	numHdrFtr = static_cast<UT_uint32>(m_hdrFtrTable.size());
 
 	for (i = 0; i < numHdrFtr; i++)
 	{
@@ -11833,7 +11833,7 @@ bool IE_Imp_RTF::HandleStyleDefinition(void)
 //
 // Now we loop through them all and write them into our document.
 //
-	UT_sint32 count = vecStyles.size();
+	UT_sint32 count = static_cast<UT_sint32>(vecStyles.size());
 	UT_sint32 i = 0;
 	for(i=0; i< count; i++)
 	{
@@ -11841,7 +11841,7 @@ bool IE_Imp_RTF::HandleStyleDefinition(void)
 		attribs.clear();
 		std::vector<const gchar*> * pCurStyleVec = vecStyles[i];
 		UT_nonnull_or_continue(pCurStyleVec);
-		UT_sint32 nAtts = pCurStyleVec->size();
+		UT_sint32 nAtts = static_cast<UT_sint32>(pCurStyleVec->size());
 		UT_sint32 j = 0;
 		const char * szName = nullptr;
 
@@ -11969,7 +11969,7 @@ bool IE_Imp_RTF::buildAllProps(std::string & s,
 // Tab stops.
 //
 	std::string tempBuffer;
-	UT_sint32 count =pParas->m_tabStops.size();
+	UT_sint32 count =static_cast<UT_sint32>(pParas->m_tabStops.size());
 	if(count > 0)
 		s += "tabstops:";
 	UT_sint32 i=0;
@@ -12221,7 +12221,7 @@ bool IE_Imp_RTF::buildAllProps(std::string & s,
 //
 // Now remove any trailing ";"'s
 //
-	UT_sint32 eol = s.length() - 1;
+	UT_sint32 eol = static_cast<UT_sint32>(s.length() - 1);
 	while(eol >= 0 && (s[eol] == ' ' || s[eol] == 0))
 	{
 		eol--;
@@ -12420,7 +12420,7 @@ bool IE_Imp_RTF::HandlePCData(UT_UTF8String & str)
 					unsigned short tmp = static_cast<unsigned short>( (static_cast<signed short>( parameter)));
 					parameter = static_cast<UT_sint32>( tmp);
 				}
-				ch = parameter;
+				ch = static_cast<UT_UCS2Char>(parameter);
 
 				// First flush any data in the byte buffer to str. Then append
 				// the unicode char.

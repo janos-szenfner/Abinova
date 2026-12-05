@@ -1197,7 +1197,7 @@ void s_Abinova_1_Listener::_handleStyles(void)
 	std::vector<PD_Style*> * pStyles = nullptr;
 	m_pDocument->enumStyles(pStyles);
 	UT_ASSERT_HARMLESS( pStyles );
-	UT_sint32 iStyleCount = m_pDocument->getStyleCount();
+	UT_sint32 iStyleCount = static_cast<UT_sint32>(m_pDocument->getStyleCount());
 
 	for (k=0; (k < iStyleCount) && pStyles; k++)
 	{

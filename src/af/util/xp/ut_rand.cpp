@@ -384,7 +384,7 @@ srandom_r__ (unsigned int seed, struct UT_random_data *buf)
       word = 16807 * lo - 2836 * hi;
       if (word < 0)
 	word += 2147483647;
-      *++dst = word;
+      *++dst = static_cast<UT_sint32>(word);
     }
 
   buf->fptr = &state[buf->rand_sep];

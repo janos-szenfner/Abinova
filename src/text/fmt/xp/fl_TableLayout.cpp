@@ -1185,7 +1185,7 @@ void fl_TableLayout::_lookupProperties(const PP_AttrProp* pSectionAP)
 		//
 		double rel = UT_convertDimensionless(pszRelTableWidth);
 		m_dTableRelWidth = static_cast<double>(m_iTableWidth)*rel/100.;
-		m_iTableWidth = m_dTableRelWidth;
+		m_iTableWidth = static_cast<UT_sint32>(m_dTableRelWidth);
 	}
 
 	// This property defines the maximum extra margin that may be left at
@@ -1403,7 +1403,7 @@ void fl_TableLayout::_lookupProperties(const PP_AttrProp* pSectionAP)
 		xxx_UT_DEBUGMSG(("Processing Column width string %s \n",pszColumnProps));
 		m_vecColProps.clear();
 		UT_String sProps = pszColumnProps;
-		UT_sint32 sizes = sProps.size();
+		UT_sint32 sizes = static_cast<UT_sint32>(sProps.size());
 		UT_sint32 i =0;
 		UT_sint32 j =0;
 		while(i < sizes)
@@ -1460,7 +1460,7 @@ void fl_TableLayout::_lookupProperties(const PP_AttrProp* pSectionAP)
 		xxx_UT_DEBUGMSG(("Processing Column width string %s \n",pszRelColumnProps));
 		m_vecColProps.clear();
 		UT_String sProps = pszRelColumnProps;
-		UT_sint32 sizes = sProps.size();
+		UT_sint32 sizes = static_cast<UT_sint32>(sProps.size());
 		UT_sint32 i =0;
 		UT_sint32 j =0;
 		double tot = 0.0;
@@ -1495,7 +1495,7 @@ void fl_TableLayout::_lookupProperties(const PP_AttrProp* pSectionAP)
 		{
 			pColP = m_vecColProps[i].get();
 			UT_nonnull_or_continue(pColP);
-			pColP->m_iColWidth = static_cast<double>(m_iTableWidth)*pColP->m_dColRelWidth/tot;
+			pColP->m_iColWidth = static_cast<UT_sint32>(static_cast<double>(m_iTableWidth)*pColP->m_dColRelWidth/tot);
 		}
  	}
 
@@ -1564,7 +1564,7 @@ void fl_TableLayout::_lookupProperties(const PP_AttrProp* pSectionAP)
 */
 		xxx_UT_DEBUGMSG(("Processing Row Height string %s \n",pszRowHeights));
 		UT_String sProps = pszRowHeights;
-		UT_sint32 sizes = sProps.size();
+		UT_sint32 sizes = static_cast<UT_sint32>(sProps.size());
 		UT_sint32 i =0;
 		UT_sint32 j =0;
 		UT_sint32 iProp = 0;
@@ -2061,8 +2061,8 @@ void fl_CellLayout::setCellContainerProperties(fp_CellContainer * pCell)
 			UT_sint32 iHeight = pG->tlu(100);
 			if(m_pGraphicImage->getType() == FGT_Raster)
 			{
-				iWidth = pG->tlu(m_pGraphicImage->getWidth());
-				iHeight = pG->tlu(m_pGraphicImage->getHeight());
+				iWidth = pG->tlu(static_cast<UT_sint32>(m_pGraphicImage->getWidth()));
+				iHeight = pG->tlu(static_cast<UT_sint32>(m_pGraphicImage->getHeight()));
 			}
 			GR_Image * pImage = m_pGraphicImage->generateImage(pG,pAP,iWidth,iHeight);
 			m_iDocImageWidth = iWidth;

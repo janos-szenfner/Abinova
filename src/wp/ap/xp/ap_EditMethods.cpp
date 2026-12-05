@@ -6411,7 +6411,7 @@ static bool s_mathObjectToLinear(FV_View * pView, PT_DocPosition posObj,
 	UT_UCS4String u(sLatex.utf8_str());
 	UT_return_val_if_fail(u.length() > 0, false);
 	pView->cmdSelect(posObj, posObj + 1);
-	return pView->cmdCharInsert(u.ucs4_str(), u.length());
+	return pView->cmdCharInsert(u.ucs4_str(), static_cast<UT_uint32>(u.length()));
 }
 
 /*! LaTeX source of the math object whose fragment sits at pos */
@@ -7147,9 +7147,9 @@ static bool s_doHyperlinkDlg(FV_View * pView)
 				if (*szText && *szLink)
 				{
 					UT_UCS4String s(szText);
-					pView->cmdCharInsert(s.ucs4_str(), s.length());
+					pView->cmdCharInsert(s.ucs4_str(), static_cast<UT_uint32>(s.length()));
 					PT_DocPosition end = pView->getPoint();
-					pView->cmdSelect(end - s.length(), end);
+					pView->cmdSelect(static_cast<PT_DocPosition>(end - s.length()), end);
 					pView->cmdInsertHyperlink(szLink, szTitle);
 					pView->cmdUnselectSelection();
 					pView->setPoint(end);
@@ -9315,7 +9315,7 @@ Defun(insertWordArt)
 	pView->getDocument()->beginUserAtomicGlob();
 	pView->setCharFormat(atts);
 	UT_UCS4String s("Your text here");
-	pView->cmdCharInsert(s.ucs4_str(), s.length());
+	pView->cmdCharInsert(s.ucs4_str(), static_cast<UT_uint32>(s.length()));
 	pView->getDocument()->endUserAtomicGlob();
 	return true;
 }
@@ -9526,7 +9526,7 @@ Defun(refCaption)
 				f.size() > 2 ? f[2].c_str() : nullptr,
 				f.size() > 3 ? f[3].c_str() : nullptr,
 				f.size() > 4 && f[4] == "1",
-				f.size() > 5 ? strtoul(f[5].c_str(), nullptr, 10) : 0,
+				f.size() > 5 ? static_cast<UT_uint32>(strtoul(f[5].c_str(), nullptr, 10)) : 0,
 				f.size() > 6 ? f[6].c_str() : nullptr));
 }
 
@@ -15164,9 +15164,9 @@ static void s_insertFileLink(FV_View * pView, const char * uri,
 {
 	const char * base = UT_basename(displayPath);
 	UT_UCS4String s(base);
-	pView->cmdCharInsert(s.ucs4_str(), s.length());
+	pView->cmdCharInsert(s.ucs4_str(), static_cast<UT_uint32>(s.length()));
 	PT_DocPosition end = pView->getPoint();
-	PT_DocPosition start = end - s.length();
+	PT_DocPosition start = static_cast<PT_DocPosition>(end - s.length());
 	pView->cmdSelect(start, end);
 	pView->cmdInsertHyperlink(uri, base);
 	pView->cmdUnselectSelection();
@@ -20654,7 +20654,7 @@ static CmpResult s_compareDocsIntoFrame(PD_Document * pOrig,
 			pNewDoc->getBounds(true, p1);
 			--p1;
 			pNewView->moveInsPtTo(FV_DOCPOS_EOD);
-			pNewView->cmdCharInsert(run.ucs4_str(), run.length());
+			pNewView->cmdCharInsert(run.ucs4_str(), static_cast<UT_uint32>(run.length()));
 			PT_DocPosition p2 = 0;
 			pNewDoc->getBounds(true, p2);
 			--p2;
@@ -20666,7 +20666,7 @@ static CmpResult s_compareDocsIntoFrame(PD_Document * pOrig,
 		{
 			pNewDoc->setMarkRevisions(op == CMP_INS);
 			pNewView->moveInsPtTo(FV_DOCPOS_EOD);
-			pNewView->cmdCharInsert(run.ucs4_str(), run.length());
+			pNewView->cmdCharInsert(run.ucs4_str(), static_cast<UT_uint32>(run.length()));
 		}
 		run.clear();
 		bEmitted = true;
@@ -21290,7 +21290,7 @@ Defun1(revisionCombineDocuments)
 		if(s.empty())
 			continue;
 		pView->insertParagraphBreak();
-		pView->cmdCharInsert(s.ucs4_str(), s.length());
+		pView->cmdCharInsert(s.ucs4_str(), static_cast<UT_uint32>(s.length()));
 	}
 
 	if(!bMarkWasOn)

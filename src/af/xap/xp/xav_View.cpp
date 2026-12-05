@@ -60,7 +60,7 @@ XAP_Frame * AV_View::getParentData() const
 bool AV_View::addListener(AV_Listener * pListener, 
 							 AV_ListenerId * pListenerId)
 {
-	UT_sint32 kLimit = m_vecListeners.size();
+	UT_sint32 kLimit = static_cast<UT_sint32>(m_vecListeners.size());
 	UT_sint32 k;
 
 	// see if we can recycle a cell in the vector.
@@ -140,7 +140,7 @@ bool AV_View::notifyListeners(const AV_ChangeMask hint, void * pPrivateData)
 	// notify listeners of a change.
 		
 	AV_ListenerId lid;
-	AV_ListenerId lidCount = m_vecListeners.size();
+	AV_ListenerId lidCount = static_cast<AV_ListenerId>(m_vecListeners.size());
 
 	// for each listener in our vector, we send a notification.
 	// we step over null listners (for listeners which have been
@@ -191,7 +191,7 @@ void AV_View::setWindowSize(UT_sint32 width, UT_sint32 height)
 
 void AV_View::addScrollListener(AV_ScrollObj* pObj)
 {
-	UT_sint32 count = m_scrollListeners.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_scrollListeners.size());
 
 	for (UT_sint32 i = count-1; i >=0; i--)
 	{
@@ -210,7 +210,7 @@ void AV_View::addScrollListener(AV_ScrollObj* pObj)
 
 void AV_View::removeScrollListener(AV_ScrollObj* pObj)
 {
-	UT_sint32 count = m_scrollListeners.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_scrollListeners.size());
 
 	for (UT_sint32 i = count-1; i >=0; i--)
 	{
@@ -253,7 +253,7 @@ void AV_View::sendVerticalScrollEvent(UT_sint32 yoff, UT_sint32 ylimit)
 {
 	if(getWindowHeight() < getGraphics()->tlu(20))
 		return;
-	UT_sint32 count = m_scrollListeners.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_scrollListeners.size());
 
 	for (UT_sint32 i = 0; i < count; i++)
 	{
@@ -270,7 +270,7 @@ void AV_View::sendHorizontalScrollEvent(UT_sint32 xoff, UT_sint32 xlimit)
 	if(getWindowHeight() < getGraphics()->tlu(20))
 		return;
 
-	UT_sint32 count = m_scrollListeners.size();
+	UT_sint32 count = static_cast<UT_sint32>(m_scrollListeners.size());
 
 	for (UT_sint32 i = 0; i < count; i++)
 	{

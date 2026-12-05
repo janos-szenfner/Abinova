@@ -1464,7 +1464,7 @@ void fp_Run::draw(dg_DrawArgs* pDA)
 				}
 			}
 			UT_sint32 width = xRight-xLeft;
-			clip.set(xLeft,pDA->yoff-getLine()->getAscent(),width,getLine()->getHeight());
+			clip.set(xLeft,static_cast<UT_sint32>(pDA->yoff-getLine()->getAscent()),width,getLine()->getHeight());
 			bSetClip = true;
 			pDA->pG->setClipRect(&clip);
 			xxx_UT_DEBUGMSG(("draw cliprect left %d width %d \n",clip.left,clip.width));
@@ -1517,21 +1517,21 @@ void fp_Run::draw(dg_DrawArgs* pDA)
 					
 					if(r_type == PP_REVISION_ADDITION || r_type == PP_REVISION_ADDITION_AND_FMT)
 						{
-							painter.fillRect(s_fgColor,pDA->xoff, pDA->yoff + i2Du, iWidth, getGraphics()->tlu(1));
-							painter.fillRect(s_fgColor,pDA->xoff, pDA->yoff + i2Du + getGraphics()->tlu(2),
+							painter.fillRect(s_fgColor,pDA->xoff, static_cast<UT_sint32>(pDA->yoff + i2Du), iWidth, getGraphics()->tlu(1));
+							painter.fillRect(s_fgColor,pDA->xoff, static_cast<UT_sint32>(pDA->yoff + i2Du + getGraphics()->tlu(2)),
 											 iWidth, getGraphics()->tlu(1));
 							
 						}
 					else if(r_type == PP_REVISION_FMT_CHANGE)
 						{
 							// draw a thick line underneath
-							painter.fillRect(s_fgColor,pDA->xoff, pDA->yoff + i2Du, iWidth, getGraphics()->tlu(2));
+							painter.fillRect(s_fgColor,pDA->xoff, static_cast<UT_sint32>(pDA->yoff + i2Du), iWidth, getGraphics()->tlu(2));
 						}
 					else
 						{
 							// draw a strike-through line
 							
-							painter.fillRect(s_fgColor,pDA->xoff, pDA->yoff - m_iHeight/3,
+							painter.fillRect(s_fgColor,pDA->xoff, static_cast<UT_sint32>(pDA->yoff - m_iHeight/3),
 											 iWidth, getGraphics()->tlu(2));
 						}
 				}
@@ -1551,7 +1551,7 @@ void fp_Run::draw(dg_DrawArgs* pDA)
 								GR_Graphics::CAP_PROJECTING,
 								GR_Graphics::LINE_SOLID);
 
-				painter.drawLine(pDA->xoff, pDA->yoff + i2Du, pDA->xoff + m_iWidth, pDA->yoff + i2Du);
+				painter.drawLine(pDA->xoff, static_cast<UT_sint32>(pDA->yoff + i2Du), pDA->xoff + m_iWidth, static_cast<UT_sint32>(pDA->yoff + i2Du));
 		}
 		else
 		{
@@ -1584,7 +1584,7 @@ void fp_Run::draw(dg_DrawArgs* pDA)
 										  GR_Graphics::CAP_PROJECTING,
 										  GR_Graphics::LINE_ON_OFF_DASH);
 				
-					painter.drawLine(pDA->xoff, pDA->yoff + i2Du, pDA->xoff + m_iWidth, pDA->yoff + i2Du);
+					painter.drawLine(pDA->xoff, static_cast<UT_sint32>(pDA->yoff + i2Du), pDA->xoff + m_iWidth, static_cast<UT_sint32>(pDA->yoff + i2Du));
 					pG->setLineProperties(pG->tluD(1.0),
 										  GR_Graphics::JOIN_MITER,
 										  GR_Graphics::CAP_PROJECTING,
@@ -1602,7 +1602,7 @@ void fp_Run::draw(dg_DrawArgs* pDA)
 								GR_Graphics::CAP_PROJECTING,
 								GR_Graphics::LINE_DOTTED);
 
-		painter.drawLine(pDA->xoff, pDA->yoff + i2Du, pDA->xoff + m_iWidth, pDA->yoff + i2Du);
+		painter.drawLine(pDA->xoff, static_cast<UT_sint32>(pDA->yoff + i2Du), pDA->xoff + m_iWidth, static_cast<UT_sint32>(pDA->yoff + i2Du));
 
 	}
 	m_bIsCleared = false;
@@ -2477,7 +2477,7 @@ void fp_TabRun::_draw(dg_DrawArgs* pDA)
 	// need to clear full height of line, in case we had a selection
 
 	UT_sint32 iFillHeight2 = getLine()->getHeight();
-	UT_sint32 iFillTop = pDA->yoff - getLine()->getAscent();
+	UT_sint32 iFillTop = static_cast<UT_sint32>(pDA->yoff - getLine()->getAscent());
 
 	xxx_UT_DEBUGMSG(("iFillTop Tab %d YTopOfRun %d \n",iFillTop, pDA->yoff - getAscent()));
 	FV_View* pView = _getView();
@@ -2559,10 +2559,10 @@ void fp_TabRun::_draw(dg_DrawArgs* pDA)
 		i = 1;
 		cumWidth = 0;
 		FL_DocLayout * pLayout = getBlock()->getDocLayout();
-		UT_sint32 iTabTop = pDA->yoff - getAscent();
+		UT_sint32 iTabTop = static_cast<UT_sint32>(pDA->yoff - getAscent());
 		if(pG && pLayout->isQuickPrint() && pG->queryProperties(GR_Graphics::DGP_PAPER))
 		{
-				iTabTop = pDA->yoff - pG->getFontAscent(_getFont());
+				iTabTop = static_cast<UT_sint32>(pDA->yoff - pG->getFontAscent(_getFont()));
 		}
 		/* measureString(tmp, 1, 150, wid) wrote wid[0..149]; wid[150]
 		 * is never initialised so the loop must stop before it */
@@ -2577,7 +2577,7 @@ void fp_TabRun::_draw(dg_DrawArgs* pDA)
 //
 // Draw underline/overline/strikethough
 //
-	UT_sint32 yTopOfRun = pDA->yoff - getAscent()-1; // Hack to remove
+	UT_sint32 yTopOfRun = static_cast<UT_sint32>(pDA->yoff - getAscent()-1); // Hack to remove
 	                                                 //character dirt
 	drawDecors( xoff, yTopOfRun,pG);
 //
@@ -2816,7 +2816,7 @@ void fp_ForcedLineBreakRun::_draw(dg_DrawArgs* pDA)
 		iXoffText -= getWidth();
     }
 
-	iYoffText = pDA->yoff - iAscent;
+	iYoffText = static_cast<UT_sint32>(pDA->yoff - iAscent);
 	xxx_UT_DEBUGMSG(("fp_EndOfParagraphRun::draw: width %d\n", getWidth()));
 
 	if (bIsSelected)
@@ -3144,7 +3144,7 @@ void fp_BookmarkRun::_draw(dg_DrawArgs* pDA)
 
     UT_Point points[NPOINTS];
 
-	points[0].y = pDA->yoff;
+	points[0].y = static_cast<UT_sint32>(pDA->yoff);
 
 
    	if(m_bIsStart)
@@ -3314,7 +3314,7 @@ void fp_HyperlinkRun::_setTitleFromAPAttribute( const gchar* pAttrName )
 void fp_HyperlinkRun::_setTarget( const gchar * pTarget )
 {
     DELETEPV(m_pTarget);
-    UT_uint32 iTargetLen = strlen(pTarget);
+    UT_uint32 iTargetLen = static_cast<UT_uint32>(strlen(pTarget));
     m_pTarget = new gchar [iTargetLen + 1];
     strncpy(m_pTarget, pTarget, iTargetLen + 1);
 }
@@ -3322,7 +3322,7 @@ void fp_HyperlinkRun::_setTarget( const gchar * pTarget )
 void fp_HyperlinkRun::_setTitle( const gchar * pTitle )
 {
     DELETEPV(m_pTitle);
-    UT_uint32 iTitleLen = strlen(pTitle);
+    UT_uint32 iTitleLen = static_cast<UT_uint32>(strlen(pTitle));
     m_pTitle = new gchar [iTitleLen + 1];
     strncpy(m_pTitle, pTitle, iTitleLen + 1);
 }
@@ -3598,7 +3598,7 @@ void fp_EndOfParagraphRun::_draw(dg_DrawArgs* pDA)
 		m_iXoffText -= m_iDrawWidth;
 	}
 
-	m_iYoffText = pDA->yoff - iAscent;
+	m_iYoffText = static_cast<UT_uint32>(pDA->yoff - iAscent);
 	xxx_UT_DEBUGMSG(("fp_EndOfParagraphRun::draw: width %d\n", m_iDrawWidth));
 
 	if (bIsSelected)
@@ -3691,7 +3691,7 @@ static void s_applyInlineCrop(GR_Image *& rpImage, GR_Graphics * pG,
 		char * end = const_cast<char *>(szCrop);
 		for (int i = 0; i < 4; ++i)
 		{
-			c[i] = strtol(end, &end, 10);
+			c[i] = static_cast<double>(strtol(end, &end, 10));
 			if (i < 3 && !*end)
 				return;
 		}
@@ -4125,7 +4125,7 @@ void fp_ImageRun::_draw(dg_DrawArgs* pDA)
 				const char * label = "[ picture could not be displayed ]";
 				UT_UCS4String ulabel(label);
 				const UT_UCS4Char * ucs = ulabel.ucs4_str();
-				UT_uint32 len = ulabel.length();
+				UT_uint32 len = static_cast<UT_uint32>(ulabel.length());
 				UT_uint32 twidth = pG->measureString(ucs, 0, len, nullptr);
 				UT_uint32 ascent = pG->getFontAscent(pFont);
 				UT_uint32 fheight = ascent + pG->getFontDescent(pFont);
@@ -4671,7 +4671,7 @@ void fp_FieldRun::_defaultDraw(dg_DrawArgs* pDA)
 
 	getLine()->getScreenOffsets(this, xoff, yoff);
 
-	UT_sint32 iYdraw =  pDA->yoff - getAscent()-1;
+	UT_sint32 iYdraw =  static_cast<UT_sint32>(pDA->yoff - getAscent()-1);
 
 	if (m_fPosition == TEXT_POSITION_SUPERSCRIPT)
 	{
@@ -4734,7 +4734,7 @@ void fp_FieldRun::_defaultDraw(dg_DrawArgs* pDA)
 //
 // Draw underline/overline/strikethough
 //
-	UT_sint32 yTopOfRun = pDA->yoff - getAscent()-1; // Hack to remove
+	UT_sint32 yTopOfRun = static_cast<UT_sint32>(pDA->yoff - getAscent()-1); // Hack to remove
 	                                                 //character dirt
 	xxx_UT_DEBUGMSG(("xoff infield before drawdecors %d \n",pDA->xoff));
 	drawDecors( pDA->xoff, yTopOfRun,pG);
@@ -5242,7 +5242,7 @@ fp_FieldFootnoteRefRun::fp_FieldFootnoteRefRun(fl_BlockLayout* pBL, UT_uint32 iO
 		UT_DEBUGMSG(("fp_FieldFootnoteRefRun::fp_FieldFootnoteRefRun: Missing footnote-id attribute. Probably a malformed file.\n"));
 		return;
 	}
-	m_iPID = atol(footid);
+	m_iPID = static_cast<UT_uint32>(atol(footid));
 
 	// see bug 9793
 	_setDirection(pBL->getDominantDirection());
@@ -5300,7 +5300,7 @@ fp_FieldFootnoteAnchorRun::fp_FieldFootnoteAnchorRun(fl_BlockLayout* pBL, UT_uin
 		UT_DEBUGMSG(("fp_FieldFootnoteAnchorRun::fp_FieldFootnoteAnchorRun: Missing footnote-id attribute. Probably a malformed file.\n"));
 		return;
 	}
-	m_iPID = atol(footid);
+	m_iPID = static_cast<UT_uint32>(atol(footid));
 
 	// see bug 9793
 	_setDirection(pBL->getDominantDirection());
@@ -6027,7 +6027,7 @@ void fp_ForcedColumnBreakRun::_draw(dg_DrawArgs* pDA)
     pSS->getValueUTF8(AP_STRING_ID_BREAK_Column, s);
     UT_UCS4Char *pColumnBreak;
     UT_UCS4_cloneString_char(&pColumnBreak, s.c_str());
-	_drawTextLine(pDA->xoff,pDA->yoff+getLine()->getAscent(),iLineWidth,getLine()->getHeight(),pColumnBreak);
+	_drawTextLine(pDA->xoff,static_cast<UT_sint32>(pDA->yoff+getLine()->getAscent()),iLineWidth,getLine()->getHeight(),pColumnBreak);
     FREEP(pColumnBreak);
 }
 
@@ -6155,7 +6155,7 @@ void fp_ForcedPageBreakRun::_draw(dg_DrawArgs* pDA)
     UT_UCS4Char *pPageBreak;
     UT_UCS4_cloneString_char(&pPageBreak, s.c_str());
 
-	_drawTextLine(pDA->xoff,pDA->yoff+getLine()->getAscent(),iLineWidth,getLine()->getHeight(),pPageBreak);
+	_drawTextLine(pDA->xoff,static_cast<UT_sint32>(pDA->yoff+getLine()->getAscent()),iLineWidth,getLine()->getHeight(),pPageBreak);
     FREEP(pPageBreak);
 }
 

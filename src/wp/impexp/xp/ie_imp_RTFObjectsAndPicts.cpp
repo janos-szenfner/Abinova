@@ -110,7 +110,7 @@ bool IE_Imp_RTF::LoadPictData(PictFormat format, const char * image_name,
 				return false;
 			}
 
-			pic_byte = (pic_byte << bits_per_char) + digit;
+			pic_byte = static_cast<UT_Byte>((pic_byte << bits_per_char) + digit);
 
 			// if we have a complete byte, we put it in the buffer
 			if (--chLeft == 0)
@@ -221,10 +221,10 @@ bool IE_Imp_RTF::InsertImage (const FG_ConstGraphicPtr& pFG, const char * image_
 
 		if ( imgProps.bCrop )
 		{
-			cropt = imgProps.cropt / 1440.0f;
-			cropb = imgProps.cropb / 1440.0f;
-			cropl = imgProps.cropl / 1440.0f;
-			cropr = imgProps.cropr / 1440.0f;
+			cropt = static_cast<float>(imgProps.cropt) / 1440.0f;
+			cropb = static_cast<float>(imgProps.cropb) / 1440.0f;
+			cropl = static_cast<float>(imgProps.cropl) / 1440.0f;
+			cropr = static_cast<float>(imgProps.cropr) / 1440.0f;
 			resize1 = true;
 		}
 	  
@@ -421,7 +421,7 @@ bool IE_Imp_RTF::HandlePicture()
 					if (imageProps.sizeType == RTFProps_ImageProps::ipstNone) {
 						imageProps.sizeType = RTFProps_ImageProps::ipstGoal;
 					}
-					imageProps.wGoal = parameter;
+					imageProps.wGoal = static_cast<UT_uint16>(parameter);
 				}
 				break;
 			case RTF_KW_pichgoal:
@@ -430,7 +430,7 @@ bool IE_Imp_RTF::HandlePicture()
 					if (imageProps.sizeType == RTFProps_ImageProps::ipstNone) {
 						imageProps.sizeType = RTFProps_ImageProps::ipstGoal;
 					}
-					imageProps.hGoal = parameter;
+					imageProps.hGoal = static_cast<UT_uint16>(parameter);
 				}
 				break;
 			case RTF_KW_picscalex:

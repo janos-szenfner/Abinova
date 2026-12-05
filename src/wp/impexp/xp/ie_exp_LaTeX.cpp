@@ -568,7 +568,7 @@ void s_LaTeX_Listener::_openParagraph(PT_AttrPropIndex api)
 			
 			if (pAP->getProperty("text-indent", szIndent) && pAP->getProperty("margin-left", szLeft))
 			{
-				indent = UT_convertToDimension(szIndent, DIM_MM) + UT_convertToDimension(szLeft, DIM_MM);
+				indent = static_cast<int>(UT_convertToDimension(szIndent, DIM_MM) + UT_convertToDimension(szLeft, DIM_MM));
 				if (m_bInList)
 				{
 					xxx_UT_DEBUGMSG(("      indent = %d, m_Indent = %d\n", indent, m_Indent));
@@ -787,9 +787,9 @@ void s_LaTeX_Listener::_convertColor(UT_String& szDest, const char* pszColor)
 	}
 	UT_LocaleTransactor lt (LC_NUMERIC, "C");
 	UT_String_sprintf (szDest, "%.3f,%.3f,%.3f",
-			   strtol (&colors[0][0],nullptr,16)/255.,
-			   strtol (&colors[1][0],nullptr,16)/255.,
-			   strtol (&colors[2][0],nullptr,16)/255.);
+			   static_cast<double>(strtol (&colors[0][0],nullptr,16))/255.,
+			   static_cast<double>(strtol (&colors[1][0],nullptr,16))/255.,
+			   static_cast<double>(strtol (&colors[2][0],nullptr,16))/255.);
 }
 
 struct LaTeX_Font_Size
@@ -1130,7 +1130,7 @@ void s_LaTeX_Listener::_outputData(const UT_UCS4Char * data, UT_uint32 length)
 
 		if (m_bInSymbol)
 		{
-			if (_convertLettersToSymbols(*pData, subst))
+			if (_convertLettersToSymbols(static_cast<char>(*pData), subst))
 			{
 				while (*subst)
 					sBuf += *subst++;
@@ -1272,7 +1272,7 @@ void s_LaTeX_Listener::_outputData(const UT_UCS4Char * data, UT_uint32 length)
 		}
 	}
 
-	m_pie->write(sBuf.c_str(),sBuf.size());
+	m_pie->write(sBuf.c_str(),static_cast<UT_uint32>(sBuf.size()));
 }
 
 #define SUB(a,who) case a: subst = "\\(\\" who"\\)"; return true;

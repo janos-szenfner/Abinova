@@ -348,8 +348,8 @@ char * UT_convert(const char*	str,
 	gsize _bytes_read = 0, _bytes_written = 0;
 	char* result = g_convert(str, len, to_codeset, from_codeset, &_bytes_read, &_bytes_written, nullptr);
 
-	if (bytes_read_arg) *bytes_read_arg = _bytes_read;
-	if (bytes_written_arg) *bytes_written_arg = _bytes_written;
+	if (bytes_read_arg) *bytes_read_arg = static_cast<UT_uint32>(_bytes_read);
+	if (bytes_written_arg) *bytes_written_arg = static_cast<UT_uint32>(_bytes_written);
 
 	return result;
 }
@@ -367,8 +367,8 @@ char * UT_convert_cd(const char *str,
 	gsize _bytes_read = 0, _bytes_written = 0;
 	char* result = g_convert_with_iconv(str, len, static_cast<GIConv>(cd), &_bytes_read, &_bytes_written, nullptr);
 
-	if (bytes_read_arg) *bytes_read_arg = _bytes_read;
-	if (bytes_written_arg) *bytes_written_arg = _bytes_written;
+	if (bytes_read_arg) *bytes_read_arg = static_cast<UT_uint32>(_bytes_read);
+	if (bytes_written_arg) *bytes_written_arg = static_cast<UT_uint32>(_bytes_written);
 
 	return result;	
 }

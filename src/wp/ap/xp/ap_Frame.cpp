@@ -1000,7 +1000,7 @@ UT_sint32 AP_Frame::registerListener(AP_FrameListener* pListener)
 {
 	UT_return_val_if_fail(pListener, -1);
 	m_listeners.push_back(pListener); // TODO: look for gaps that we can reuse, caused by unregister calls - MARCM
-	return m_listeners.size()-1;
+	return static_cast<UT_sint32>(m_listeners.size()-1);
 }
 
 void AP_Frame::unregisterListener(UT_sint32 iListenerId)

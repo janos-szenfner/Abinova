@@ -881,7 +881,7 @@ UT_Error IE_Imp_OpenDocument::_parseStream (GsfInput* pInput, UT_XML & parser)
                 // caller owns pInput and unrefs it — do not unref here
                 return UT_ERROR;
             }
-            ret = parser.parse (reinterpret_cast<const char *>(data), len);
+            ret = parser.parse (reinterpret_cast<const char *>(data), static_cast<UT_uint32>(len));
         }
         // if there is an error we think we can recover.
         if(ret != UT_OK) {
