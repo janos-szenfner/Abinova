@@ -700,7 +700,7 @@ void AP_FormatTable_preview::drawImmediate(const UT_Rect* clip)
 
 	if(m_pFormatTable->getImage())
 	{
-		GR_Image * pImg = m_pFormatTable->getImage();
+		GR_Image * pImg;
 		auto & pFG = m_pFormatTable->getGraphic();
 		const char * szName = pFG->getDataId();
 		const UT_ConstByteBufPtr & pBB = pFG->getBuffer();

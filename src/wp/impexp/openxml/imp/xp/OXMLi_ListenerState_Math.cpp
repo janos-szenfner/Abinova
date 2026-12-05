@@ -50,7 +50,7 @@ void OXMLi_ListenerState_Math::startElement (OXMLi_StartElementRequest * rqst)
         if(val != nullptr)
         {
             m_pMathBB->append(reinterpret_cast<const UT_Byte *>(" m:val=\""), 8);
-            m_pMathBB->append(reinterpret_cast<const UT_Byte *>(val), static_cast<UT_uint32>(strlen(val)));
+            m_pMathBB->append(reinterpret_cast<const UT_Byte *>(val), static_cast<UT_uint32>(strlen(val)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
             m_pMathBB->append(reinterpret_cast<const UT_Byte *>("\""), 1);
         }
 

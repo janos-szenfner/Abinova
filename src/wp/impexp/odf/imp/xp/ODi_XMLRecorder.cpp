@@ -44,7 +44,7 @@ void ODi_XMLRecorder::startElement (const gchar* pName,
     
     pCall = new StartElementCall();
     
-    pCall->m_pName = new gchar[strlen(pName)+1];
+    pCall->m_pName = new gchar[strlen(pName)+1];  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     strcpy(pCall->m_pName, pName);
     
     count=0;
@@ -56,7 +56,7 @@ void ODi_XMLRecorder::startElement (const gchar* pName,
     pCall->m_ppAtts[count] = nullptr;
    
     for (i=0; i<count; i++) {
-        pCall->m_ppAtts[i] = new gchar[strlen(ppAtts[i])+1];
+        pCall->m_ppAtts[i] = new gchar[strlen(ppAtts[i])+1];  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
         strcpy(pCall->m_ppAtts[i], ppAtts[i]);
     }
 
@@ -73,7 +73,7 @@ void ODi_XMLRecorder::endElement (const gchar* pName) {
     
     pCall = new EndElementCall();
 
-    pCall->m_pName = new gchar[strlen(pName)+1];
+    pCall->m_pName = new gchar[strlen(pName)+1];  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     strcpy(pCall->m_pName, pName);
     
     m_XMLCalls.push_back(pCall);

@@ -51,7 +51,7 @@ _ev_convert (char * bufResult,
 	char *pl = bufResult;
 	const char *s = static_cast<const char *>(szString);
 
-	int len = static_cast<int>(strlen (szString));
+	int len = static_cast<int>(strlen (szString));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	int i;
 
 	for (i = 0; i < len; i++)

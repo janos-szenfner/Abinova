@@ -60,7 +60,7 @@ static std::string makeTgz(const char * dir,
 	char blk[BLK];
 	for (int i = 0; i < n; i++)
 	{
-		int len = static_cast<int>(strlen(entries[i][1]));
+		int len = static_cast<int>(strlen(entries[i][1]));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		tarHeader(blk, entries[i][0], len, '0');
 		gzwrite(gz, blk, BLK);
 		// data, padded to a 512 multiple

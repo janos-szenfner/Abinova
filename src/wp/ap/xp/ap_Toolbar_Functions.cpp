@@ -323,7 +323,7 @@ Defun_EV_GetToolbarItemState_Fn(ap_ToolbarGetState_Style)
 			{
 				static const char * sz2 ="None";
 				*pszState = sz2;
-				s = EV_TIS_UseString;
+				s = EV_TIS_UseString;  // NOSONAR cpp:S1854 — false positive: s survives to the return whenever the style query fails
 			}
 
 			if (sz)

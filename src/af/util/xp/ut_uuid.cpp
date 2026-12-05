@@ -109,7 +109,7 @@ bool  UT_UUID::_parse(const char * in, struct uuid &uuid) const
     UT_return_val_if_fail(in, false);
 
 	// verify this is valid uuid string
-    if(strlen(in) != 36)
+    if(strlen(in) != 36)  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
         return false;
 	
     for(i=0, cp = in; i <= 36; i++,cp++)

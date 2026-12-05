@@ -367,7 +367,7 @@ public:
     const UT_UCS4Char* begin() const;
     const UT_UCS4Char* end()   const;
 
-	const char * utf8_str ();
+	const char * utf8_str () const;
 
 private:
 	void _loadUtf8(const char * utf8_str, size_t bytelength); // implementation detail for the UTF-8 constructor

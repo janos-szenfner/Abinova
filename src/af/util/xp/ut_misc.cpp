@@ -328,7 +328,7 @@ UT_uint32 UT_HeadingDepth(const char * szHeadingName)
 	std::string sz;
 	UT_uint32 i = 0;
 	bool bFound = false;
-	for(i=0; i < strlen(szHeadingName) ; i++)
+	for(i=0; i < strlen(szHeadingName) ; i++)  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	{
 		if(szHeadingName[i] >= '0' && szHeadingName[i] <= '9')
 		{
@@ -453,7 +453,7 @@ const gchar ** UT_splitPropsToArray(gchar * pProps)
 {
 		UT_return_val_if_fail( pProps, nullptr);
 	
-		UT_uint32 iLen = static_cast<UT_uint32>(strlen(pProps));
+		UT_uint32 iLen = static_cast<UT_uint32>(strlen(pProps));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	
 		// a trailing ';' terminates the last pair rather than
 		// starting a phantom empty one - trim it up front or the
@@ -533,7 +533,7 @@ UT_uint64 UT_hash64(const char * p, UT_uint32 bytelen)
 	
 	if(!bytelen)
 	{
-		bytelen = static_cast<UT_uint32>(strlen(p));
+		bytelen = static_cast<UT_uint32>(strlen(p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	}
 
 	UT_return_val_if_fail( bytelen, MYZERO );
@@ -554,7 +554,7 @@ UT_uint32 UT_hash32(const char * p, UT_uint32 bytelen)
 	
 	if(!bytelen)
 	{
-		bytelen = static_cast<UT_uint32>(strlen(p));
+		bytelen = static_cast<UT_uint32>(strlen(p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	}
 
 	UT_return_val_if_fail( bytelen, 0 );

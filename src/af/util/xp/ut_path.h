@@ -46,6 +46,10 @@ class UT_UTF8String;
 
 // todo: deprecate me
 ABI_EXPORT const char* UT_basename(const char* path);
+/* non-const overload: basename of mutable storage is itself mutable */
+inline char* UT_basename(char* path) {
+	return const_cast<char*>(UT_basename(static_cast<const char*>(path)));  // NOSONAR cpp:S859 — const-overload idiom
+}
 
 ABI_EXPORT UT_UTF8String UT_go_basename(const char* uri);
 

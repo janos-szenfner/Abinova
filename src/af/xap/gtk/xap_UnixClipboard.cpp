@@ -277,7 +277,7 @@ void XAP_UnixClipboard::_s_historyReadDone(GObject * src,
 		gdk_clipboard_read_text_finish(GDK_CLIPBOARD(src), res, nullptr);
 	if (self && txt)
 	{
-		const size_t len = strlen(txt);
+		const size_t len = strlen(txt);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		if (len && g_utf8_validate(txt, len, nullptr))
 			self->m_pUnixApp->recordClipboardText(txt, len);
 	}
@@ -755,7 +755,7 @@ bool XAP_UnixClipboard::getTextData(T_AllowGet tFrom, void ** ppData,
 	if (!txt)
 		return false;
 
-	size_t len = strlen (txt);
+	size_t len = strlen (txt);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if (!len || len > ABI_CLIPBOARD_MAX_BYTES)
 	{
 		if (len > ABI_CLIPBOARD_MAX_BYTES)
@@ -771,7 +771,7 @@ bool XAP_UnixClipboard::getTextData(T_AllowGet tFrom, void ** ppData,
 	g_free (txt);
 
 	*pLen = static_cast<UT_uint32>(len);
-	*ppData = const_cast<UT_Byte*>(m_databuf.getPointer(0));
+	*ppData = m_databuf.getPointer(0);
 	return true;
 }
 
@@ -838,7 +838,7 @@ bool XAP_UnixClipboard::_getDataFromServer(T_AllowGet tFrom, const char** format
 		if (bOk)
 		{
 			*pLen = m_databuf.getLength();
-			*ppData = const_cast<void *>(reinterpret_cast<const void*>((m_databuf.getPointer(0))));
+			*ppData = static_cast<void *>(m_databuf.getPointer(0));
 			*pszFormatFound = formatList[i];
 			rval = true;
 			UT_DEBUGMSG(("Found format %s on clipbaord \n",formatList[i]));

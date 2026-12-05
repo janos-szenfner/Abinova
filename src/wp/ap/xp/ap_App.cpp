@@ -257,7 +257,7 @@ void AP_App::recoverAutosavedDocs()
 			char buf[4096];
 			if (fgets(buf, sizeof(buf), sf))
 			{
-				buf[strcspn(buf, "\r\n")] = 0;
+				buf[strcspn(buf, "\r\n")] = 0;  // NOSONAR cpp:S3519 — false positive: strcspn never exceeds strlen(buf), so the write is always inside the 4096-byte buffer
 				crashed = buf;
 			}
 			fclose(sf);
@@ -317,7 +317,7 @@ void AP_App::recoverAutosavedDocs()
 			if (info) {
 				char buf[4096];
 				if (fgets(buf, sizeof(buf), info)) {
-					buf[strcspn(buf, "\r\n")] = 0;
+					buf[strcspn(buf, "\r\n")] = 0;  // NOSONAR cpp:S3519 — false positive: strcspn never exceeds strlen(buf), so the write is always inside the 4096-byte buffer
 					orig = buf;
 				}
 				fclose(info);

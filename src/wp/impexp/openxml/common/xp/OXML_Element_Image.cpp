@@ -117,7 +117,7 @@ UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 						bool bSafeExt = false;
 						if (dot && dot[1])
 						{
-							size_t el = strlen(dot);
+							size_t el = strlen(dot);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 							bSafeExt = (el >= 2 && el <= 8);
 							for (size_t k = 1; bSafeExt && dot[k]; ++k)
 								bSafeExt = g_ascii_isalnum(dot[k]);

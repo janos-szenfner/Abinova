@@ -106,7 +106,7 @@ void AP_UnixBackstage::_invokeMethod(const char * szMethod,
 	AV_View * pView = m_pFrame ? m_pFrame->getCurrentView() : nullptr;
 	UT_return_if_fail(pView);
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	pEM->Fn(pView, &emcd);
 }
 
@@ -151,7 +151,7 @@ GtkWidget * AP_UnixBackstage::_navRow(const char * szLabel,
 	if (!bAction && szPage)
 	{
 		g_object_set_data(G_OBJECT(w), "abi-bs-page",
-						  const_cast<gpointer>(static_cast<const void *>(szPage)));
+						  const_cast<gpointer>(static_cast<const void *>(szPage)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 	}
 	else
 		g_object_set_data(G_OBJECT(w), "abi-bs-action",
@@ -265,7 +265,7 @@ GtkWidget * AP_UnixBackstage::_bigRow(const char * szLabel,
 	gtk_button_set_child(GTK_BUTTON(w), box);
 	if (szMethod)
 		g_object_set_data(G_OBJECT(w), "abi-bs-method",
-						  const_cast<gpointer>(
+						  const_cast<gpointer>(  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 							  static_cast<const void *>(szMethod)));
 	if (szData)
 		g_object_set_data_full(G_OBJECT(w), "abi-bs-data",

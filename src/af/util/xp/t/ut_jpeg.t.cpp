@@ -56,7 +56,7 @@ static std::string encodeJPEG(int w, int h, int comps, J_COLOR_SPACE cs,
 
 	while (cinfo.next_scanline < cinfo.image_height)
 	{
-		JSAMPROW row = const_cast<JSAMPROW>(
+		JSAMPROW row = const_cast<JSAMPROW>(  // NOSONAR cpp:S859 — compression only reads the scanline; libjpeg types the row mutable for the decompress path
 			reinterpret_cast<const JSAMPLE *>(pixels) +
 			cinfo.next_scanline * w * comps);
 		jpeg_write_scanlines(&cinfo, &row, 1);

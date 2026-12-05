@@ -1528,7 +1528,7 @@ void FV_View::_insertSectionBreak(void)
  */
 void FV_View::_getPageXandYOffset(const fp_Page* pThePage, UT_sint32& xoff, UT_sint32& yoff, bool bYOnly) const
 {
-	UT_sint32 iPageNumber = m_pLayout->findPage(const_cast<fp_Page*>(pThePage));
+	UT_sint32 iPageNumber = m_pLayout->findPage(pThePage);
 	if(iPageNumber < 0)
 	{
 		if (!bYOnly)
@@ -3037,7 +3037,7 @@ static gint s_utf8SkipChar(const gchar * utf8, gint bytePos)
 {
 	const gchar * next = utf8 + bytePos;
 	return *next ? static_cast<gint>(g_utf8_next_char(next) - utf8)
-				 : static_cast<gint>(strlen(utf8));
+				 : static_cast<gint>(strlen(utf8));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 }
 
 /*! Return the compiled pattern for the current find string, pattern

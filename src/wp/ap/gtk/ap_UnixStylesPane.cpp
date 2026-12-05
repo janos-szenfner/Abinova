@@ -97,7 +97,7 @@ std::string AP_UnixStylesPane::styleMarkup(const PD_Style * pStyle,
 		}
 	}
 	if (pStyle->getPropertyExpand("color", szVal) && szVal &&
-		strlen(szVal) == 6)
+		strlen(szVal) == 6)  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	{
 		open += "<span foreground='#";
 		open += szVal;
@@ -115,7 +115,7 @@ bool AP_UnixStylesPane::isListPseudoStyle(const char * szInternalName)
 {
 	if (!szInternalName)
 		return false;
-	const size_t len = strlen(szInternalName);
+	const size_t len = strlen(szInternalName);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	return len > 5 && !strcmp(szInternalName + len - 5, " List");
 }
 

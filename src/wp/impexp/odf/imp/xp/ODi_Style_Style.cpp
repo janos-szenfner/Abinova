@@ -1370,7 +1370,7 @@ bool ODi_Style_Style::_isValidDimensionString(const gchar* pString,
     gotDecimalSeparator = false;
     
     if (length == 0) {
-        length = static_cast<UT_uint32>(strlen(pString));
+        length = static_cast<UT_uint32>(strlen(pString));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     }
     
     if (length < 3) {

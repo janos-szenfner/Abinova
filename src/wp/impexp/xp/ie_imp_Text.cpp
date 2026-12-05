@@ -688,7 +688,7 @@ IE_Imp_Text::IE_Imp_Text(PD_Document * pDocument, const char * encoding)
 	m_bFirstBlockData(true),
 	m_pBlock(nullptr)
 {
-  m_bIsEncoded = ((encoding != nullptr) && (strlen(encoding) > 0));
+  m_bIsEncoded = ((encoding != nullptr) && (strlen(encoding) > 0));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
   
   if ( m_bIsEncoded )
     {

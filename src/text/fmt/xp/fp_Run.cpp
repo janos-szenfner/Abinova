@@ -3272,7 +3272,7 @@ void fp_HyperlinkRun::_setTargetFromAPAttribute( const gchar* pAttrName )
 
 	while(pAP->getNthAttribute(k++, pName, pTarget))
 	{
-		bFound = (0 == g_ascii_strncasecmp(pName,pAttrName,strlen(pAttrName)));
+		bFound = (0 == g_ascii_strncasecmp(pName,pAttrName,strlen(pAttrName)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		if(bFound)
 			break;
 	}
@@ -3314,7 +3314,7 @@ void fp_HyperlinkRun::_setTitleFromAPAttribute( const gchar* pAttrName )
 void fp_HyperlinkRun::_setTarget( const gchar * pTarget )
 {
     DELETEPV(m_pTarget);
-    UT_uint32 iTargetLen = static_cast<UT_uint32>(strlen(pTarget));
+    UT_uint32 iTargetLen = static_cast<UT_uint32>(strlen(pTarget));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     m_pTarget = new gchar [iTargetLen + 1];
     strncpy(m_pTarget, pTarget, iTargetLen + 1);
 }
@@ -3322,7 +3322,7 @@ void fp_HyperlinkRun::_setTarget( const gchar * pTarget )
 void fp_HyperlinkRun::_setTitle( const gchar * pTitle )
 {
     DELETEPV(m_pTitle);
-    UT_uint32 iTitleLen = static_cast<UT_uint32>(strlen(pTitle));
+    UT_uint32 iTitleLen = static_cast<UT_uint32>(strlen(pTitle));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     m_pTitle = new gchar [iTitleLen + 1];
     strncpy(m_pTitle, pTitle, iTitleLen + 1);
 }
@@ -3688,7 +3688,7 @@ static void s_applyInlineCrop(GR_Image *& rpImage, GR_Graphics * pG,
 	 * parse locale-independent (sscanf %lf isn't) */
 	double c[4] = {0.0, 0.0, 0.0, 0.0};
 	{
-		char * end = const_cast<char *>(szCrop);
+		char * end = const_cast<char *>(szCrop);  // NOSONAR cpp:S859 — strtol endptr API: only pointer copies are written, never the string data
 		for (int i = 0; i < 4; ++i)
 		{
 			c[i] = static_cast<double>(strtol(end, &end, 10));

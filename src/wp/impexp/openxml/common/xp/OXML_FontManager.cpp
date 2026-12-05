@@ -80,7 +80,7 @@ static const std::set<std::string> & s_installedFamilies()
  * first so an early call can't lose registrations. */
 static std::set<std::string> & s_mutableFamilies()
 {
-	return const_cast<std::set<std::string> &>(s_installedFamilies());
+	return const_cast<std::set<std::string> &>(s_installedFamilies());  // NOSONAR cpp:S859 — intentional mutable view of the snapshot, see comment above
 }
 
 static bool s_fontInstalled(const std::string & name)

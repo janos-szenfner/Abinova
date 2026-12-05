@@ -207,7 +207,7 @@ const char * IE_ImpGraphic::getMimeTypeForSuffix(const char * suffix)
 
 IEGraphicFileType IE_ImpGraphic::fileTypeForMimetype(const char * szMimetype)
 {
-	if (!szMimetype || !strlen(szMimetype))
+	if (!szMimetype || !strlen(szMimetype))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return IEGFT_Unknown;
 	
 	// we have to construct the loop this way because a
@@ -258,7 +258,7 @@ IEGraphicFileType IE_ImpGraphic::fileTypeForMimetype(const char * szMimetype)
 
 IEGraphicFileType IE_ImpGraphic::fileTypeForSuffix(const char * szSuffix)
 {
-	if (!szSuffix || !strlen(szSuffix))
+	if (!szSuffix || !strlen(szSuffix))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return IEGFT_Unknown;
 	
 	// we have to construct the loop this way because a

@@ -86,7 +86,7 @@ void ODi_Frame_ListenerState::startElement (const gchar* pName,
         }
 
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>("<"), 1);
-        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), static_cast<UT_uint32>(strlen(pName) - 5)); //build the mathml
+        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), static_cast<UT_uint32>(strlen(pName) - 5)); //build the mathml  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
         return;
     }
@@ -154,7 +154,7 @@ void ODi_Frame_ListenerState::endElement (const gchar* pName,
         }
 
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>("</"), 2);
-        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), static_cast<UT_uint32>(strlen(pName) - 5)); //build the mathml
+        m_pMathBB->append(reinterpret_cast<const UT_Byte *>(pName + 5), static_cast<UT_uint32>(strlen(pName) - 5)); //build the mathml  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
         m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
         return;
     }

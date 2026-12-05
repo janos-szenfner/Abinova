@@ -98,7 +98,7 @@ struct HeadlessOpsView
 			const char *nl = strchr(p, '\n');
 			ok = ok && pt->appendStrux(PTX_Block, PP_NOPROPS);
 			UT_UCS4String s(p, nl ? static_cast<size_t>(nl - p)
-								  : strlen(p));
+								  : strlen(p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			if (s.length())
 			{
 				ok = ok && pt->appendSpan(s.ucs4_str(),
@@ -595,9 +595,10 @@ TFTEST_MAIN("symbol, mathml and embed objects insert at the caret")
 	TFPASS(v->cmdInsertMathML("cov-math-1", v->getPoint()));
 
 	/* embed object: create a data item, update it, delete it */
-	UT_ConstByteBufPtr pBuf(new UT_ByteBuf);
 	static const UT_Byte payload[] = {'h','e','l','l','o'};
-	const_cast<UT_ByteBuf *>(pBuf.get())->append(payload, sizeof(payload));
+	UT_ByteBuf * pRawBuf = new UT_ByteBuf;
+	pRawBuf->append(payload, sizeof(payload));
+	UT_ConstByteBufPtr pBuf(pRawBuf);
 	TFPASS(v->cmdInsertEmbed(pBuf, v->getPoint(), "application/x-cov",
 						   "embed-type: cov-test"));
 

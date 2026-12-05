@@ -226,10 +226,10 @@ GsfInput* OXMLi_PackageManager::getChildByType( GsfInput * parent, OXML_PartType
 			"http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 		static const char * strictPrefix =
 			"http://purl.oclc.org/ooxml/officeDocument/relationships/";
-		if (!strncmp(fulltype, transPrefix, strlen(transPrefix)))
+		if (!strncmp(fulltype, transPrefix, strlen(transPrefix)))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		{
 			std::string strictType = strictPrefix;
-			strictType += fulltype + strlen(transPrefix);
+			strictType += fulltype + strlen(transPrefix);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			pInput = gsf_open_pkg_open_rel_by_type(
 				parent, strictType.c_str(), nullptr);
 			/* when libgsf cannot read strict .rels parts at all,

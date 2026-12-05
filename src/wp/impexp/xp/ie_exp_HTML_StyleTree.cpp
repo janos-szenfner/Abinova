@@ -232,7 +232,7 @@ bool IE_Exp_HTML_StyleTree::add(const gchar * _style_name, PD_Document * pDoc)
         basis->getAttribute(PT_NAME_ATTRIBUTE_NAME, parent_name) &&
         strcmp(_style_name, parent_name) != 0)
     {
-        parent = const_cast<IE_Exp_HTML_StyleTree*> (find(basis));
+        parent = find(basis);
         if (parent == nullptr)
         {
             const gchar * basis_name = nullptr;
@@ -250,7 +250,7 @@ bool IE_Exp_HTML_StyleTree::add(const gchar * _style_name, PD_Document * pDoc)
                 if (!add(basis_name, pDoc))
                     return false;
 
-                parent = const_cast<IE_Exp_HTML_StyleTree*> (find(basis));
+                parent = find(basis);
             }
         }
     }
@@ -274,15 +274,24 @@ void IE_Exp_HTML_StyleTree::inUse()
 
 const IE_Exp_HTML_StyleTree * IE_Exp_HTML_StyleTree::findAndUse(const gchar * _style_name)
 {
-    const IE_Exp_HTML_StyleTree * style_tree = find(_style_name);
+    IE_Exp_HTML_StyleTree * tree = find(_style_name);
 
-    if (style_tree)
-    {
-        IE_Exp_HTML_StyleTree * tree = const_cast<IE_Exp_HTML_StyleTree *> (style_tree);
+    if (tree)
         tree->inUse();
-    }
-    return style_tree;
+    return tree;
 }
+
+IE_Exp_HTML_StyleTree * IE_Exp_HTML_StyleTree::find(const gchar * style_name)
+{
+	// standard const-overload delegation: nodes are owned mutable tree state
+	return const_cast<IE_Exp_HTML_StyleTree*>(static_cast<const IE_Exp_HTML_StyleTree*>(this)->find(style_name));  // NOSONAR cpp:S859 — const-overload idiom on owned memory
+}
+
+IE_Exp_HTML_StyleTree * IE_Exp_HTML_StyleTree::find(PD_Style * style)
+{
+	return const_cast<IE_Exp_HTML_StyleTree*>(static_cast<const IE_Exp_HTML_StyleTree*>(this)->find(style));  // NOSONAR cpp:S859 — const-overload idiom on owned memory
+}
+
 
 const IE_Exp_HTML_StyleTree * IE_Exp_HTML_StyleTree::find(const gchar * _style_name) const
 {

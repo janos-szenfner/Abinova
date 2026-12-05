@@ -446,7 +446,7 @@ fp_Container* fp_Container::getColumn(void) const
 	{
 		pCon = pCon->getContainer();
 	}
-	return const_cast<fp_Container *>(pCon);
+	return const_cast<fp_Container *>(pCon);  // NOSONAR cpp:S859 — layout objects use logical constness; callers treat the container graph as mutable workspace
 }
 
 /*!

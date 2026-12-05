@@ -550,13 +550,13 @@ bool fb_LineBreaker::_splitAtOrBeforeThisRun(fp_Run *pCurrentRun, UT_sint32 iTra
 				*/
 				m_pLastRunToKeep = pOffendingRun->getPrevRun();
 
-				bFoundBreakAfter = true;
+				bFoundBreakAfter = true;  // NOSONAR cpp:S1854 — maintains the control-flow invariant checked by the UT_ASSERT below; only debug builds read it
 			}
 			else
 			{
 				// nothing else we can do but this.
 				m_pLastRunToKeep = pOffendingRun;
-				bFoundBreakAfter = true;
+				bFoundBreakAfter = true;  // NOSONAR cpp:S1854 — maintains the control-flow invariant checked by the UT_ASSERT below; only debug builds read it
 			}
 		}
 	}

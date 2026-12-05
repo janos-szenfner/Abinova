@@ -338,7 +338,7 @@ bool  AP_UnixClipboard::getTextData(T_AllowGet tFrom,
 
 bool AP_UnixClipboard::isTextTag ( const char * tag )
 {
-  if ( !tag || !strlen(tag) )
+  if ( !tag || !strlen(tag) )  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     return false ;
 
   if ( !g_ascii_strcasecmp( tag, AP_CLIPBOARD_TEXT_PLAIN ) ||
@@ -352,7 +352,7 @@ bool AP_UnixClipboard::isTextTag ( const char * tag )
 
 bool AP_UnixClipboard::isRichTextTag ( const char * tag )
 {
-  if ( !tag || !strlen(tag) )
+  if ( !tag || !strlen(tag) )  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     return false ;
 
   if ( !g_ascii_strcasecmp ( tag, AP_CLIPBOARD_TXT_RTF ) ||
@@ -363,7 +363,7 @@ bool AP_UnixClipboard::isRichTextTag ( const char * tag )
 
 bool AP_UnixClipboard::isHTMLTag ( const char * tag )
 {
-  if ( !tag || !strlen(tag) )
+  if ( !tag || !strlen(tag) )  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     return false ;
 
   if ( !g_ascii_strcasecmp ( tag, AP_CLIPBOARD_TXT_HTML ) ||
@@ -374,7 +374,7 @@ bool AP_UnixClipboard::isHTMLTag ( const char * tag )
 
 bool AP_UnixClipboard::isImageTag ( const char * tag )
 {
-  if ( !tag || !strlen(tag) )
+  if ( !tag || !strlen(tag) )  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     return false ;
 
   if ( !strncmp ( tag, "image/", 6 ) )

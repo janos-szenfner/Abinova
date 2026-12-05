@@ -3648,13 +3648,13 @@ bool fl_HdrFtrSectionLayout::doclistener_deleteStrux(const PX_ChangeRecord * pcr
 
 	if(pcr->getType()==PX_ChangeRecord::PXT_ChangeStrux)
 	{
-		PX_ChangeRecord_StruxChange * pcrxc = const_cast<PX_ChangeRecord_StruxChange *>(static_cast<const PX_ChangeRecord_StruxChange*>( pcr));
+		const PX_ChangeRecord_StruxChange * pcrxc = static_cast<const PX_ChangeRecord_StruxChange*>( pcr);
 		UT_UNUSED(pcrxc);
 		UT_ASSERT_HARMLESS( pcrxc->isRevisionDelete() );
 	}
 	else
 	{
-		PX_ChangeRecord_Strux * pcrx = const_cast<PX_ChangeRecord_Strux *>(static_cast<const PX_ChangeRecord_Strux*>( pcr));
+		const PX_ChangeRecord_Strux * pcrx = static_cast<const PX_ChangeRecord_Strux*>( pcr);
 		UT_UNUSED(pcrx);
 		UT_ASSERT(pcrx->getStruxType()==PTX_SectionHdrFtr);
 	}

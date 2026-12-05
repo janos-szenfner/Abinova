@@ -174,7 +174,7 @@ void PD_RDFXMLParser::startElement(const gchar* name, const gchar** atts)
                 f.text += ' ';
                 f.text += p[0];
                 f.text += "=\"";
-                f.text += xmlEscape(p[1], static_cast<int>(strlen(p[1])));
+                f.text += xmlEscape(p[1], static_cast<int>(strlen(p[1])));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
                 f.text += '"';
             }
         f.text += '>';

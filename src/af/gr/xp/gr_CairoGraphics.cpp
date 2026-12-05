@@ -2335,7 +2335,7 @@ UT_uint32 GR_CairoGraphics::XYToPosition(const GR_RenderInfo & ri, UT_sint32 x,
 	 * pass the end of it.
 	 */
 	pango_glyph_string_x_to_index(RI.m_pGlyphs,
-								  const_cast<char*>(pUtf8), // do not like this ...
+								  const_cast<char*>(pUtf8), // NOSONAR cpp:S859 — pango API takes non-const char* but never writes through it
 								  len,
 								  &(pItem->m_pi->analysis), 
 								  x_pos,
@@ -2365,8 +2365,8 @@ void GR_CairoGraphics::positionToXY(const GR_RenderInfo & ri,
 										UT_sint32& /*height*/, bool& /*bDirection*/) const
 {
 	UT_return_if_fail(ri.getType() == GRRI_CAIRO_PANGO);
-	GR_PangoRenderInfo & RI = const_cast<GR_PangoRenderInfo &>(static_cast<const GR_PangoRenderInfo &>( ri));
-	GR_CairoPangoItem * pItem = const_cast<GR_CairoPangoItem *>(static_cast<const GR_CairoPangoItem*>(RI.m_pItem));
+	GR_PangoRenderInfo & RI = const_cast<GR_PangoRenderInfo &>(static_cast<const GR_PangoRenderInfo &>( ri));  // NOSONAR cpp:S859 — the pango text iterator inside ri is advanced while measuring; the query is fused with iteration state
+	GR_CairoPangoItem * pItem = const_cast<GR_CairoPangoItem *>(static_cast<const GR_CairoPangoItem*>(RI.m_pItem));  // NOSONAR cpp:S859 — see above; pango item analysis is accessed through the mutable render-info design
   
 	if(!pItem)
 		return;
@@ -2423,7 +2423,7 @@ void GR_CairoGraphics::positionToXY(const GR_RenderInfo & ri,
 		iByteOffset = static_cast<UT_sint32>(pOffset - pUtf8);
 	
 	pango_glyph_string_index_to_x (RI.m_pGlyphs,
-								   const_cast<char*>(pUtf8), // do not like this ...
+								   const_cast<char*>(pUtf8), // NOSONAR cpp:S859 — pango API takes non-const char* but never writes through it
 								   static_cast<int>(utf8.byteLength()),
 								   &(pItem->m_pi->analysis), 
 								   iByteOffset,
@@ -2953,7 +2953,7 @@ void GR_CairoGraphics::setFont(const GR_Font * pFont)
 	UT_return_if_fail( pFont && pFont->getType() == GR_FONT_UNIX_PANGO);
 
 	//PangoFont * pf = (PangoFont*) pFont;
-	m_pPFont = const_cast<GR_PangoFont*>(static_cast<const GR_PangoFont*>(pFont));
+	m_pPFont = const_cast<GR_PangoFont*>(static_cast<const GR_PangoFont*>(pFont));  // NOSONAR cpp:S859 — reloadFont below genuinely mutates the shared font cache object; the const param typing is the mismatch
 
 	m_eSymbolFont = _symbolFontType(m_pPFont);
 		
@@ -4125,8 +4125,8 @@ const char* GR_PangoFont::getFamily() const
 bool GR_PangoRenderInfo::canAppend(GR_RenderInfo &ri) const
 {
 	GR_PangoRenderInfo & RI = static_cast<GR_PangoRenderInfo &>(ri);
-	GR_CairoPangoItem * pItem1 = const_cast<GR_CairoPangoItem *>(static_cast<const GR_CairoPangoItem*>(m_pItem));
-	GR_CairoPangoItem * pItem2 = const_cast<GR_CairoPangoItem *>(static_cast<const GR_CairoPangoItem*>(RI.m_pItem));
+	const GR_CairoPangoItem * pItem1 = static_cast<const GR_CairoPangoItem*>(m_pItem);
+	const GR_CairoPangoItem * pItem2 = static_cast<const GR_CairoPangoItem*>(RI.m_pItem);
 
 	/* Do not merger runs that have not been shapped yet */
 	if (!pItem1 || !pItem2)

@@ -153,7 +153,7 @@ void AP_UnixDialog_InsertBookmark::_setList(void)
 	}
 
 	GtkEntry *entry = GTK_ENTRY(m_entryBookmark);
-	if (getBookmark() && strlen(getBookmark()) > 0)
+	if (getBookmark() && strlen(getBookmark()) > 0)  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	{
 	    XAP_gtk_entry_set_text(GTK_EDITABLE(entry), getBookmark());
 	}

@@ -118,7 +118,7 @@ struct RevView
 			const char *nl = strchr(p, '\n');
 			ok = ok && pt->appendStrux(PTX_Block, PP_NOPROPS);
 			UT_UCS4String s(p, nl ? static_cast<size_t>(nl - p)
-								  : strlen(p));
+								  : strlen(p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			if (s.length())
 			{
 				ok = ok && pt->appendSpan(s.ucs4_str(),

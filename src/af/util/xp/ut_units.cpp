@@ -555,7 +555,7 @@ bool UT_isValidDimensionString(const char * sz, size_t max_length)
 	//        we should be able to handle that too.	
 	UT_LocaleTransactor t(LC_NUMERIC, "C");
 	
-	if (max_length > 0 && (strlen(sz) > max_length))
+	if (max_length > 0 && (strlen(sz) > max_length))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return false;
 	
 	const gchar* p = sz;

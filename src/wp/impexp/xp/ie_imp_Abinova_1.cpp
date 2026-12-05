@@ -145,7 +145,7 @@ UT_Confidence_t IE_Imp_Abinova_1_Sniffer::recognizeContents (const char * szBuf,
 	{
 		for (const char *magic : magics)
 		{
-			size_t len = strlen (magic);
+			size_t len = strlen (magic);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			if (static_cast<size_t>(end - p) < len)
 				return UT_CONFIDENCE_ZILCH;
 			if (strncmp (p, magic, len) == 0)

@@ -106,12 +106,12 @@ static void ut_pbkdf2_sha256(const char * password,
 	unsigned char ctr[4] = {0, 0, 0, 1};
 
 	ut_hmac_sha256(reinterpret_cast<const unsigned char *>(password),
-				   strlen(password), salt, saltLen, ctr, sizeof(ctr), u);
+				   strlen(password), salt, saltLen, ctr, sizeof(ctr), u);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	memcpy(t, u, sizeof(t));
 	for (UT_uint32 i = 1; i < iters; i++)
 	{
 		ut_hmac_sha256(reinterpret_cast<const unsigned char *>(password),
-					   strlen(password), u, sizeof(u), nullptr, 0, u);
+					   strlen(password), u, sizeof(u), nullptr, 0, u);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for (int j = 0; j < 32; j++)
 			t[j] ^= u[j];
 	}

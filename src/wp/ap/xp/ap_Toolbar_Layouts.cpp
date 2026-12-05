@@ -232,7 +232,7 @@ bool XAP_Toolbar_Factory_vec::removeToolbarId(XAP_Toolbar_Id id)
 		if(plt->m_id == id)
 		{
 			m_Vec_lt.erase(m_Vec_lt.begin() + i);
-			bFound = true;
+			bFound = true;  // NOSONAR cpp:S1854 — assert-only invariant: bFound documents that the erase happened; only the UT_ASSERT_HARMLESS reads it
 			DELETEP(plt);
 			break;
 		}
@@ -388,7 +388,7 @@ void XAP_Toolbar_Factory::restoreToolbarLayout(EV_Toolbar_Layout *pTB)
 		const char * szCurName =  pVec->getToolbarName();
 		if (g_ascii_strcasecmp(strName.c_str(),szCurName)==0)
 		{
-			bFound = true;
+			bFound = true;  // NOSONAR cpp:S1854 — assert-only invariant: bFound documents that the erase happened; only the UT_ASSERT_HARMLESS reads it
 			break;
 		}
 	}

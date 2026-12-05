@@ -174,7 +174,7 @@ XAP_Dialog * XAP_DialogFactory::requestDialog(XAP_Dialog_Id id)
 			}
 			else							// already present, reuse this object
 			{
-				pDialog = const_cast<XAP_Dialog *>(static_cast<const XAP_Dialog*>(m_vecDialogs[indexVec]));
+				pDialog = m_vecDialogs[indexVec];
 			}
 
 			// let the dialog object know that we are reusing it.

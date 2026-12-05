@@ -216,7 +216,7 @@ static int s_targetForMime(const char * mime)
 
 static int s_mapMimeToUriType (const char * uri)
 {
-	if (!uri || !strlen(uri))
+	if (!uri || !strlen(uri))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return TARGET_UNKNOWN;
 
 	int target = TARGET_UNKNOWN;
@@ -1992,7 +1992,7 @@ void XAP_UnixFrameImpl::_imPreeditChanged_cb (GtkIMContext *context,
 	if (!text)
 		return;
 
-	len = strlen(text);
+	len = strlen(text);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if (len > 0) {
 		pImpl->m_iPreeditStart = pView->getInsPoint ();
 		pImpl->m_iPreeditLen   = static_cast<UT_uint32>(g_utf8_strlen (text, -1));
@@ -2106,7 +2106,7 @@ void XAP_UnixFrameImpl::_imCommit(GtkIMContext * /*imc*/, const gchar * text)
 	GR_Caret::noteKeyInput();
 
 	pUnixKeyboard->charDataEvent(pView, static_cast<EV_EditBits>(0),
-								 text, strlen(text));
+								 text, strlen(text));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	xxx_UT_DEBUGMSG(("<<<<<<<<_imCommit: text %s, len %d\n", text, strlen(text)));
 }

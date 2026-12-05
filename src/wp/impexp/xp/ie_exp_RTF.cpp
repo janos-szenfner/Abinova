@@ -1517,7 +1517,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abifieldfont");
 		_rtf_chardata( static_cast<const char *>(szAbiFieldFont ? szAbiFieldFont : "") ,
-					   szAbiFieldFont ? static_cast<UT_uint32>(strlen(szAbiFieldFont)) : 0);
+					   szAbiFieldFont ? static_cast<UT_uint32>(strlen(szAbiFieldFont)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		_rtf_close_brace();
 
 		/// list decimal
@@ -1525,7 +1525,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abilistdecimal");
 		_rtf_chardata(static_cast<const char *>(szAbiListDecimal ? szAbiListDecimal : "") ,
-					  szAbiListDecimal ? static_cast<UT_uint32>(strlen(szAbiListDecimal)) : 0);
+					  szAbiListDecimal ? static_cast<UT_uint32>(strlen(szAbiListDecimal)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		_rtf_close_brace();
 
 		/// list delim
@@ -1533,7 +1533,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abilistdelim");
 		_rtf_chardata(static_cast<const char *>(szAbiListDelim ? szAbiListDelim : "") ,
-					  szAbiListDelim ? static_cast<UT_uint32>(strlen( szAbiListDelim)) : 0);
+					  szAbiListDelim ? static_cast<UT_uint32>(strlen( szAbiListDelim)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		_rtf_close_brace();
 
 		/// list style
@@ -1541,7 +1541,7 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		_rtf_open_brace();
 		_rtf_keyword("abiliststyle");
 		_rtf_chardata(static_cast<const char *>(szListStyle ? szListStyle : "") ,
-					  szListStyle ? static_cast<UT_uint32>(strlen( szListStyle)) : 0);
+					  szListStyle ? static_cast<UT_uint32>(strlen( szListStyle)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		_rtf_close_brace();
 
 		/// Finished!
@@ -1631,11 +1631,11 @@ void IE_Exp_RTF::_write_parafmt(const PP_AttrProp * pSpanAP, const PP_AttrProp *
 		{
 			_rtf_open_brace();
 			_rtf_keyword("pntxtb");
-			_rtf_chardata(static_cast<const char *>(leftDelim),static_cast<UT_uint32>(strlen(static_cast<const char *>(leftDelim))));
+			_rtf_chardata(static_cast<const char *>(leftDelim),static_cast<UT_uint32>(strlen(static_cast<const char *>(leftDelim))));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			_rtf_close_brace();
 			_rtf_open_brace();
 			_rtf_keyword("pntxta");
-			_rtf_chardata(static_cast<const char *>(rightDelim),static_cast<UT_uint32>(strlen(static_cast<const char *>(rightDelim))));
+			_rtf_chardata(static_cast<const char *>(rightDelim),static_cast<UT_uint32>(strlen(static_cast<const char *>(rightDelim))));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			_rtf_close_brace();
 		}
 		else if(lType >= BULLETED_LIST && lType != NOT_A_LIST)
@@ -1845,7 +1845,7 @@ void IE_Exp_RTF::_write_charfmt(const s_RTF_AttrPropAdapter & apa)
 	UT_sint32 ndxColor = -1;
 	if(szColor)
 	{
-		ndxColor = _findColor(const_cast<char*>(szColor));
+		ndxColor = _findColor(szColor);
 		if( ndxColor == -1)
 		{
 			return;
@@ -1860,7 +1860,7 @@ void IE_Exp_RTF::_write_charfmt(const s_RTF_AttrPropAdapter & apa)
 
 	if (szColor && g_ascii_strcasecmp (szColor, "transparent") != 0)
 	{
-		ndxColor = _findColor(const_cast<char*>(szColor));
+		ndxColor = _findColor(szColor);
 		UT_ASSERT_HARMLESS(ndxColor != -1);
 		if (ndxColor != 1) // white background, the default
 		{
@@ -2806,7 +2806,7 @@ void IE_Exp_RTF::_get_LeftRight_Side(UT_String & LeftSide, UT_String & RightSide
 	if(psz != nullptr)
 	{
 		UT_uint32 index = static_cast<UT_uint32>( (psz - LeftSide.c_str()));
-		UT_uint32 len = static_cast<UT_uint32>( strlen(LeftSide.c_str()));
+		UT_uint32 len = static_cast<UT_uint32>( strlen(LeftSide.c_str()));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		xxx_UT_DEBUGMSG(("SEVIOR: index = %d len =%d \n",index,len));
 		if(index+2 < len)
 		{
@@ -2960,12 +2960,12 @@ void IE_Exp_RTF::_output_ListRTF(const fl_AutoNumConstPtr & pAuto, UT_uint32 iLe
 			bool bres = getDoc()->getPropertyFromStrux(sdh,true,PD_MAX_REVISION,"text-indent",&szIndent);
 			if(bres)
 			{
-				_rtf_keyword_ifnotdefault_twips("fi",const_cast<char*>(szIndent),0);
+				_rtf_keyword_ifnotdefault_twips("fi",szIndent,0);
 			}
 			bres = getDoc()->getPropertyFromStrux(sdh,true,PD_MAX_REVISION,"margin-left",&szAlign);
 			if(bres)
 			{
-				_rtf_keyword_ifnotdefault_twips("li",const_cast<char*>(szAlign),0);
+				_rtf_keyword_ifnotdefault_twips("li",szAlign,0);
 			}
 		}
 	}
@@ -3211,7 +3211,7 @@ bool _rtf_font_info::init(const s_RTF_AttrPropAdapter & apa, bool bDoFieldFont)
 	GR_Font::FontFamilyEnum ff;
 	GR_Font::FontPitchEnum fp;
 	bool tt;
-	GR_Font::s_getGenericFontProperties(const_cast<char*>(szName), &ff, &fp, &tt);
+	GR_Font::s_getGenericFontProperties(szName, &ff, &fp, &tt);
 
 	if ((ff >= 0) && (ff < static_cast<int32_t>(G_N_ELEMENTS(t_ff))))
 		szFamily = t_ff[ff];

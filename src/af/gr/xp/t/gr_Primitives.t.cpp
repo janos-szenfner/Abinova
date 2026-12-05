@@ -772,7 +772,7 @@ TFTEST_MAIN("GR_Graphics misc queries")
 	TFPASS(pG->startPrint());
 	TFPASS(pG->startPage("p1", 1, true, 800, 600));
 	TFPASS(pG->endPrint());
-	pG->setPageSize(const_cast<char*>("A4"), 100, 200);
+	pG->setPageSize("A4", 100, 200);
 	pG->setPageCount(2);
 	pG->flush();
 	pG->invalidateCache();

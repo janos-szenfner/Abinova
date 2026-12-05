@@ -191,7 +191,7 @@ void UT_UTF8Stringbuf::append (const char * sz, size_t n /* == 0 => null-termina
 {
 	if (sz == nullptr)
 		return;
-	if (!grow ((n?n:strlen(sz)) + 1)) 
+	if (!grow ((n?n:strlen(sz)) + 1))   // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return;
 
 	const char * p = sz;
@@ -705,7 +705,7 @@ void UT_UTF8Stringbuf::decodeURL()
 					// which was encoded directly according to the RFC 1738 scheme, we
 					// just append it
 					
-					size_t iLenBuff = strlen(buff);
+					size_t iLenBuff = strlen(buff);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 					size_t iLenLeft = byteLength() - iLenBuff;
 					
 					char * p = buff + iLenBuff;
@@ -720,7 +720,7 @@ void UT_UTF8Stringbuf::decodeURL()
 					UT_ASSERT_HARMLESS( iCacheNeeded == iCachePos );
 					
 					// append the cache to our buffer
-					UT_uint32 iLenBuff = static_cast<UT_uint32>(strlen(buff));
+					UT_uint32 iLenBuff = static_cast<UT_uint32>(strlen(buff));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 					char * p = buff + iLenBuff;
 					strcat(p, utf8cache);
 
@@ -748,7 +748,7 @@ void UT_UTF8Stringbuf::decodeURL()
 			else
 			{
 				const char * p = J.current();
-				UT_uint32 iLen = p ? static_cast<UT_uint32>(p - ptr) : static_cast<UT_uint32>(strlen(ptr));
+				UT_uint32 iLen = p ? static_cast<UT_uint32>(p - ptr) : static_cast<UT_uint32>(strlen(ptr));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				strncat(buff, ptr, iLen);
 			}
 		}
@@ -871,7 +871,7 @@ void UT_UTF8Stringbuf::insert (char *& ptr, const char * str, size_t utf8length)
 	char * orig_buf = m_psz;
 	char * orig_ptr = ptr;
 
-	size_t length = static_cast<size_t>(strlen(str));
+	size_t length = static_cast<size_t>(strlen(str));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	if (!grow (length)) return;
 

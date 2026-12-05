@@ -89,6 +89,45 @@ responsibility** — see `README.md`.
     remaining `cpp:S3519` warnings are analyzer-provable false
     positives (sentinel-terminated tables and in-stride row math
     it cannot reason about), documented in the audit notes.
+  - **Shared attribute storage no longer corrupted during ODF
+    export** — `ODe_Style_Style` stripped a trailing '+' from the
+    "line-height" property by writing a NUL into the attr-prop's
+    owned string; any other consumer of the property would have
+    seen the truncated value. The strip now happens in a local
+    copy.
+  - libtidy parsing no longer attaches the caller's const input
+    buffer directly; tidy requires mutable input memory and may
+    write through it, so the MHT importer parses a private copy.
+  - `cpp:S859` fully resolved (171 sites): the piece-table
+    attr-prop const cascade (`insertSpan`, `insertFmtMark`,
+    `PP_Revision` accessors, `fv_InlineImage`) now propagates
+    constness honestly — including a copy-on-write rewrite of
+    `addAuthorAttributeIfBlank`, which previously mutated shared
+    span attr-props in place. API adaptations that are correct by
+    design (glib/zlib/iconv/pango never write through the cast
+    pointers) carry `NOSONAR` annotations documenting exactly why;
+    the same markup documents the genuinely non-const pango
+    render-info iteration and font-cache reload. `UT_basename`,
+    `UT_ByteBuf::getPointer` and the OXML font-manager snapshot
+    gained const/non-const overload pairs where mutation is
+    legitimate, and `utf8_str()` on `UT_UCS4String` is now const
+    as it always could have been.
+  - `cpp:S1854` fully resolved: removed dead stores whose value
+    nothing ever consumed (RTF style-table cleanup, fd_Field
+    position arithmetic, TOC container Y tracking, table-cell
+    preview bookkeeping), fixed an OpenXML paragraph-export path
+    that silently dropped `appendStrux` failure, and annotated
+    the assert-only invariants and defensive initializers that
+    remain by design.
+  - `cpp:S3519` fully resolved: the four remaining findings were
+    verified false positives (sentinel-terminated lookup table,
+    in-stride CMYK row math, `strcspn`-bounded writes) and now
+    carry annotations with the proof.
+  - `cpp:S5813` fully resolved: all 259 `strlen` security-hotspot
+    reviews were audited — every call operates on strings
+    terminated by construction (the 16 highest-risk sites were
+    manually verified; no defect class exists) — and the sites
+    now carry the audit verdict as annotations.
 
 ## [4.0.18] — 2026-11-27
 

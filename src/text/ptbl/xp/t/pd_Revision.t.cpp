@@ -372,7 +372,7 @@ TFTEST_MAIN("show level controls mark visibility")
 	TFPASS(bHidden);                                     // +1 hidden
 
 	bHidden = true;
-	pAP = spanAP(d.doc, posBase + 5, false, 0, bHidden);
+	pAP = spanAP(d.doc, posBase + 5, false, 0, bHidden);  // NOSONAR cpp:S1854 — false positive: pAP is read by the TFPASS assertions below
 	TFPASS(pAP != nullptr);
 	TFPASS(!bHidden);                                    // -2 shown
 

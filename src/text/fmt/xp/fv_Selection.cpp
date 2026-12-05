@@ -204,7 +204,7 @@ void FV_Selection::setTOCSelected(fl_TOCLayout * pTOCL)
 void FV_Selection::pasteRowOrCol(void)
 {
 	const pf_Frag_Strux* cellSDH, *tableSDH;
-	PT_DocPosition pos = m_pView->getPoint();
+	PT_DocPosition pos = m_pView->getPoint();  // NOSONAR cpp:S1854 — defensive initialization: every path reassigns pos before use, but the initializer keeps the control flow obviously total
 	if(m_iPrevSelectionMode == FV_SelectionMode_TableColumn)
 	{
 //

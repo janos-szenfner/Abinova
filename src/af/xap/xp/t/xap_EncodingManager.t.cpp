@@ -268,7 +268,7 @@ TFTEST_MAIN("XAP_EncodingManager localeinfo_combinations")
 	TFPASS(strncmp(pp[1], "presep", 6) == 0);
 	for (int i = 1; i < 5; i++)
 	{
-		const size_t l = strlen(pp[i]);
+		const size_t l = strlen(pp[i]);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		TFPASS(l >= 3 + 4 + 3); /* pre sep ... suf */
 		TFPASS(!strcmp(pp[i] + l - 3, "suf"));
 	}

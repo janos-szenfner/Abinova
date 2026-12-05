@@ -312,7 +312,7 @@ void UT_XML::setNameSpace (const char * xml_namespace)
   if (xml_namespace) m_namespace = g_strdup (xml_namespace);
 
   m_nslength = 0;
-  if (m_namespace) m_nslength = static_cast<int>(strlen (m_namespace));
+  if (m_namespace) m_nslength = static_cast<int>(strlen (m_namespace));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 }
 
 bool UT_XML::sniff (const UT_ByteBuf * pBB, const char * xml_type)

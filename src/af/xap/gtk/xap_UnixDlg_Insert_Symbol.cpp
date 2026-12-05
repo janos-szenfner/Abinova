@@ -659,7 +659,7 @@ GtkWidget * XAP_UnixDialog_Insert_Symbol::_constructWindow(void)
 	pSS->getValueUTF8(XAP_STRING_ID_DLG_Close, s);
 	abiAddButton (GTK_DIALOG(m_windowMain), s, BUTTON_CLOSE);
 	pSS->getValueUTF8(XAP_STRING_ID_DLG_Insert, s);
-	tmp = abiAddButton (GTK_DIALOG(m_windowMain), s, BUTTON_INSERT);
+	abiAddButton (GTK_DIALOG(m_windowMain), s, BUTTON_INSERT);
 
 	_connectSignals ();
 

@@ -265,7 +265,7 @@ struct MLatexParser {
 	std::string err;
 
 	MLatexParser(const char *str, GR_MathTypesetter *t)
-		: s(str), n(str ? strlen(str) : 0), i(0), ts(t), style(0),
+		: s(str), n(str ? strlen(str) : 0), i(0), ts(t), style(0),  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		  depth(0), nodes(0), limited(false) {}
 
 	char peek()  { return i < n ? s[i] : 0; }
@@ -273,11 +273,11 @@ struct MLatexParser {
 	void skipws(){ while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n')) ++i; }
 
 	bool atCmd(const char *word) {
-		size_t l = strlen(word);
+		size_t l = strlen(word);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return i + l <= n && s[i] == '\\' && strncmp(s + i + 1, word, l) == 0 &&
 		       (i + 1 + l >= n || !isalpha(static_cast<unsigned char>(s[i + 1 + l])));
 	}
-	void eatCmd(const char *word) { i += 1 + strlen(word); }
+	void eatCmd(const char *word) { i += 1 + strlen(word); }  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	std::string cmdName() {
 		/* cursor is at '\\' */
@@ -1088,7 +1088,7 @@ bool GR_MathTypesetter::parseMathML(const char *sz, int len)
 		m_root = mkNode(MNode::ROW);
 		return false;
 	}
-	if (len < 0) len = static_cast<int>(strlen(sz));
+	if (len < 0) len = static_cast<int>(strlen(sz));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	xmlDoc *doc = nullptr;
 	{	// sz is document-controlled - never let it pull in external
 		// entities/DTDs

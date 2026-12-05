@@ -47,7 +47,7 @@ static UT_ByteBufPtr bufOf(const char * s)
 {
 	UT_ByteBufPtr bb(new UT_ByteBuf);
 	bb->append(reinterpret_cast<const UT_Byte *>(s),
-			   static_cast<UT_uint32>(strlen(s)));
+			   static_cast<UT_uint32>(strlen(s)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	return bb;
 }
 

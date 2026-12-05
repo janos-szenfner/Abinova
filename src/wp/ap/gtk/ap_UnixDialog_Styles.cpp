@@ -1107,7 +1107,7 @@ bool AP_UnixDialog_Styles::event_Modify_OK(void)
 {
   const char * text = XAP_gtk_entry_get_text(GTK_EDITABLE(m_wStyleNameEntry));
 
-  if (!text || !strlen (text))
+  if (!text || !strlen (text))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     {
       // error message!
       const XAP_StringSet * pSS = m_pApp->getStringSet ();

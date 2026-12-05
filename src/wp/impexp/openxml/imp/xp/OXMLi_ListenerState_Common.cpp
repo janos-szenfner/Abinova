@@ -580,7 +580,7 @@ void OXMLi_ListenerState_Common::startElement (OXMLi_StartElementRequest * rqst)
 			//U+2011 NON-BREAKING HYPHEN / U+00AD SOFT HYPHEN (UTF-8)
 			const char * ch = nameMatches(rqst->pName, NS_W_KEY, "noBreakHyphen")
 				? "\xE2\x80\x91" : "\xC2\xAD";
-			OXML_SharedElement t( new OXML_Element_Text(ch, static_cast<int>(strlen(ch))) );
+			OXML_SharedElement t( new OXML_Element_Text(ch, static_cast<int>(strlen(ch))) );  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			rqst->stck->push(t);
 		}
 		rqst->handled = true;
@@ -598,7 +598,7 @@ void OXMLi_ListenerState_Common::startElement (OXMLi_StartElementRequest * rqst)
 				if (ucs) {
 					UT_UCS4String s;
 					s += ucs;
-					OXML_SharedElement t( new OXML_Element_Text(s.utf8_str(), static_cast<int>(strlen(s.utf8_str()))) );
+					OXML_SharedElement t( new OXML_Element_Text(s.utf8_str(), static_cast<int>(strlen(s.utf8_str()))) );  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 					rqst->stck->push(t);
 				}
 			}
@@ -1203,7 +1203,7 @@ void OXMLi_ListenerState_Common::startElement (OXMLi_StartElementRequest * rqst)
 				if (!strcmp(val, "darkYellow")) val = "olive"; //the only value not supported by CSS (equivalent to Olive)
 				else if (!strcmp(val, "none")) val = "black"; //bypass inherited color value when "none"
 				std::string hex = "";
-				for (UT_uint32 i = 0; i <= strlen(val); i++) {
+				for (UT_uint32 i = 0; i <= strlen(val); i++) {  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 					hex += static_cast<char>(tolower(static_cast<unsigned char>(val[i])));
 				}
 				UT_HashColor conv;

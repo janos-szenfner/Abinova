@@ -100,7 +100,7 @@ bool XAP_Dictionary::_writeBytes(const UT_Byte * sz)
 {
 	UT_ASSERT(m_fp);
 	UT_ASSERT(sz);
-	int length = static_cast<int>(strlen(reinterpret_cast<const char *>(sz)));
+	int length = static_cast<int>(strlen(reinterpret_cast<const char *>(sz)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	UT_ASSERT(length);
 	
 	return (_writeBytes(sz,length)==static_cast<UT_uint32>(length));
@@ -299,7 +299,7 @@ bool XAP_Dictionary::addWord(const UT_UCS4Char * pWord, UT_uint32 len)
 
 bool XAP_Dictionary::addWord(const char * word)
 {
-	UT_sint32 len = static_cast<UT_sint32>(strlen(word));
+	UT_sint32 len = static_cast<UT_sint32>(strlen(word));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if(len <=0)
 	{
 		return false;

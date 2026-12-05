@@ -895,7 +895,7 @@ void XAP_UnixDialog_FileOpenSaveAs::runModal(XAP_Frame * pFrame)
 		UT_ASSERT(g_strv_length(static_cast<gchar **>( m_szSuffixes)) == g_strv_length(static_cast<gchar **>( m_szDescriptions)));
 		
 		// measure one list, they should all be the same length
-		UT_uint32 end = g_strv_length(const_cast<gchar **>(reinterpret_cast<const gchar * const*>( m_szDescriptions)));
+		UT_uint32 end = g_strv_length(const_cast<gchar **>(reinterpret_cast<const gchar * const*>( m_szDescriptions)));  // NOSONAR cpp:S859 — g_strv_length only reads the array
 	  
 		for (UT_uint32 i = 0; i < end; i++)
 		{

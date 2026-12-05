@@ -501,7 +501,7 @@ UT_Error IE_ImpGraphic_GdkPixbuf::Initialize_PNG(void)
 	m_pPngBB = UT_ByteBufPtr(new UT_ByteBuf);  /* Byte Buffer for Converted Data */
 	
 	/* Setting up the Data Writing Function */
-	png_set_write_fn(m_pPNG, const_cast<void *>(reinterpret_cast<const void *>(m_pPngBB.get())),
+	png_set_write_fn(m_pPNG, const_cast<void *>(reinterpret_cast<const void *>(m_pPngBB.get())),  // NOSONAR cpp:S859 — libpng user pointer is passed back to our callback, never written by libpng
 					 _write_png, nullptr);
 	
 	return UT_OK;
@@ -712,7 +712,7 @@ UT_Confidence_t IE_ImpGraphicGdkPixbuf_Sniffer::recognizeContents(const char * s
 		return UT_CONFIDENCE_PERFECT;
 	}
 
-	if (_gdk_pixbuf_get_module(const_cast<guchar *>(reinterpret_cast<const guchar*>(szBuf)), iNum))
+	if (_gdk_pixbuf_get_module(const_cast<guchar *>(reinterpret_cast<const guchar*>(szBuf)), iNum))  // NOSONAR cpp:S859 — module prober only reads the signature bytes
 		return UT_CONFIDENCE_GOOD;
 	return UT_CONFIDENCE_ZILCH;
 }

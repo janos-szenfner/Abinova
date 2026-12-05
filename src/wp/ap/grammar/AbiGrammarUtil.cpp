@@ -63,7 +63,7 @@ PieceOfText::~PieceOfText(void)
 UT_sint32 PieceOfText::countWords(void)
 {
         const char * szSent = sText.utf8_str();
-	UT_sint32 totlen = static_cast<UT_sint32>(strlen(szSent));
+	UT_sint32 totlen = static_cast<UT_sint32>(strlen(szSent));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	bool bNewWord = false;
 	UT_sint32 i = 0;
 	for (i=0; i< totlen; i++) 

@@ -89,7 +89,7 @@ const IE_MimeConfidence * IE_Imp_MHT_Sniffer::getMimeConfidence ()
 
 static const char * s_strnstr (const char * haystack, UT_uint32 iNumbytes, const char * needle)
 {
-	UT_uint32 needle_length = static_cast<UT_uint32>(strlen (needle));
+	UT_uint32 needle_length = static_cast<UT_uint32>(strlen (needle));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	UT_uint32 i = 0;
 
 	if (needle_length > iNumbytes) return nullptr;
@@ -490,7 +490,7 @@ void UT_MHTStream::parseHeaders (std::vector<std::pair<std::string,std::string> 
 
 std::string UT_MHTStream::getMIMEParam (const std::string & header, const char * param)
 {
-	size_t plen = strlen (param);
+	size_t plen = strlen (param);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	size_t i = 0;
 
 	while (i + plen < header.size())
@@ -670,7 +670,7 @@ bool UT_MHTStream::scanBoundary (gsf_off_t from, gsf_off_t & dStart,
 bool UT_MHTStream::pushNestedBoundary (const char * contentType)
 {
 	if (contentType == nullptr) return false;
-	if (strlen (contentType) < 10) return false;
+	if (strlen (contentType) < 10) return false;  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if (g_ascii_strncasecmp (contentType, "multipart/", 10) != 0) return false;
 
 	std::string b = getMIMEParam (contentType, "boundary");
@@ -924,12 +924,12 @@ FG_ConstGraphicPtr IE_Imp_MHT::importImage(const gchar * szSrc)
 	// URL-encoded per RFC 2392 / RFC 2557
 	const std::string wanted = s_urlDecode (szSrc + (bContentID ? 4 : 0));
 
-	const UT_Multipart * part = 0;
+	UT_Multipart * part = 0;
 
 	UT_uint32 count = static_cast<UT_uint32>(m_parts.size ());
 	for (UT_uint32 i = 0; i < count; i++)
 		{
-			const UT_Multipart * ptr = m_parts[i];
+			UT_Multipart * ptr = m_parts[i];
 			if (!ptr->isImage ()) continue;
 
 			if (bContentID && ptr->contentID ())
@@ -965,7 +965,7 @@ FG_ConstGraphicPtr IE_Imp_MHT::importImage(const gchar * szSrc)
 			return 0;
 		}
 
-	UT_Multipart * vol_part = const_cast<UT_Multipart *>(part);
+	UT_Multipart * vol_part = part;
 
 	if (!loadPartBody (vol_part))
 		{

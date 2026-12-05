@@ -65,7 +65,7 @@ static void _call_edit_method(XAP_Frame * pFrame, const char * szMethod,
 	EV_EditMethod * pEM = pEMC->findEditMethodByName(szMethod);
 	UT_return_if_fail(pEM);
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	pEM->Fn(_doc_dialog_view(pFrame), &emcd);
 }
 

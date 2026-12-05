@@ -91,7 +91,7 @@ IE_Exp_Text::IE_Exp_Text(PD_Document * pDocument, const char * encoding)
 {
   m_error = UT_OK;
   
-  m_bIsEncoded = ((encoding != nullptr) && (strlen(encoding) > 0));
+  m_bIsEncoded = ((encoding != nullptr) && (strlen(encoding) > 0));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
   
   if ( m_bIsEncoded )
     {

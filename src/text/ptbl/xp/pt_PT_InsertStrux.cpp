@@ -458,12 +458,12 @@ bool pt_PieceTable::_realInsertStrux(PT_DocPosition dpos,
 	//
 	if((pfsContainer->getStruxType() == PTX_SectionTOC) && (pts != PTX_EndTOC))
 	{
-		bFoundContainer = _getStruxFromPosition(pfsContainer->getPos(),&pfsContainer);
+		_getStruxFromPosition(pfsContainer->getPos(),&pfsContainer);
 		dpos--;
 	}
 	if(isEndFootnote(pfsContainer))
 	{
-		bFoundContainer = _getStruxFromFragSkip(pfsContainer,&pfsContainer);
+		_getStruxFromFragSkip(pfsContainer,&pfsContainer);
 	}
 	// if we are inserting something similar to the previous strux,
 	// we will clone the attributes/properties; we assume that the

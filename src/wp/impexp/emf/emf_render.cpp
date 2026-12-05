@@ -644,8 +644,8 @@ private:
 	Font resolveFont(const DC & dc) const;
 
 	/* transform handling */
-	void logicalMatrix(cairo_matrix_t & m);
-	void windowMatrix(cairo_matrix_t & m);
+	void logicalMatrix(cairo_matrix_t & m) const;
+	void windowMatrix(cairo_matrix_t & m) const;
 	double devPerLogX() const;
 
 	/* drawing helpers */
@@ -691,7 +691,7 @@ private:
 /* ---- transform plumbing --------------------------------------- */
 
 /* window(logical) -> device matrix, honouring the map mode */
-void Player::windowMatrix(cairo_matrix_t & m)
+void Player::windowMatrix(cairo_matrix_t & m) const
 {
 	double sx = 1.0, sy = 1.0, tx = 0.0, ty = 0.0;
 	switch (m_dc.mapMode)
@@ -726,7 +726,7 @@ void Player::windowMatrix(cairo_matrix_t & m)
 }
 
 /* logical -> device, i.e. window * world */
-void Player::logicalMatrix(cairo_matrix_t & m)
+void Player::logicalMatrix(cairo_matrix_t & m) const
 {
 	cairo_matrix_t wnd, world;
 	windowMatrix(wnd);
@@ -741,7 +741,7 @@ void Player::logicalMatrix(cairo_matrix_t & m)
 double Player::devPerLogX() const
 {
 	cairo_matrix_t m;
-	const_cast<Player *>(this)->logicalMatrix(m);
+	logicalMatrix(m);
 	return std::sqrt(m.xx * m.xx + m.xy * m.xy);
 }
 

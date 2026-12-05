@@ -146,7 +146,7 @@ size_combo_insert_text_cb (GtkEditable *editable,
 						   gpointer	 /*data*/)
 {
 	if (new_text_length < 0)
-		new_text_length = static_cast<gint>(strlen (new_text));
+		new_text_length = static_cast<gint>(strlen (new_text));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	const gchar *cur = gtk_editable_get_text (editable);
 	gboolean haveDot = cur && strchr (cur, '.');

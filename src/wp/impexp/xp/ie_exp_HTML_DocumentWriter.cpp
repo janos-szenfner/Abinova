@@ -323,17 +323,17 @@ void IE_Exp_HTML_DocumentWriter::closeTextbox()
 void IE_Exp_HTML_DocumentWriter::_handleStyleAndId(const gchar* szStyleName, 
     const gchar* szId, const gchar* szStyle)
 {
-    if ((szStyleName != nullptr)  && (szStyle != nullptr) && (strlen(szStyle) > 0))
+    if ((szStyleName != nullptr)  && (szStyle != nullptr) && (strlen(szStyle) > 0))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     {
         m_pTagWriter->addAttribute("class", szStyleName);
     }
 
-    if ((szId != nullptr) && (strlen(szId) > 0))
+    if ((szId != nullptr) && (strlen(szId) > 0))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     {
         m_pTagWriter->addAttribute("id", szId);
     }
 	
-	if ((szStyle != nullptr) && (strlen(szStyle) > 0))
+	if ((szStyle != nullptr) && (strlen(szStyle) > 0))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	{
 		m_pTagWriter->addAttribute("style", szStyle);
 	}

@@ -58,7 +58,7 @@ void ODi_FontFaceDecls::startElement (const gchar* pName,
         if (pFontFamily) {
             std::string fontFamily = pFontFamily;
 
-            if ((pFontFamily[0] == '\'') && (pFontFamily[strlen(pFontFamily)-1] == '\'')) {
+            if ((pFontFamily[0] == '\'') && (pFontFamily[strlen(pFontFamily)-1] == '\'')) {  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
                 // e.g.:  Turns a "'Times New Roman'" into a "Times New Roman".
                 // OpenOffice.org sometimes adds those extra "'" surrounding the
                 // font family name if it's composed by more than one word.

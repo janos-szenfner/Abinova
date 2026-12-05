@@ -121,7 +121,7 @@ void AP_UnixDialog_MetaData::eventOK ()
 	
 	char * editable_txt = gtk_text_buffer_get_text ( buffer, &start, &end, FALSE );
 	
-	if (editable_txt && strlen(editable_txt))
+	if (editable_txt && strlen(editable_txt))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	{
 		setDescription ( editable_txt ) ;
 	}

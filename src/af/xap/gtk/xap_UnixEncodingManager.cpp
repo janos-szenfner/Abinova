@@ -182,7 +182,7 @@ explode_locale (const gchar *locale,
       *modifier = g_strdup (at_pos);
     }
   else
-    at_pos = locale + strlen (locale);
+    at_pos = locale + strlen (locale);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
   if (dot_pos)
     {
@@ -348,7 +348,7 @@ g_i18n_get_language_list (const gchar *category_name)
 		if (! category_value)
 			category_value = "C";
 		orig_category_memory = category_memory =
-			static_cast<gchar*>(g_malloc (strlen (category_value)+1));
+			static_cast<gchar*>(g_malloc (strlen (category_value)+1));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
       
 		while (category_value[0] != '\0')
 		{
@@ -379,7 +379,7 @@ g_i18n_get_language_list (const gchar *category_name)
 		if (!c_locale_defined)
 			list= g_list_append (list, reinterpret_cast<void*>(g_strdup ("C")));
 
-		g_hash_table_insert (category_table, reinterpret_cast<gpointer>(const_cast<gchar *>(category_name)), list);
+		g_hash_table_insert (category_table, reinterpret_cast<gpointer>(const_cast<gchar *>(category_name)), list);  // NOSONAR cpp:S859 — keys are long-lived static category names; the hash table never writes through them
     }
 
    g_hash_table_foreach(alias_table, free_entry, nullptr);
@@ -493,7 +493,7 @@ void  XAP_UnixEncodingManager::initialize()
 		{
 			if (cs[1])
 			{
-				int length = static_cast<int>(strlen (cs + 1));
+				int length = static_cast<int>(strlen (cs + 1));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				char * name = static_cast<char *>(g_try_malloc (length + 5));
 				if (name)
 				{

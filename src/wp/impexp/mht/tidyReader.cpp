@@ -73,16 +73,21 @@ bool TidyReader::openFile (const char * szFilename)
 		{
 			UT_DEBUGMSG(("parse HTML in buffer...\n"));
 
-			UT_Byte * buffer = const_cast<UT_Byte *>(m_buffer); // grr.
+			/* tidy requires a mutable input buffer and may write into
+			 * it; m_buffer is const memory owned by the caller, so
+			 * parse a private copy */
+			UT_Byte * copy = new UT_Byte[m_length];
+			memcpy(copy, m_buffer, m_length);
 
 			TidyBuffer inbuf;
 
 			tidyBufInit (&inbuf);
-			tidyBufAttach (&inbuf, buffer, static_cast<unsigned int>(m_length));
+			tidyBufAttach (&inbuf, copy, static_cast<unsigned int>(m_length));
 
 			parse_status = tidyParseBuffer (m_tidy, &inbuf);
 
 			tidyBufDetach (&inbuf);
+			delete [] copy;
 		}
 	else
 		{

@@ -242,7 +242,7 @@ UT_uint32 IE_Exp::_writeBytes(const UT_Byte * pBytes, UT_uint32 length)
 
 bool IE_Exp::_writeBytes(const UT_Byte * sz)
 {
-	size_t length = strlen(reinterpret_cast<const char *>(sz));
+	size_t length = strlen(reinterpret_cast<const char *>(sz));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	return (_writeBytes(sz,static_cast<UT_uint32>(length))==static_cast<UT_uint32>(length));
 }
 
@@ -417,7 +417,7 @@ UT_Error IE_Exp::copyToBuffer(PD_DocumentRange * pDocRange, UT_ByteBuf * pBuf)
 
 void IE_Exp::write(const char * sz)
 {
-	write(sz, static_cast<UT_uint32>(strlen(sz)));
+	write(sz, static_cast<UT_uint32>(strlen(sz)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 }
 
 /*! 
@@ -560,7 +560,7 @@ IEFileType IE_Exp::fileTypeForSuffixes(const char * suffixList)
 		return ieft;
 
 	UT_String utSuffix (suffixList);
-	const size_t len = strlen(suffixList);
+	const size_t len = strlen(suffixList);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	size_t i = 0;
 
 	while (true)

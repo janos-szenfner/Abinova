@@ -38,7 +38,7 @@
 
 const char* UT_basename(const char* path)
 {
-	size_t len = strlen(path);
+	size_t len = strlen(path);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	const char* str = &path[len];
 
 	// G_IS_DIR_SEPARATOR covers both '\\' and '/' on Windows

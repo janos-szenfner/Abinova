@@ -256,7 +256,7 @@ static void fv_writeTableProps(PD_Document * doc,
 	props.push_back(ABINOVA_TBL_LOOK_ATTR);
 	props.push_back(look.toString());
 	if (noUndo)
-		doc->changeStruxFmtNoUndo(PTC_SetFmt, const_cast<pf_Frag_Strux*>(t.tableSDH),
+		doc->changeStruxFmtNoUndo(PTC_SetFmt, const_cast<pf_Frag_Strux*>(t.tableSDH),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
 								  PP_NOPROPS, props);
 	else
 		doc->changeStruxFmt(PTC_AddFmt, t.posTable, t.posTable,
@@ -279,7 +279,7 @@ static void fv_applyStyleCells(PD_Document * doc,
 			continue;
 		PP_PropertyVector props = fv_propsVec(cp.cellProps);
 		if (noUndo)
-			doc->changeStruxFmtNoUndo(PTC_AddFmt, const_cast<pf_Frag_Strux*>(c.sdh),
+			doc->changeStruxFmtNoUndo(PTC_AddFmt, const_cast<pf_Frag_Strux*>(c.sdh),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
 									  PP_NOPROPS, props);
 		else
 			doc->changeStruxFmt(PTC_AddFmt, c.pos + 1, c.pos + 1,
@@ -620,7 +620,7 @@ void FV_View::cmdTableStylePreviewEnd()
 		if (!sc.sdh)
 			continue;
 		m_pDoc->changeStruxFmtNoUndo(PTC_SetExactly,
-									 const_cast<pf_Frag_Strux*>(sc.sdh),
+									 const_cast<pf_Frag_Strux*>(sc.sdh),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
 									 sc.attrs, sc.props);
 	}
 	const pf_Frag_Strux * tableSDH = s_preview.tableSDH;
@@ -633,7 +633,7 @@ void FV_View::cmdTableStylePreviewEnd()
 			ABINOVA_TBL_LOOK_ATTR, s_preview.oldLook
 		};
 		m_pDoc->changeStruxFmtNoUndo(PTC_SetFmt,
-									 const_cast<pf_Frag_Strux*>(tableSDH),
+									 const_cast<pf_Frag_Strux*>(tableSDH),  // NOSONAR cpp:S859 — piece-table lookups vend const handles to document-owned fragments that changeStruxFmtNoUndo legitimately mutates
 									 PP_NOPROPS, props);
 	}
 	m_pDoc->setDontImmediatelyLayout(false);

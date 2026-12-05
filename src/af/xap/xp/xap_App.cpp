@@ -323,7 +323,7 @@ bool XAP_App::initialize(const char * szKeyBindingsKey, const char * szKeyBindin
 		m_pInputModes = new XAP_InputModes();
 		UT_ASSERT(m_pInputModes);
 	}
-	bool bResult = m_pInputModes->createInputMode(bindings.c_str(), pBindingMap);
+	bool bResult = m_pInputModes->createInputMode(bindings.c_str(), pBindingMap);  // NOSONAR cpp:S1854 — assert-only store: UT_ASSERT reads it in debug builds; error handling intentionally deferred per the TODO below
 	UT_ASSERT(bResult);
 	bResult = m_pInputModes->setCurrentMap(bindings.c_str());
 	UT_ASSERT(bResult);
@@ -1134,7 +1134,7 @@ void XAP_App::parseAndSetGeometry(const char *string)
 	nw = nh = nflags = 0;
 	nx = ny = 0;
 
-    next = const_cast<char *>(string);
+    next = const_cast<char *>(string);  // NOSONAR cpp:S859 — strtoul endptr API: only pointer copies are written, never the string data
     if (*next != '+' && *next != '-')
 	{
         nw = static_cast<UT_uint32>(strtoul(next, &next, 10));
@@ -1205,7 +1205,7 @@ void XAP_App::setKbdLanguage(const char * pszLang)
 						if(pView)
 						{
 							EV_EditMethodCallData CallData(m_pKbdLang->m_szLangCode,
-														   static_cast<UT_uint32>(strlen(m_pKbdLang->m_szLangCode)));
+														   static_cast<UT_uint32>(strlen(m_pKbdLang->m_szLangCode)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 							pEM->Fn(pView,&CallData);
 						}

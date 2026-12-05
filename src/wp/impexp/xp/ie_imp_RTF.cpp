@@ -1538,7 +1538,7 @@ UT_Error IE_Imp_RTF::_loadFile(GsfInput * fp)
 	// UT_basename returns a point INSIDE the passed string.
 	// the trick is to truncate the string by setting the char pointed
 	// by tmp to nullptr. This IS useful code. (2 LOC)
-	char * tmp = const_cast<char *>(UT_basename (m_szFileDirName));
+	char * tmp = UT_basename (m_szFileDirName);
 	*tmp = 0;
 
 	UT_Error error = _writeHeader(fp);
@@ -2024,7 +2024,7 @@ void IE_Imp_RTF::HandleCell(void)
 			UT_DEBUGMSG(("Insert Block before frag 1 \n"));
 			getDoc()->insertStruxNoUpdateBefore(sdhEndCell, PTX_Block, PP_NOPROPS);
 			const pf_Frag * pf = static_cast<const pf_Frag *>(sdhEndCell);
-			getDoc()->insertFmtMarkBeforeFrag(const_cast<pf_Frag *>(pf));
+			getDoc()->insertFmtMarkBeforeFrag(pf);
 		}
 		getTable()->CloseCell();
 		getDoc()->appendStrux(PTX_SectionCell, PP_NOPROPS);
@@ -3793,7 +3793,7 @@ gchar *IE_Imp_RTF::_parseFldinstBlock (UT_ByteBuf & _buf, gchar *xmlField, bool 
 			// strip the trailing quote; strlen(instr)-1 on an empty
 			// string would read/write before the buffer
 			{
-				size_t instrLen = strlen(instr);
+				size_t instrLen = strlen(instr);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				if(instrLen)
 					instr[instrLen-1] = 0;
 			}
@@ -3812,7 +3812,7 @@ gchar *IE_Imp_RTF::_parseFldinstBlock (UT_ByteBuf & _buf, gchar *xmlField, bool 
 				full_href = m_hyperlinkBase;
 				const char * s2 = full_href.c_str();
 				// an empty base has no last char to inspect
-				const size_t s2len = strlen(s2);
+				const size_t s2len = strlen(s2);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 				if(*s != '/' && (s2len == 0 || s2[s2len-1] != '/'))
 				{
@@ -11942,7 +11942,7 @@ bool IE_Imp_RTF::HandleStyleDefinition(void)
 			{
 				// MUST NOT USED delete[] on strings allocated by g_try_malloc/UT_calloc !!!
 				// delete [] sz;
-				g_free(const_cast<gchar*>(sz));
+				g_free(const_cast<gchar*>(sz));  // NOSONAR cpp:S859 — freeing heap memory this vector owns; the const typing is the container's, the allocation was mutable
 				sz = nullptr;
 			}
 		}

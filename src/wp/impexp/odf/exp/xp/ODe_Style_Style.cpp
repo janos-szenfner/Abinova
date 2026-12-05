@@ -1213,12 +1213,14 @@ fetchAttributesFromAbiProps(const PP_AttrProp& rAP) {
     if (ok && pValue != nullptr) {
         UT_LocaleTransactor t(LC_NUMERIC, "C");
         if(strstr(pValue, "+")) { // "at least" spacing
-            int len = static_cast<int>(strlen(pValue));
+            int len = static_cast<int>(strlen(pValue));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
             if((len > 1) && (pValue[len - 1] == '+')) {
-               gchar* temp = const_cast<gchar*>(pValue);
+               /* never write into the attr-prop's shared property
+                * storage — strip the trailing '+' in a local copy */
+               std::string temp(pValue);
                temp[len-1] = '\0';
-               m_lineHeightAtLeast = UT_UTF8String_sprintf("%fin", UT_convertToDimension(temp, DIM_IN));
+               m_lineHeightAtLeast = UT_UTF8String_sprintf("%fin", UT_convertToDimension(temp.c_str(), DIM_IN));
                m_lineHeight.clear(); // make sure this is empty
             } else {
                 UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);
@@ -1754,7 +1756,7 @@ fetchAttributesFromAbiProps(const PP_AttrProp& rAP) {
             gchar strLanguage[4];
             gchar strCountry[3];
 
-            int len = static_cast<int>(strlen(pValue));
+            int len = static_cast<int>(strlen(pValue));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
             bool bLong = (len == 6);
             // Note: not all language codes are 5 characters (e.g. cop-EG)
             if ((len == 5) || bLong) {

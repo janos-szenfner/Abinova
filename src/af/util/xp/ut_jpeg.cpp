@@ -253,7 +253,7 @@ bool UT_JPEG_getRGBData(const UT_ConstByteBufPtr & pBB, UT_Byte* pDest,
 				{
 					UT_sint32 col = pixel * 4;
 
-					UT_Byte r = (pCYMK[col] * pCYMK[col+3] + 127) / 255;
+					UT_Byte r = (pCYMK[col] * pCYMK[col+3] + 127) / 255;  // NOSONAR cpp:S3519 — false positive: col = pixel*4 and col+3 stays inside the 4-stride CMYK row for pixel < output_width by construction
 					UT_Byte g = (pCYMK[col+1] * pCYMK[col+3] + 127) / 255;
 					UT_Byte b = (pCYMK[col+2] * pCYMK[col+3] + 127) / 255;
 

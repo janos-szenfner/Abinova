@@ -39,7 +39,7 @@
 void XAP_UnixDialog_Password::event_OK ()
 {
 	const char * txt = XAP_gtk_entry_get_text(GTK_EDITABLE(mTextEntry));
-	if (txt && strlen(txt)) {
+	if (txt && strlen(txt)) {  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		setPassword (txt);
 		setAnswer(XAP_Dialog_Password::a_OK);
 	} else {

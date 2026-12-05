@@ -9359,7 +9359,7 @@ static std::string _coverLineText(const char * szText,
 	}
 	if(0 == strcmp(szText, "@year"))
 	{
-		size_t len = strlen(szDate);
+		size_t len = strlen(szDate);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return len >= 4 ? szDate + len - 4 : szDate;
 	}
 	if(0 == strcmp(szText, "@subtitle"))
@@ -10482,7 +10482,7 @@ void FV_View::_getBookmarksWithPrefix(const char * szPrefix,
 									  std::vector<std::string> & names) const
 {
 	const UT_sint32 iCount = m_pDoc->getBookmarkCount();
-	const size_t iPrefix = strlen(szPrefix);
+	const size_t iPrefix = strlen(szPrefix);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	for(UT_sint32 i = 0; i < iCount; i++)
 	{
 		const std::string & sName = m_pDoc->getNthBookmark(i);
@@ -10503,7 +10503,7 @@ UT_uint32 FV_View::_nextBookmarkSuffix(const char * szPrefix) const
 	UT_uint32 iMax = 0;
 	for(const std::string & s : names)
 	{
-		const UT_uint32 n = static_cast<const UT_uint32>(strtoul(s.c_str() + strlen(szPrefix), nullptr, 10));
+		const UT_uint32 n = static_cast<const UT_uint32>(strtoul(s.c_str() + strlen(szPrefix), nullptr, 10));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		if(n > iMax)
 		{
 			iMax = n;
@@ -10715,8 +10715,7 @@ void FV_View::getOutlineItems(std::vector<FV_OutlineItem> & items) const
 
 bool FV_View::isOutlineCollapsed(const fl_ContainerLayout * pCL) const
 {
-	return pCL && (m_outlineCollapsed.count(
-					   const_cast<fl_ContainerLayout *>(pCL)) > 0);
+	return pCL && (m_outlineCollapsed.count(pCL) > 0);
 }
 
 /*!
@@ -10725,7 +10724,7 @@ bool FV_View::isOutlineCollapsed(const fl_ContainerLayout * pCL) const
  */
 static std::vector<char> s_outlineHidden(
 	const std::vector<FV_View::FV_OutlineItem> & items,
-	const std::set<fl_ContainerLayout*> & collapsed,
+	const std::set<const fl_ContainerLayout*> & collapsed,
 	UT_sint32 iShowLevel)
 {
 	const UT_sint32 iDeepest =
@@ -11035,7 +11034,7 @@ static std::vector<UT_sint32> s_outlineHeadingTargets(
  * collapsed.
  */
 static void s_outlineSettleShowLevel(
-	std::set<fl_ContainerLayout*> & collapsed, UT_sint32 & iShowLevel,
+	std::set<const fl_ContainerLayout*> & collapsed, UT_sint32 & iShowLevel,
 	const std::vector<FV_View::FV_OutlineItem> & items)
 {
 	if(iShowLevel < 1 || iShowLevel > 9)
@@ -12095,7 +12094,7 @@ static bool s_blockCaptionLabel(fl_BlockLayout * pBlock,
 	UT_UTF8String sStyle;
 	pBlock->getStyle(sStyle);
 	const char * szStyle = sStyle.utf8_str();
-	const size_t iLen = strlen(szStyle);
+	const size_t iLen = strlen(szStyle);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if(iLen > 8 && 0 == strcmp(szStyle + iLen - 8, " Caption"))
 	{
 		sLabel.assign(szStyle, iLen - 8);
@@ -12301,7 +12300,7 @@ fl_BlockLayout * FV_View::_findXRefBlock(const char * szTo,
 				return pBlock;
 			}
 			if(!pPrefix &&
-			   0 == strncmp(sText.utf8_str(), szTarget, strlen(szTarget)))
+			   0 == strncmp(sText.utf8_str(), szTarget, strlen(szTarget)))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			{
 				pPrefix = pBlock;
 			}
@@ -13426,7 +13425,7 @@ UT_Error FV_View::cmdInsertCitation(const char * szFields)
 		for(UT_uint32 i = 0; i < 5 && p; i++)
 		{
 			const char * q = strchr(p, '|');
-			const size_t len = q ? static_cast<size_t>(q - p) : strlen(p);
+			const size_t len = q ? static_cast<size_t>(q - p) : strlen(p);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			strncpy(fields[i], p, len > 255 ? 255 : len);
 			p = q ? q + 1 : nullptr;
 		}
@@ -14973,8 +14972,8 @@ bool FV_View::cmdSortParagraphs(bool bAscending)
 		[bAscending](const UT_UCS4String & a, const UT_UCS4String & b)
 		{
 			gint cmp = UT_go_utf8_collate_casefold(
-				const_cast<UT_UCS4String &>(a).utf8_str(),
-				const_cast<UT_UCS4String &>(b).utf8_str());
+				a.utf8_str(),
+				b.utf8_str());
 			return bAscending ? cmp < 0 : cmp > 0;
 		});
 

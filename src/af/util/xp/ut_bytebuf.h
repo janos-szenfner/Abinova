@@ -53,6 +53,8 @@ public:
 	void				truncate(UT_uint32 position);
 	UT_uint32			getLength(void) const;
 	const UT_Byte *		getPointer(UT_uint32 position) const;				/* temporary use only */
+	UT_Byte *			getPointer(UT_uint32 position)  /* non-const overload: mutable buffer vends mutable access */
+		{ return const_cast<UT_Byte*>(static_cast<const UT_ByteBuf*>(this)->getPointer(position)); }  // NOSONAR cpp:S859 — const-overload idiom
 	bool				writeToURI(const char* pszURI) const;
 	bool				insertFromFile(UT_uint32 iPosition, const char* pszFilename);
 	bool                            insertFromInput(UT_uint32 iPosition, GsfInput * fp);

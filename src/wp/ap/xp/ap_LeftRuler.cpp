@@ -1772,7 +1772,7 @@ void AP_LeftRuler::drawImmediateLU(const UT_Rect *clip)
 
 				sprintf(buf, "%d", n);
 				UT_UCS4_strcpy_char(span, buf);
-				UT_uint32 len = static_cast<UT_uint32>(strlen(buf));
+				UT_uint32 len = static_cast<UT_uint32>(strlen(buf));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				UT_uint32 w = m_pG->measureString(span, 0, len,
 								  nullptr) *
 				    100 / m_pG->getZoomPercentage();
@@ -1813,7 +1813,7 @@ void AP_LeftRuler::drawImmediateLU(const UT_Rect *clip)
 
 				sprintf(buf, "%d", n);
 				UT_UCS4_strcpy_char(span, buf);
-				UT_uint32 len = static_cast<UT_uint32>(strlen(buf));
+				UT_uint32 len = static_cast<UT_uint32>(strlen(buf));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 				UT_uint32 w = m_pG->measureString(span,
 								  0,

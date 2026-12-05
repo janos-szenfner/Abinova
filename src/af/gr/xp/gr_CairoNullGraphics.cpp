@@ -211,7 +211,7 @@ void CairoNull_Graphics::fillRect(GR_Color3D /*c*/, UT_Rect & /*r*/)
 {
 }
 
-void CairoNull_Graphics::setPageSize(char*, UT_uint32, UT_uint32)
+void CairoNull_Graphics::setPageSize(const char*, UT_uint32, UT_uint32)
 {
 }
 

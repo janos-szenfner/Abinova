@@ -412,7 +412,7 @@ UT_Error OXML_Element_Field::serializeProperties(IE_Exp_OpenXML* /*exporter*/)
 
 UT_Error OXML_Element_Field::addToPT(PD_Document * pDocument)
 {
-	const char* format = "";
+	const char* format = "";  // NOSONAR cpp:S1854 — defensive default: keeps behavior total if fieldType ever holds a value outside the switch
 	
 	switch(fieldType)
 	{

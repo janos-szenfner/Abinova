@@ -596,7 +596,7 @@ void XAP_UnixHelpWindow::_runSearch(const char * query)
 		/* ~70 chars of context around the first match */
 		size_t pos = hit - folded;
 		size_t b = pos > 40 ? pos - 40 : 0;
-		size_t e = std::min(pos + strlen(needle) + 70, strlen(folded));
+		size_t e = std::min(pos + strlen(needle) + 70, strlen(folded));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		std::string snip = std::string(folded).substr(b, e - b);
 		gtk_text_buffer_insert(buf, &iter, "    ", -1);
 		gtk_text_buffer_insert(buf, &iter, snip.c_str(), -1);

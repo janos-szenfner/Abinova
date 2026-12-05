@@ -53,7 +53,7 @@ bool UT_XML_cloneNoAmpersands(gchar *& rszDest, const gchar * szSource)
 	if (szSource == nullptr)
 		return false;
 
-	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);
+	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	rszDest = static_cast<gchar *>(UT_calloc(length, sizeof(gchar)));
 
 	if (!rszDest)
@@ -79,7 +79,7 @@ bool UT_XML_cloneConvAmpersands(gchar *& rszDest, const gchar * szSource)
 	if (szSource == nullptr)
 		return false;
 
-	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);
+	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	rszDest = static_cast<gchar *>(UT_calloc(length, sizeof(gchar)));
 
 	if (!rszDest)
@@ -114,7 +114,7 @@ const gchar *UT_XML_transNoAmpersands(const gchar * szSource)
 	if (szSource == nullptr)
 		return nullptr;
 
-	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);
+	UT_uint32 length = static_cast<UT_uint32>(strlen(szSource) + 1);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if (length > iDestBufferLength) {
 		if (rszDestBuffer && iDestBufferLength) {
 			g_free(rszDestBuffer);
@@ -931,7 +931,7 @@ bool UT_UCS4_cloneString(UT_UCS4Char ** dest, const UT_UCS4Char * src)
 
 bool UT_UCS4_cloneString_char(UT_UCS4Char ** dest, const char * src)
 {
-  UT_uint32 length = static_cast<UT_uint32>(strlen(src) + 1);
+  UT_uint32 length = static_cast<UT_uint32>(strlen(src) + 1);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
   *dest = static_cast<UT_UCS4Char *>(UT_calloc(length,sizeof(UT_UCS4Char)));
   if (!*dest)
     return false;

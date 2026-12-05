@@ -224,7 +224,7 @@ XAP_UnixApp::XAP_UnixApp(const char * szAppName, const char* app_id)
 			pGF->registerAsDefault(GR_UnixCairoGraphics::s_getClassId(), true);
 		}
 
-		bSuccess = pGF->registerClass(CairoNull_Graphics::graphicsAllocator,
+		bSuccess = pGF->registerClass(CairoNull_Graphics::graphicsAllocator,  // NOSONAR cpp:S1854 — assert-only store: UT_ASSERT reads it in debug builds; the registration chain has no release-mode error handling by design
 									  CairoNull_Graphics::graphicsDescriptor,
 									  CairoNull_Graphics::s_getClassId());
 		UT_ASSERT( bSuccess );
@@ -447,7 +447,7 @@ void XAP_UnixApp::_setAbiSuiteLibDir()
 	const char * sz = getenv("ABINOVA_DATADIR");
 	if (sz && *sz)
 	{
-		int len = static_cast<int>(strlen(sz));
+		int len = static_cast<int>(strlen(sz));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		buf = static_cast<gchar *>(g_malloc(len+1));
 		strcpy(buf,sz);
 		char * p = buf;

@@ -88,7 +88,6 @@ void ODi_Style_List::startElement (const gchar* pName, const gchar** ppAtts,
     else if(!strcmp("text:outline-level-style", pName))
     {
 	xxx_UT_DEBUGMSG(("Found outline-level-style \n"));
-        pVal = UT_getAttribute ("style:num-format", ppAtts);
 	pLevelStyle = new ODi_Numbered_ListLevelStyle(m_rElementStack);
 	m_levelStyles.push_back(pLevelStyle);
         rAction.pushState(pLevelStyle, false);

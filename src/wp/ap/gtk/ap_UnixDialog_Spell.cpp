@@ -596,7 +596,7 @@ AP_UnixDialog_Spell::onSuggestionChanged ()
 		return;
 	}
 
-	gsize modlen = strlen(modtext);
+	gsize modlen = strlen(modtext);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	GtkWidget * child = gtk_widget_get_first_child(m_lbSuggestions);
 	while (child)

@@ -601,7 +601,6 @@ void AP_UnixDialog_Columns::_constructWindowContents(GtkWidget * windowColumns)
 	{
 		if(height > width)
 		{
-			rat = static_cast<gint>( 100.0 *height/width);
 			gtk_widget_set_size_request (wPreviewArea, 100, -1); // was -2
 		}
 		else

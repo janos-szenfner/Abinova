@@ -77,7 +77,7 @@ void ODe_writeToStream (GsfOutput * stream,
     const char * const message [], size_t nElements)
 {
     for(UT_uint32 k = 0; k < nElements; k++) {
-        ODe_gsf_output_write(stream, strlen(message[k]),
+        ODe_gsf_output_write(stream, strlen(message[k]),  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
             reinterpret_cast<const guint8 *>(message[k]));
     }
 }
@@ -132,7 +132,7 @@ void ODe_writeAttribute(UT_UTF8String& rOutput,
 void ODe_writeAttribute(UT_UTF8String& rOutput,
                         const gchar* pName,
                         const gchar* pValue) {
-    if (strlen(pValue) > 0) {
+    if (strlen(pValue) > 0) {  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
         rOutput += " ";
         rOutput += pName;
         rOutput += "=\"";

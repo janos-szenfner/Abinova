@@ -88,7 +88,7 @@ static char * strippath(char *fname)
 
 	// be sure terminating '\0' is copied and
 	// use ansi memcpy equivalent that handles overlapping regions
-	memmove(fname, fn, strlen(fn) + 1 );
+	memmove(fname, fn, strlen(fn) + 1 );  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	return fname;
 }

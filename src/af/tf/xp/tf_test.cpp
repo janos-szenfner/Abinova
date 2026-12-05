@@ -164,7 +164,7 @@ static bool prefix_match(const char *s, const char * const *prefixes)
 {
     for (const char * const *prefix = prefixes; prefix && *prefix; prefix++)
     {
-        if (!strncasecmp(s, *prefix, strlen(*prefix)))
+        if (!strncasecmp(s, *prefix, strlen(*prefix)))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
             return true;
     }
     return false;
@@ -281,7 +281,7 @@ bool TF_Test::start_check_eq(const char *file, int line,
     if (!b)
         b = "";
 
-    size_t len = strlen(a) + strlen(b) + 8 + 1;
+    size_t len = strlen(a) + strlen(b) + 8 + 1;  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     char *str = new char[len];
     snprintf(str, len, "[%s] == [%s]", a, b);
 

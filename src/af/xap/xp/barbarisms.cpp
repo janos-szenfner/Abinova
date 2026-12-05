@@ -156,7 +156,7 @@ bool BarbarismChecker::suggestWord(const UT_UCS4Char *word32, size_t length, std
 	bool bIsLower = true;
 	bool bIsUpperLower = false;
 	size_t len;
-	UT_UCS4Char* pStr;
+	const UT_UCS4Char* pStr;
 
 	if (!length)
 		return false;
@@ -165,7 +165,7 @@ bool BarbarismChecker::suggestWord(const UT_UCS4Char *word32, size_t length, std
 		If the word is lower case we just look at the lower case
 	*/
 	len=length;
-	pStr = const_cast<UT_UCS4Char *>(word32);
+	pStr = word32;
 	for (; len; pStr++, len--)
 	{
 		if (!UT_UCS4_islower(*pStr))
@@ -182,7 +182,7 @@ bool BarbarismChecker::suggestWord(const UT_UCS4Char *word32, size_t length, std
 	*/
 	if (UT_UCS4_isupper(*word32))
 	{
-		UT_UCS4Char* pStr2 = const_cast<UT_UCS4Char *>(word32);
+		const UT_UCS4Char* pStr2 = word32;
 		pStr2++;
 		len=length;
 		if (len)
@@ -258,7 +258,7 @@ void BarbarismChecker::startElement(const gchar *name, const gchar **atts)
 			if (pUTF8 == nullptr)
 				return;
 
-			size_t			length = strlen (pUTF8);
+			size_t			length = strlen (pUTF8);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			int				nUSC4Len = 0;
 			UT_UCS4String	usc4;
 

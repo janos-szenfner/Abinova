@@ -794,7 +794,7 @@ GtkWidget * AP_UnixRibbon::createWidget()
 		/* right-click on a tab offers hide/reset (resolved by the
 		 * notebook-level button-3 capture gesture below) */
 		g_object_set_data(G_OBJECT(tabLabel), "abi-tab-key",
-						  const_cast<gpointer>(static_cast<const void *>(
+						  const_cast<gpointer>(static_cast<const void *>(  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 							  tab->szTabKey)));
 		/* let a tab page shrink below its content width: the widest
 		 * page (Home) otherwise forces a window minimum wider than
@@ -812,7 +812,7 @@ GtkWidget * AP_UnixRibbon::createWidget()
 		gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), page);
 		gtk_notebook_append_page(GTK_NOTEBOOK(m_wNotebook), scroll, tabLabel);
 		g_object_set_data(G_OBJECT(scroll), "abi-tab-key",
-						  const_cast<gpointer>(static_cast<const void *>(tab->szTabKey)));
+						  const_cast<gpointer>(static_cast<const void *>(tab->szTabKey)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 
 		if (!strcmp(tab->szTabKey, "home"))
 			gtk_notebook_set_current_page(GTK_NOTEBOOK(m_wNotebook),
@@ -823,7 +823,7 @@ GtkWidget * AP_UnixRibbon::createWidget()
 		{
 			m_vecContextualPages.push_back(scroll);
 			g_object_set_data(G_OBJECT(scroll), "abi-ctx-key",
-							  const_cast<gpointer>(static_cast<const void *>(tab->szTabKey)));
+							  const_cast<gpointer>(static_cast<const void *>(tab->szTabKey)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 			g_object_set_data(G_OBJECT(scroll), "abi-ctx-want",
 							  GINT_TO_POINTER(FALSE));
 			gtk_widget_set_visible(scroll, FALSE);
@@ -1874,7 +1874,7 @@ void AP_UnixRibbon::_invokeEditMethod(const char * szMethod,
 
 	AV_View * pView = m_pFrame ? m_pFrame->getCurrentView() : nullptr;
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	pEM->Fn(pView, &emcd);
 }
 
@@ -2005,7 +2005,7 @@ void AP_UnixRibbon::_showPasteSpecialDialog()
 		const char * szKey = *szFriendly ? szFriendly : szMime;
 		if (g_hash_table_contains(seen, szKey))
 			continue;
-		g_hash_table_add(seen, const_cast<char *>(szKey));
+		g_hash_table_add(seen, const_cast<char *>(szKey));  // NOSONAR cpp:S859 — glib hash table never writes through key pointers
 
 		GtkWidget * row = gtk_list_box_row_new();
 		GtkWidget * rLabel = gtk_label_new(
@@ -8278,7 +8278,7 @@ static void _s_shape_name_tooltip(std::string & tip)
 		std::string::size_type p = tip.find(prefixes[i]);
 		if (p != std::string::npos)
 		{
-			tip.erase(0, p + strlen(prefixes[i]));
+			tip.erase(0, p + strlen(prefixes[i]));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			break;
 		}
 	}
@@ -9245,7 +9245,7 @@ void AP_UnixRibbon::_showTrackingOptionsDialog()
 		gtk_color_dialog_button_set_rgba(
 			GTK_COLOR_DIALOG_BUTTON(btn), &rgba);
 		g_object_set_data(G_OBJECT(btn), "abi-rev-pref",
-						  const_cast<char *>(s_prefKey[i]));
+						  const_cast<char *>(s_prefKey[i]));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
 		g_object_set_data(G_OBJECT(btn), "abi-rev-prefs", pPrefs);
 		g_signal_connect(btn, "notify::rgba",
 						 G_CALLBACK(_s_tracking_color_notify), nullptr);

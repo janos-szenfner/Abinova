@@ -250,7 +250,7 @@ static std::list<std::string> awt_only (const std::string& path) {
 	}
 
 	while (nullptr != (name = g_dir_read_name (dir))) {
-		len = static_cast<int>(strlen (name));
+		len = static_cast<int>(strlen (name));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		if (len < 5)
 			continue;
 		suffix = name+(len-4);

@@ -9709,20 +9709,20 @@ fl_BlockLayout::recheckIgnoredWords(void)
 //List Item Stuff
 ///////////////////////////////////////////////////////////////////////////
 
-gchar* fl_BlockLayout::getListStyleString( FL_ListType iListType) const
+const gchar* fl_BlockLayout::getListStyleString( FL_ListType iListType) const
 {
 
-	gchar* style;
+	const gchar* style;
 
 	// These strings match piece table styles and should not be
 	// internationalized
 	UT_sint32 nlisttype = static_cast<UT_sint32>(iListType);
 	if(nlisttype < 0 || nlisttype >= static_cast<UT_sint32>(NOT_A_LIST))
-		style = static_cast<gchar *>(nullptr);
+		style = nullptr;
 	else
 	{
 		fl_AutoLists al;
-		style = const_cast<gchar *>(al.getXmlList(nlisttype));
+		style = al.getXmlList(nlisttype);
 	}
 	return style;
 }
@@ -10082,7 +10082,7 @@ void	fl_BlockLayout::StartList( FL_ListType lType, UT_uint32 start,const gchar *
 	// Starts a new list at the current block with all the options
 	//
 	gchar lid[15], pszAlign[21], pszIndent[21], buf[20], pid[20], pszStart[20];
-	gchar * style = getListStyleString(lType);
+	const gchar * style = getListStyleString(lType);
 	UT_DebugOnly<bool> bRet;
 	UT_uint32 id=0;
 
@@ -10242,7 +10242,7 @@ void	fl_BlockLayout::StopListInBlock(void)
 			gchar align[31], indent[31];
 
 			newType = getAutoNum()->getParent()->getType();
-			m_pDoc->getStyle(static_cast<char *>(getListStyleString(newType)), &pStyle);
+			m_pDoc->getStyle(getListStyleString(newType), &pStyle);
 			if (pStyle)
 			{
 				if(m_iDomDirection == UT_BIDI_RTL)

@@ -350,7 +350,7 @@ static void s_takeDroppedObject(const OXML_SharedElement & elem,
 	{
 		if (!first.empty())
 			break;
-		size_t pl = strlen(p);
+		size_t pl = strlen(p);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for (const auto & r : rels)
 			if (r.compare(0, pl, p) == 0)
 				first = r.substr(pl);

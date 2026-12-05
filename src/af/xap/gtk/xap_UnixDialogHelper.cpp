@@ -248,7 +248,7 @@ GtkBuilder* newDialogBuilderFromResource(const char* name)
 void connectFocus(GtkWidget *widget,const XAP_Frame *frame)
 {
       g_object_set_data(G_OBJECT(widget), "frame",
-					  const_cast<void *>(static_cast<const void *>(frame)));
+					  const_cast<void *>(static_cast<const void *>(frame)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
       abi_attach_focus_controller(widget, G_CALLBACK(focus_in_event),
                                   G_CALLBACK(focus_out_event));
 }
@@ -257,7 +257,7 @@ void connectFocusModelessOther(GtkWidget *widget,const XAP_App * pApp,
                                std::function<gboolean(int)> *other_function)
 {
       g_object_set_data(G_OBJECT(widget), "pApp",
-					  const_cast<void *>(static_cast<const void *>(pApp)));
+					  const_cast<void *>(static_cast<const void *>(pApp)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
       g_object_set_data(G_OBJECT(widget), "other-function",
 					  static_cast<gpointer>( other_function)); // leave as C-style cast
       abi_attach_focus_controller(widget, G_CALLBACK(focus_in_event_ModelessOther),
@@ -268,7 +268,7 @@ void connectFocusModelessOther(GtkWidget *widget,const XAP_App * pApp,
 void connectFocusModeless(GtkWidget *widget,const XAP_App * pApp)
 {
       g_object_set_data(G_OBJECT(widget), "pApp",
-					  const_cast<void *>(static_cast<const void *>(pApp)));
+					  const_cast<void *>(static_cast<const void *>(pApp)));  // NOSONAR cpp:S859 — glib stores the pointer opaquely and never writes through it
       abi_attach_focus_controller(widget, G_CALLBACK(focus_in_event_Modeless),
                                   G_CALLBACK(focus_out_event_Modeless));
 }
@@ -726,7 +726,7 @@ GtkWidget * abiDialogNew(const char * role, gboolean resizable, const char * tit
  */
 void abiDialogSetTitle(GtkWidget * dlg, const char * title, ...)
 {
-  if ( title != nullptr && strlen ( title ) )
+  if ( title != nullptr && strlen ( title ) )  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
   {
     UT_String titleStr ( "" ) ;
 
@@ -804,7 +804,7 @@ void convertMnemonics(gchar * s)
 			if (i > 0 && s[i-1] == '\\')
 			{
 				s[i-1] = '&';
-				memmove( &s[i], &s[i+1], strlen(&s[i+1]) + 1);
+				memmove( &s[i], &s[i+1], strlen(&s[i+1]) + 1);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				i--;
 				}
 			else

@@ -211,7 +211,7 @@ bool AP_Convert::convertTo(const char * szFilename,
 	  ieft = IE_Exp::fileTypeForSuffix(suffix.c_str());
 
 	  // szTargetSuffixOrMime is something like "file://home/dom/foo.html", so use it as our target filename
-	  if (suffix.size() != strlen(szTargetSuffixOrMime))
+	  if (suffix.size() != strlen(szTargetSuffixOrMime))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	    file = szTargetSuffixOrMime;
 	}
       else

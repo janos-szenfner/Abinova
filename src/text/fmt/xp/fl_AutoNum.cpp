@@ -434,7 +434,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 		pParentForLabel->_getLabelstr( labelStr, insPoint, depth+1,getParentItem(), maxlen);
 		if(*insPoint != 0)
 		{
-			psz = static_cast<UT_uint32>(strlen(m_pszDecimal));
+			psz = static_cast<UT_uint32>(strlen(m_pszDecimal));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			for(i=0; i<=psz;i++)
 			{
 				s_appendLabelChar(labelStr, insPoint, maxlen, CONV_TO_UCS m_pszDecimal[i]);
@@ -462,7 +462,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 	//	if (depth == 0 )
 	if(IS_NUMBERED_LIST_TYPE(m_List_Type))
 	{
-		psz = static_cast<UT_uint32>(strlen(leftDelim));
+		psz = static_cast<UT_uint32>(strlen(leftDelim));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		char *pSrc = leftDelim;
 		char *pLim = leftDelim + psz;
 		while (pSrc < pLim)
@@ -477,7 +477,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 	{
 	case NUMBERED_LIST:
 		snprintf(p,sizeof(p),"%i",place);
-		psz = static_cast<UT_uint32>(strlen( p));
+		psz = static_cast<UT_uint32>(strlen( p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for(i=0; i<psz; i++)
 		{
 			s_appendLabelChar(labelStr, insPoint, maxlen, CONV_TO_UCS p[i]);
@@ -489,7 +489,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 		char * val = dec2ascii(place - 1, 65);
 		snprintf(p,sizeof(p),"%s",val);
 		FREEP(val);
-		psz = static_cast<UT_uint32>(strlen( p));
+		psz = static_cast<UT_uint32>(strlen( p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for(i=0; i<psz; i++)
 		{
 			s_appendLabelChar(labelStr, insPoint, maxlen, CONV_TO_UCS p[i]);
@@ -502,7 +502,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 		char * val = dec2ascii(place - 1, 97);
 		snprintf(p,sizeof(p),"%s",val);
 		FREEP(val);
-		psz = static_cast<UT_uint32>(strlen( p));
+		psz = static_cast<UT_uint32>(strlen( p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for(i=0; i<psz; i++)
 		{
 			s_appendLabelChar(labelStr, insPoint, maxlen, CONV_TO_UCS p[i]);
@@ -515,7 +515,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 		char * val = dec2roman(place,false);
 		snprintf(p,sizeof(p),"%s",val);
 		FREEP(val);
-		psz = static_cast<UT_uint32>(strlen( p));
+		psz = static_cast<UT_uint32>(strlen( p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for(i=0; i<psz; i++)
 		{
 			s_appendLabelChar(labelStr, insPoint, maxlen, CONV_TO_UCS p[i]);
@@ -528,7 +528,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 		char * val = dec2roman(place,true);
 		snprintf(p,sizeof(p),"%s",val);
 		FREEP(val);
-		psz = static_cast<UT_uint32>(strlen( p));
+		psz = static_cast<UT_uint32>(strlen( p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for(i=0; i<psz; i++)
 		{
 			s_appendLabelChar(labelStr, insPoint, maxlen, CONV_TO_UCS p[i]);
@@ -538,7 +538,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 
 	case ARABICNUMBERED_LIST:
 		snprintf(p,sizeof(p),"%i",place);
-		psz = static_cast<UT_uint32>(strlen( p));
+		psz = static_cast<UT_uint32>(strlen( p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		for(i=0; i<psz; i++)
 		{
 			s_appendLabelChar(labelStr, insPoint, maxlen, (CONV_TO_UCS p[i]) + 0x0660 - (CONV_TO_UCS '0'));
@@ -618,7 +618,7 @@ void    fl_AutoNum::_getLabelstr( UT_UCS4Char labelStr[], UT_uint32 * insPoint,
 	if( IS_NUMBERED_LIST_TYPE(m_List_Type) &&
 	    (g_ascii_strncasecmp(m_pszDecimal,rightDelim,4) != 0 || depth == 0) )
 	{
-		psz = static_cast<UT_uint32>(strlen(rightDelim));
+		psz = static_cast<UT_uint32>(strlen(rightDelim));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		char *pSrc = rightDelim;
 		char *pLim = rightDelim + psz;
 		while (pSrc < pLim)

@@ -412,7 +412,7 @@ void xap_gdk_cairo_set_source_pixbuf(cairo_t* cr, const GdkPixbuf* pixbuf,
   /* gdk_cairo_set_source_pixbuf() replacement per GTK's own
    * suggestion: texture download -> cairo_set_source_surface */
   GdkTexture * texture =
-      xap_gdk_texture_new_from_pixbuf(const_cast<GdkPixbuf*>(pixbuf));
+      xap_gdk_texture_new_from_pixbuf(const_cast<GdkPixbuf*>(pixbuf));  // NOSONAR cpp:S859 — texture creation only reads the pixbuf
   if (!texture)
     return;
   GdkTextureDownloader * dl = gdk_texture_downloader_new(texture);
@@ -425,7 +425,7 @@ void xap_gdk_cairo_set_source_pixbuf(cairo_t* cr, const GdkPixbuf* pixbuf,
   if (!bytes)
     return;
   cairo_surface_t * surface = cairo_image_surface_create_for_data(
-      const_cast<guchar*>(static_cast<const guchar*>(
+      const_cast<guchar*>(static_cast<const guchar*>(  // NOSONAR cpp:S859 — surface is only ever used as a cairo source — data is read, never written
           g_bytes_get_data(bytes, nullptr))),
       CAIRO_FORMAT_ARGB32,
       gdk_pixbuf_get_width(pixbuf), gdk_pixbuf_get_height(pixbuf),

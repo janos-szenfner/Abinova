@@ -191,7 +191,7 @@ static void _j_ws(_JParse & s)
 
 static bool _j_lit(_JParse & s, const char * lit)
 {
-	const size_t n = strlen(lit);
+	const size_t n = strlen(lit);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if (static_cast<size_t>(s.end - s.p) < n ||
 		memcmp(s.p, lit, n) != 0)
 		return false;

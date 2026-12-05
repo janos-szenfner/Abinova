@@ -501,7 +501,7 @@ UT_Error IE_Exp_HTML::_writeDocument()
                 if (!fname.empty())
                 {
                     const gchar * base = UT_basename(fname.c_str());
-                    UT_uint32 iNameLen = static_cast<UT_uint32>(strlen(base));
+                    UT_uint32 iNameLen = static_cast<UT_uint32>(strlen(base));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
                     const gchar * dot = strrchr(base, '.');
                     if (dot)

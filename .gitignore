@@ -166,3 +166,4 @@ coverage-html/
 
 # vendored-lib upstream tarball cache (tools/vendor-check.py)
 /.vendor-cache/
+compile_commands.json

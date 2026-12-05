@@ -4798,7 +4798,7 @@ void FV_View::processSelectedBlocks(FL_ListType listType,
 		}
 		else if(!pBlock->isListItem())
 		{
-			gchar* cType = pBlock->getListStyleString(listType);
+			const gchar* cType = pBlock->getListStyleString(listType);
 			pBlock->StartList(cType);
 		}
 	}

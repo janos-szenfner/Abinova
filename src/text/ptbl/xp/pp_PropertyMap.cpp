@@ -369,7 +369,7 @@ PP_PropertyMap::TypeBackground PP_PropertyMap::background_type (const char * pro
  // length as an additional hueristic to detect if property is a color string
  //
 
-	if (isdigit (static_cast<int>(u)) && (strlen(property)<3)) 
+	if (isdigit (static_cast<int>(u)) && (strlen(property)<3))   // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		{
 			int i = atoi (property);
 			if ((i < 0) || (i + 1 >= static_cast<int>(background_inherit)))

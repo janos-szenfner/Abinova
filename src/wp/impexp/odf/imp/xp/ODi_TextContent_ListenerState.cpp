@@ -1285,13 +1285,12 @@ void ODi_TextContent_ListenerState::endElement (const gchar* pName,
 	  delete pExpRtf;
 	  m_pAbiDocument->addPageReferencedTextbox(*pBuf,m_iPageNum, m_dXpos,m_dYpos,m_sProps.c_str());
 	  delete pBuf;
-	  pf_Frag * pfNext = pfFirst; 
 	  //
 	  // Remove this textbox content from the PT
 	  //
 	  while(pfFirst)
 	  {
-	      pfNext = pfFirst->getNext();
+	      pf_Frag * pfNext = pfFirst->getNext();
 	      m_pAbiDocument->deleteFragNoUpdate(pfFirst);
 	      pfFirst = pfNext;
 	  }
@@ -1447,7 +1446,7 @@ void ODi_TextContent_ListenerState::_insertBookmark (const gchar* pName,
         "name", pName,
         "type", pType
     };
-    if( xmlid && strlen(xmlid) )
+    if( xmlid && strlen(xmlid) )  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
     {
         pPropsArray.push_back(PT_XMLID);
         pPropsArray.push_back(xmlid);

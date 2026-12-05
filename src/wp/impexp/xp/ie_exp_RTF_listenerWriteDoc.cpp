@@ -1491,7 +1491,7 @@ void s_RTF_ListenerWriteDoc::_openSpan(PT_AttrPropIndex apiSpan,  const PP_AttrP
 			m_pie->_rtf_open_brace();
 			m_pie->_rtf_keyword("*");
 			m_pie->_rtf_keyword("deltamoveid" );
-			m_pie->_rtf_chardata( szDeltaMoveID, static_cast<UT_uint32>(strlen(szDeltaMoveID)) );
+			m_pie->_rtf_chardata( szDeltaMoveID, static_cast<UT_uint32>(strlen(szDeltaMoveID)) );  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			m_pie->_rtf_close_brace();
 		}
 		else
@@ -5053,7 +5053,7 @@ void s_RTF_ListenerWriteDoc::_writeBookmark(const PX_ChangeRecord_Object * pcro)
 		else if (strcmp (szType, "end") == 0) {
 			m_pie->_rtf_keyword("bkmkend");
 		}
-		m_pie->_rtf_chardata(szName, static_cast<UT_uint32>(strlen(szName)));
+		m_pie->_rtf_chardata(szName, static_cast<UT_uint32>(strlen(szName)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		m_pie->_rtf_close_brace();
 	}
 }

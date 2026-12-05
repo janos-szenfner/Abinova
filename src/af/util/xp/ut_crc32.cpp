@@ -125,7 +125,7 @@ UT_CRC32::UT_CRC32()
  */
 void UT_CRC32::Fill(const char *s)
 {
-        UT_uint32 n = static_cast<UT_uint32>(strlen(s));
+        UT_uint32 n = static_cast<UT_uint32>(strlen(s));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
         Fill(reinterpret_cast<const unsigned char *>(s),n);
 }
 

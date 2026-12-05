@@ -76,7 +76,7 @@ bool XAP_StringSet::getValue(XAP_String_Id id, const char * inEncoding, std::str
 	        UT_iconv_t conv = UT_iconv_open(inEncoding, m_encoding.c_str());
 		UT_return_val_if_fail(UT_iconv_isValid(conv), false);
 	  
-		char * translated = UT_convert_cd(toTranslate, static_cast<UT_sint32>(strlen (toTranslate)+1), conv, nullptr, nullptr);
+		char * translated = UT_convert_cd(toTranslate, static_cast<UT_sint32>(strlen (toTranslate)+1), conv, nullptr, nullptr);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		
 		UT_iconv_close(conv);
 		

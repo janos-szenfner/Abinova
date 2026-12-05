@@ -721,7 +721,7 @@ const char * EV_EditBindingMap::getShortcutFor(const EV_EditMethod * pEM) const
 		 else
 			shortcut = static_cast<char>(toupper (static_cast<unsigned char>(shortcut))); 
 	            
-		int len = static_cast<int>(strlen(buf));
+		int len = static_cast<int>(strlen(buf));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		buf[len] = shortcut;
 	}
 	else

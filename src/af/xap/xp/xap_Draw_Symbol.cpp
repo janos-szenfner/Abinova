@@ -330,7 +330,7 @@ UT_UCS4Char XAP_Draw_Symbol::calcSymbolFromCoords(UT_uint32 ix, UT_uint32 iy)
 
 	for (UT_sint32 i = m_start_base; i + 1 < m_vCharSet.size(); i += 2)
 	{
-		count = m_vCharSet[i + 1];
+		count = m_vCharSet[i + 1];  // NOSONAR cpp:S1854 — false positive: count is read by the count/index comparisons later in the same loop iteration
 		if (i == m_start_base &&  count > m_start_nb_char)
 			index += m_start_nb_char;
 		if (count > index)

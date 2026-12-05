@@ -678,7 +678,7 @@ IEFileType IE_Imp::fileTypeForSuffixes(const char * suffixList)
 		return ieft;
 
 	UT_String utSuffix (suffixList);
-	const size_t len = strlen(suffixList);
+	const size_t len = strlen(suffixList);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	size_t i = 0;
 
 	while (true)

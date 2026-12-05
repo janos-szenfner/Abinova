@@ -120,7 +120,7 @@ UT_Error IE_Imp_XML::_loadFile(GsfInput * input)
 			return m_error;
 		}
 	size_t num_bytes = static_cast<size_t>(input_size);
-	char * bytes = const_cast<char *>(reinterpret_cast<const char*>(gsf_input_read(input, num_bytes, nullptr)));
+	const char * bytes = reinterpret_cast<const char*>(gsf_input_read(input, num_bytes, nullptr));
 	if (num_bytes > 0 && !bytes)
 		{
 			m_error = UT_IE_BOGUSDOCUMENT;

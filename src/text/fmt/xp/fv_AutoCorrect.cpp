@@ -592,7 +592,7 @@ bool FV_View::_autoCorrectRun(bool bOnEnter)
 		{
 			for (const char * m : s_smileys)
 			{
-				const UT_uint32 mLen = static_cast<UT_uint32>(strlen(m));
+				const UT_uint32 mLen = static_cast<UT_uint32>(strlen(m));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				if (wordLen > mLen &&
 					s_wordEquals(pWord + wordLen - mLen, mLen, m))
 				{

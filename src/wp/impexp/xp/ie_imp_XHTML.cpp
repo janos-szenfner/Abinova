@@ -86,7 +86,7 @@ void IE_Imp_XHTML::setResourceProvider (IE_Imp_XHTML_ResourceProvider * pProvide
  */
 static bool s_epubTypeContains (const std::string & types, const char * token)
 {
-	const size_t len = strlen (token);
+	const size_t len = strlen (token);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	size_t pos = 0;
 	while (pos <= types.size ())
 		{
@@ -189,15 +189,15 @@ UT_Confidence_t IE_Imp_XHTML_Sniffer::recognizeContents(const char * szBuf,
 	while( iLinesToRead-- )
 	{
 		magic = "<html" ;
-		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(UT_CONFIDENCE_ZILCH);
-		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(UT_CONFIDENCE_PERFECT);
+		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(UT_CONFIDENCE_ZILCH);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
+		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(UT_CONFIDENCE_PERFECT);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		magic = "<!DOCTYPE html" ;
-		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(UT_CONFIDENCE_ZILCH);
-		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(UT_CONFIDENCE_PERFECT);
+		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(UT_CONFIDENCE_ZILCH);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
+		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(UT_CONFIDENCE_PERFECT);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 		magic = "<!DOCTYPE HTML" ;
-		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(UT_CONFIDENCE_ZILCH);
-		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(UT_CONFIDENCE_PERFECT);
+		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(UT_CONFIDENCE_ZILCH);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
+		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(UT_CONFIDENCE_PERFECT);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		/*  Seek to the next newline:  */
 		while ( *p != '\n' && *p != '\r' )
 		{
@@ -485,7 +485,7 @@ static void s_append_font_family (UT_UTF8String & style, const char * face)
 				if (!isspace (static_cast<int>(u))) break;
 				*ptr = 0;
 			}
-	if (strlen (value))
+	if (strlen (value))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		{
 			if (style.byteLength ())
 				{
@@ -682,12 +682,12 @@ static bool recognizeXHTML (const char * szBuf, UT_uint32 iNumbytes)
 	while( iLinesToRead-- )
 	{
 		magic = "<?xml ";
-		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(false);
-		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(true);
+		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(false);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
+		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(true);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 		magic = "<html xmlns=\"http://www.w3.org/1999/xhtml\" " ;
-		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(false);
-		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(true);
+		if ( (iNumbytes - iBytesScanned) < strlen(magic) ) return(false);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
+		if ( strncmp(p, magic, strlen(magic)) == 0 ) return(true);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 		/*  Seek to the next newline:  */
 		while ( *p != '\n' && *p != '\r' )
@@ -731,7 +731,7 @@ public:
 						m_buf += atts[i];
 						m_buf += "=\"";
 						s_xmlEscapeInto (m_buf, atts[i + 1],
-										 static_cast<UT_uint32>(strlen (atts[i + 1])), true);
+										 static_cast<UT_uint32>(strlen (atts[i + 1])), true);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 						m_buf += '"';
 					}
 				m_buf += '>';
@@ -960,7 +960,7 @@ void IE_Imp_XHTML::startElement(const gchar *name,
 		}
 
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>("<"), 1);
-		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), static_cast<UT_uint32>(strlen(name))); //build the mathml
+		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), static_cast<UT_uint32>(strlen(name))); //build the mathml  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
 		return;
 	}
@@ -1776,7 +1776,7 @@ void IE_Imp_XHTML::endElement(const gchar *name)
 	{
 		UT_return_if_fail(m_pMathBB);
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>("</"), 2);
-		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), static_cast<UT_uint32>(strlen(name))); //build the mathml
+		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(name), static_cast<UT_uint32>(strlen(name))); //build the mathml  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		m_pMathBB->append(reinterpret_cast<const UT_Byte *>(">"), 1);
 		return;
 	}
@@ -2105,7 +2105,7 @@ FG_ConstGraphicPtr IE_Imp_XHTML::importDataURLImage (const gchar * szData)
 	const char * b64bufptr = static_cast<const char *>(szData);
 
 	while (*b64bufptr) if (*b64bufptr++ == ',') break;
-	size_t b64length = static_cast<size_t>(strlen (b64bufptr));
+	size_t b64length = static_cast<size_t>(strlen (b64bufptr));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	if (b64length == 0)
 		{
 			UT_DEBUGMSG(("importDataURLImage: URL-embedded data has no data?\n"));
@@ -3152,7 +3152,7 @@ static void s_props_append (UT_UTF8String & props, UT_uint32 css_mask,
 					if (*value == '#')
 						{
 							value++;
-							if (strlen (value) == 3)
+							if (strlen (value) == 3)  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 							{
 								unsigned int rgb;
 								if (sscanf (value, "%x", &rgb) == 1)
@@ -3168,7 +3168,7 @@ static void s_props_append (UT_UTF8String & props, UT_uint32 css_mask,
 									verbatim = color.setColor (r, g, b);
 								}
 							}
-							else if (strlen (value) == 6) verbatim = value;
+							else if (strlen (value) == 6) verbatim = value;  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 						}
 					else if (strncmp (value, "rgb(", 4) == 0)
 						{

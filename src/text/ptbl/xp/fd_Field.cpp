@@ -108,9 +108,6 @@ bool fd_Field::update(void)
 		 UT_UCS4_strlen(testUCSFieldText),
 		 this, false);
 	      _throwChangeRec(dPos);
-	      dPos = m_pPieceTable->getFragPosition(&m_fragObject)
-		+ m_fragObject.getLength();
-	      dPos = dPos + static_cast<PT_DocPosition>(len + 1);
 	      //
 	      // Notify the view listners of this update so they can fix up
 	      // the formatting in the block with the field
@@ -165,9 +162,6 @@ bool fd_Field::update(void)
 		 UT_UCS4_strlen(testUCSFieldText),
 		 this, false);
 	      _throwChangeRec(dPos);
-	      dPos = m_pPieceTable->getFragPosition(&m_fragObject)
-		+ m_fragObject.getLength();
-	      dPos = dPos + static_cast<PT_DocPosition>(len + 1);
 	      //
 	      // Notify the view listners of this update so they can fix up
 	      // the formatting in the block with the field

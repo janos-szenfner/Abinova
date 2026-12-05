@@ -89,7 +89,7 @@ static UT_ByteBuf * bbOf(const char * s)
 {
 	UT_ByteBuf * bb = new UT_ByteBuf;
 	bb->append(reinterpret_cast<const UT_Byte *>(s),
-			   static_cast<UT_uint32>(strlen(s)));
+			   static_cast<UT_uint32>(strlen(s)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	return bb;
 }
 
@@ -103,7 +103,7 @@ TFTEST_MAIN("UT_XML parse element and text callbacks")
 
 	static const char doc[] =
 		"<root a=\"1\" b=\"two\"><child>hello</child><empty/></root>";
-	UT_Error err = parser.parse(doc, static_cast<UT_uint32>(strlen(doc)));
+	UT_Error err = parser.parse(doc, static_cast<UT_uint32>(strlen(doc)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	TFPASS(err == UT_OK);
 
 	// strict event order; self-closing elements fire both callbacks
@@ -155,7 +155,7 @@ TFTEST_MAIN("UT_XML blocks external entities (XXE)")
 		"<?xml version=\"1.0\"?>"
 		"<!DOCTYPE r [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]>"
 		"<r>&xxe;</r>";
-	parser.parse(xxe, static_cast<UT_uint32>(strlen(xxe)));
+	parser.parse(xxe, static_cast<UT_uint32>(strlen(xxe)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	TFPASS(l.text.find("root:") == std::string::npos);
 	TFPASS(l.text.find("/bin/") == std::string::npos);
 }
@@ -279,7 +279,7 @@ TFTEST_MAIN("UT_XML parse from file and reader")
 	// a custom reader replaces the file source entirely
 	static const char override[] = "<f><i>reader</i></f>";
 	UT_XML_BufReader bufReader(override,
-							   static_cast<UT_uint32>(strlen(override)));
+							   static_cast<UT_uint32>(strlen(override)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	l.events.clear();
 	l.text.clear();
 	UT_XML p2;
@@ -373,7 +373,7 @@ TFTEST_MAIN("UT_XML stop() suppresses further callbacks")
 	parser.setListener(&l);
 
 	static const char doc[] = "<a><b><c/><d/></b></a>";
-	parser.parse(doc, static_cast<UT_uint32>(strlen(doc)));
+	parser.parse(doc, static_cast<UT_uint32>(strlen(doc)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	TFPASS(l.starts == 2);
 }
 

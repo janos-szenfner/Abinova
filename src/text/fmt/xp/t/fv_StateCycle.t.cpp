@@ -101,7 +101,7 @@ struct CycleView
 			}
 			ok = ok && pt->appendStrux(PTX_Block, *atts);
 			UT_UCS4String s(start, nl ? static_cast<size_t>(nl - start)
-									  : strlen(start));
+									  : strlen(start));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			if (s.length())
 			{
 				ok = ok && pt->appendSpan(s.ucs4_str(),

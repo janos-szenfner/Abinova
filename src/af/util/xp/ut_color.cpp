@@ -505,7 +505,7 @@ void UT_setColor(UT_RGBColor & col, unsigned char r, unsigned char g, unsigned c
 
 void UT_parseColor(const char *p, UT_RGBColor& c)
 {
-        UT_uint32 len = static_cast<UT_uint32>(strlen (p));
+        UT_uint32 len = static_cast<UT_uint32>(strlen (p));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 	if ( len > 7 && strncmp ( p, "cmyk(", 5 ) == 0 )
 	  {

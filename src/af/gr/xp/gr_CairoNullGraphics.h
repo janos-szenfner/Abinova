@@ -99,7 +99,7 @@ public:
 	virtual bool getColor3D(GR_Color3D c, UT_RGBColor &color) override;
 	virtual void fillRect(GR_Color3D c, UT_sint32 x, UT_sint32 y, UT_sint32 w, UT_sint32 h) override;
 	virtual void fillRect(GR_Color3D c, UT_Rect &r) override;
-	virtual void setPageSize(char* pageSizeName, UT_uint32 iwidth = 0, UT_uint32 iheight=0);
+	virtual void setPageSize(const char* pageSizeName, UT_uint32 iwidth = 0, UT_uint32 iheight=0);
 	virtual void setPageCount(UT_uint32 /*iCount*/) {}
 
 	virtual GR_Image * genImageFromRectangle(const UT_Rect & /*r*/) override { return nullptr;}

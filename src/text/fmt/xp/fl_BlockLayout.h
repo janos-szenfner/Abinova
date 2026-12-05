@@ -196,7 +196,7 @@ public:
 	void prependList( fl_BlockLayout * nextList);
 	FL_ListType decodeListType(char * listformat) const;
 	FL_ListType getListType(void) const;
-	gchar* getListStyleString( FL_ListType iListType) const;
+	const gchar* getListStyleString( FL_ListType iListType) const;
 	FL_ListType getListTypeFromStyle( const gchar * style) const;
 	fl_BlockLayout * getNextList(UT_uint32 id) const;
 	bool isListLabelInBlock(void) const;

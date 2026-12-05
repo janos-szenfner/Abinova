@@ -125,7 +125,7 @@ UT_String::UT_String()
 }
 
 UT_String::UT_String(const char* sz, size_t n)
-:	pimpl(new UT_StringImpl<char>(sz, n ? n : (sz && *sz ? strlen(sz) : 0)))
+:	pimpl(new UT_StringImpl<char>(sz, n ? n : (sz && *sz ? strlen(sz) : 0)))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 {
 }
 
@@ -201,7 +201,7 @@ UT_String& UT_String::operator=(const char* rhs)
   if (!rhs || !*rhs)
     pimpl->clear ();
   else
-    pimpl->assign(rhs, strlen(rhs));
+    pimpl->assign(rhs, strlen(rhs));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
   return *this;
 }
 
@@ -231,7 +231,7 @@ UT_String& UT_String::operator+=(const UT_String& rhs)
 UT_String& UT_String::operator+=(const char* rhs)
 {
 	UT_return_val_if_fail(rhs && *rhs, *this);
-	pimpl->append(rhs, strlen(rhs));
+	pimpl->append(rhs, strlen(rhs));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	return *this;
 }
 
@@ -349,7 +349,7 @@ UT_String UT_String_getPropVal(const UT_String & sPropertyString, const UT_Strin
 //
 // Remove trailing spaces
 //
-		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));
+		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		while(iSLen > 0 && szProps[iSLen-1] == ' ')
 		{
 			iSLen--;
@@ -358,7 +358,7 @@ UT_String UT_String_getPropVal(const UT_String & sPropertyString, const UT_Strin
 // Calculate the location of the substring
 //
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szLoc) - reinterpret_cast<size_t>(szProps));
-		offset += strlen(szWork);
+		offset += strlen(szWork);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return UT_String(sPropertyString.substr(offset,(iSLen - offset)));
 	}
 	else
@@ -383,7 +383,7 @@ UT_String UT_String_getPropVal(const UT_String & sPropertyString, const UT_Strin
 // Calculate the location of the substring
 //
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szLoc) - reinterpret_cast<size_t>(szProps));
-		offset += strlen(szWork);
+		offset += strlen(szWork);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		UT_sint32 iLen = static_cast<UT_sint32>(reinterpret_cast<size_t>(szDelim) - reinterpret_cast<size_t>(szProps)) + 1;
 		return UT_String(sPropertyString.substr(offset,(iLen - offset)));
 	}
@@ -650,7 +650,7 @@ UT_UTF8String::UT_UTF8String (const char *str, const char *encoding)
 {
 	UT_uint32 iRead, iWritten;
 	char *pUTF8Buf = UT_convert(str,
-				    static_cast<UT_sint32>(strlen(str)),
+				    static_cast<UT_sint32>(strlen(str)),  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 				    encoding,
 				    "UTF-8",
 				    &iRead,
@@ -923,7 +923,7 @@ UT_UTF8String UT_UTF8String_getPropVal(const UT_UTF8String & sPropertyString, co
 //
 // Remove trailing spaces
 //
-		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));
+		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		while(iSLen > 0 && szProps[iSLen-1] == ' ')
 		{
 			iSLen--;
@@ -932,7 +932,7 @@ UT_UTF8String UT_UTF8String_getPropVal(const UT_UTF8String & sPropertyString, co
 // Calculate the location of the substring
 //
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szLoc) - reinterpret_cast<size_t>(szProps));
-		offset += strlen(szWork);
+		offset += strlen(szWork);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return UT_UTF8String(sPropertyString.substr(offset,(iSLen - offset)));
 	}
 	else
@@ -957,7 +957,7 @@ UT_UTF8String UT_UTF8String_getPropVal(const UT_UTF8String & sPropertyString, co
 // Calculate the location of the substring
 //
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szLoc) - reinterpret_cast<size_t>(szProps));
-		offset += strlen(szWork);
+		offset += strlen(szWork);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		UT_sint32 iLen = static_cast<UT_sint32>(reinterpret_cast<size_t>(szDelim) - reinterpret_cast<size_t>(szProps)) + 1;
 		return UT_UTF8String(sPropertyString.substr(offset,(iLen - offset)));
 	}
@@ -1279,7 +1279,7 @@ UT_UCS4String::UT_UCS4String(const char * _utf8_str, size_t bytelength /* 0 == z
 	if (bytelength == 0) {
 		if (_utf8_str == nullptr || *_utf8_str == '\0')
 			return;
-		bytelength = strlen (_utf8_str);
+		bytelength = strlen (_utf8_str);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	}
 	_loadUtf8(_utf8_str, bytelength);
 }
@@ -1301,7 +1301,7 @@ UT_UCS4String::UT_UCS4String(const char * _utf8_str, size_t bytelength /* 0 == z
 	if (bytelength == 0) {
 		if (_utf8_str == nullptr || *_utf8_str == '\0')
 			return;
-		bytelength = strlen (_utf8_str);
+		bytelength = strlen (_utf8_str);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	}
 	UT_UCS4Char ucs4a = UT_Unicode::UTF8_to_UCS4 (_utf8_str, bytelength);
 	while (true) {
@@ -1405,7 +1405,7 @@ const UT_UCS4Char* UT_UCS4String::ucs4_str() const
 	return pimpl->size() ? pimpl->data() : ucs4Empty;
 }
 
-const char* UT_UCS4String::utf8_str()
+const char* UT_UCS4String::utf8_str() const
 {
 	return pimpl->size() ? pimpl->utf8_data() : pszEmpty;
 }

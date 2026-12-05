@@ -366,7 +366,7 @@ TFTEST_MAIN("GR_CairoPrintGraphics")
 		TFPASS(pg.genImageFromRectangle(r) == nullptr);
 		pg.saveRectangle(r, 0);
 		pg.restoreRectangle(0);
-		pg.setPageSize(const_cast<char *>("A4"), 0, 0);
+		pg.setPageSize("A4", 0, 0);
 	}
 
 	/* ~GR_CairoPrintGraphics() destroys m_cr — only the surface

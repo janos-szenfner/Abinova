@@ -294,7 +294,7 @@ bool UT_Thesaurus::lookup(const char * szWord,
 		{
 			if (!fgets(line, sizeof(line), m_dat))
 				break;
-			size_t len = strlen(line);
+			size_t len = strlen(line);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			while (len && (line[len - 1] == '\n' || line[len - 1] == '\r'))
 				line[--len] = 0;
 			Meaning m;

@@ -387,12 +387,12 @@ bool pt_PieceTable::_realInsertSpan(PT_DocPosition dpos,
 	UT_return_val_if_fail (bFoundStrux,false);
 	if (isEndFootnote(pfs))
 	{
-		bFoundStrux = _getStruxFromFragSkip(pfs, &pfs);
+		_getStruxFromFragSkip(pfs, &pfs);
 	}
 	UT_return_val_if_fail (pfs,false);
 	if(pfs->getStruxType() == PTX_EndFrame)
 	{
-		bFoundStrux = _getStruxFromFragSkip(pfs, &pfs);
+		_getStruxFromFragSkip(pfs, &pfs);
 	}
 	// we just did a getFragFromPosition() which gives us the
 	// the thing *starting* at that position.  if we have a

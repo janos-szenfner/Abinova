@@ -1611,7 +1611,7 @@ private:
 
 	/* outline view state (see cmdOutline* above) */
 	UT_sint32			 m_iOutlineShowLevel;	/*!< 0 = all, 1-9 = Show Level filter */
-	std::set<fl_ContainerLayout*> m_outlineCollapsed;	/*!< collapsed headings */
+	std::set<const fl_ContainerLayout*> m_outlineCollapsed;	/*!< collapsed headings */
 	void				_applyOutlineVisibility(void);
 	void				_restoreOutlineVisibility(void);
 	void				_outlineRelayout(void);

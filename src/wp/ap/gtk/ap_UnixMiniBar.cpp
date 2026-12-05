@@ -127,7 +127,7 @@ void AP_UnixMiniBar::_invokeMethod(const char * szMethod,
 	AV_View * pView = m_pFrame ? m_pFrame->getCurrentView() : nullptr;
 	UT_return_if_fail(pView);
 	EV_EditMethodCallData emcd(szData ? szData : "",
-							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);
+							   szData ? static_cast<UT_uint32>(strlen(szData)) : 0);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	pEM->Fn(pView, &emcd);
 
 	/* the strip is transient chrome: once a command ran, typing

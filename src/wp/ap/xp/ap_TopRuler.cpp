@@ -606,7 +606,7 @@ void AP_TopRuler::_drawTickMark(const UT_Rect * pClipRect,
 
 		sprintf(buf, "%d", n);
 		UT_UCS4_strcpy_char(span, buf);
-		UT_uint32 len = static_cast<UT_uint32>(strlen(buf));
+		UT_uint32 len = static_cast<UT_uint32>(strlen(buf));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
 		// measureString returns logical units, same as xTick.
 		UT_sint32 w = m_pG->measureString(span, 0, len, nullptr);

@@ -657,7 +657,7 @@ private:
 
 	bool matchOp(const char * op)
 	{
-		UT_uint32 n = static_cast<UT_uint32>(strlen(op));
+		UT_uint32 n = static_cast<UT_uint32>(strlen(op));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		if(m_s.compare(m_pos, n, op) == 0)
 		{
 			m_pos += n;

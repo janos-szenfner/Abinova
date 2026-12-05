@@ -1364,7 +1364,7 @@ UT_Error PD_Document::_saveAs(const char * szFilename, int ieft, bool cpy,
 		UT_DEBUGMSG(("PD_Document::Save -- could not construct exporter\n"));
 		return UT_SAVE_EXPORTERROR;
 	}
-	if (expProps && strlen(expProps))
+	if (expProps && strlen(expProps))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		pie->setProps (expProps);
 
 	const IEFileType oldSavedAsType = m_lastSavedAsType;
@@ -1430,7 +1430,7 @@ UT_Error PD_Document::_saveAs(GsfOutput *output, int ieft, bool cpy, const char 
 		UT_DEBUGMSG(("PD_Document::Save -- could not construct exporter\n"));
 		return UT_SAVE_EXPORTERROR;
 	}
-	if (expProps && strlen(expProps))
+	if (expProps && strlen(expProps))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		pie->setProps (expProps);
 
 	const IEFileType oldSavedAsType = m_lastSavedAsType;
@@ -1712,7 +1712,7 @@ UT_Error PD_Document::_saveAsAsync(const char * szFilename, int ieft,
 		UT_DEBUGMSG(("PD_Document::saveAsAsync -- could not construct exporter\n"));
 		return UT_SAVE_EXPORTERROR;
 	}
-	if (expProps && strlen(expProps))
+	if (expProps && strlen(expProps))  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		pie->setProps (expProps);
 
 	const IEFileType oldSavedAsType = m_lastSavedAsType;

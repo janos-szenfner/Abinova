@@ -269,7 +269,7 @@ GRegex * UT_findPatternCompile(UT_FindPatternKind kind,
 			 * keep the compiled form honest for any direct caller */
 			gchar * esc = g_regex_escape_string(
 				utf8.utf8_str(),
-				static_cast<gint>(strlen(utf8.utf8_str())));
+				static_cast<gint>(strlen(utf8.utf8_str())));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 			rx = esc ? esc : "";
 			g_free(esc);
 			/* a keyboard ' or " also matches the typographic forms

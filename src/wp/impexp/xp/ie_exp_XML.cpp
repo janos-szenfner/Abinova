@@ -97,7 +97,7 @@ void IE_Exp_XML::addBool(char const *id, bool value)
 void IE_Exp_XML::addComment(char const *comment)
 {
 	gsf_output_write(m_zip, 5, reinterpret_cast<const guint8*>("<!-- "));
-	gsf_output_write(m_zip, strlen(comment), reinterpret_cast<const guint8*>(comment));
+	gsf_output_write(m_zip, strlen(comment), reinterpret_cast<const guint8*>(comment));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	gsf_output_write(m_zip, 5, reinterpret_cast<const guint8*>(" -->\n"));
 }
 

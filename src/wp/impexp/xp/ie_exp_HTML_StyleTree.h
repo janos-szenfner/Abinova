@@ -88,6 +88,8 @@ public:
 
     const IE_Exp_HTML_StyleTree * find(const gchar * style_name) const;
     const IE_Exp_HTML_StyleTree * find(PD_Style * style) const;
+    IE_Exp_HTML_StyleTree * find(const gchar * style_name);
+    IE_Exp_HTML_StyleTree * find(PD_Style * style);
 
     bool descends(const gchar * style_name) const;
 

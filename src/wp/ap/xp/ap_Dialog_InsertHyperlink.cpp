@@ -75,7 +75,7 @@ const gchar * AP_Dialog_InsertHyperlink::getHyperlinkTitle() const
 void AP_Dialog_InsertHyperlink::setHyperlink(const gchar * link)
 {
 	DELETEPV(m_pHyperlink);
-	UT_uint32 len = static_cast<UT_uint32>(strlen(link));
+	UT_uint32 len = static_cast<UT_uint32>(strlen(link));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	m_pHyperlink = new gchar [len+1];
 	strncpy(m_pHyperlink, link, len + 1);
 }
@@ -83,7 +83,7 @@ void AP_Dialog_InsertHyperlink::setHyperlink(const gchar * link)
 void AP_Dialog_InsertHyperlink::setHyperlinkTitle(const gchar * title)
 {
 	DELETEPV(m_pHyperlinkTitle);
-	UT_uint32 len = static_cast<UT_uint32>(strlen(title));
+	UT_uint32 len = static_cast<UT_uint32>(strlen(title));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	m_pHyperlinkTitle = new gchar [len+1];
 	strncpy(m_pHyperlinkTitle, title, len + 1);
 }
@@ -96,7 +96,7 @@ const gchar * AP_Dialog_InsertHyperlink::getDisplayText() const
 void AP_Dialog_InsertHyperlink::setDisplayText(const gchar * text)
 {
 	DELETEPV(m_pDisplayText);
-	UT_uint32 len = static_cast<UT_uint32>(strlen(text));
+	UT_uint32 len = static_cast<UT_uint32>(strlen(text));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	m_pDisplayText = new gchar [len+1];
 	strncpy(m_pDisplayText, text, len + 1);
 }

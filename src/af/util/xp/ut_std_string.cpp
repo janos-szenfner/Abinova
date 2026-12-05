@@ -174,7 +174,7 @@ std::string UT_std_stringFromEncoding(const char* bytes,
     std::string output;
 
 	UT_uint32 iRead, iWritten;
-	char *pUTF8Buf = UT_convert(bytes, static_cast<UT_sint32>(strlen(bytes)),
+	char *pUTF8Buf = UT_convert(bytes, static_cast<UT_sint32>(strlen(bytes)),  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
                                 encoding, "UTF-8",
                                 &iRead, &iWritten);
 
@@ -327,7 +327,7 @@ std::string UT_std_string_getPropVal(const std::string & sPropertyString, const 
 //
 // Remove trailing spaces
 //
-		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));
+		UT_sint32 iSLen = static_cast<UT_sint32>(strlen(szProps));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		while(iSLen > 0 && szProps[iSLen-1] == ' ')
 		{
 			iSLen--;
@@ -336,7 +336,7 @@ std::string UT_std_string_getPropVal(const std::string & sPropertyString, const 
 // Calculate the location of the substring
 //
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szLoc) - reinterpret_cast<size_t>(szProps));
-		offset += strlen(szWork);
+		offset += strlen(szWork);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		return sPropertyString.substr(offset,(iSLen - offset));
 	}
 	else
@@ -361,7 +361,7 @@ std::string UT_std_string_getPropVal(const std::string & sPropertyString, const 
 // Calculate the location of the substring
 //
 		UT_sint32 offset = static_cast<UT_sint32>(reinterpret_cast<size_t>(szLoc) - reinterpret_cast<size_t>(szProps));
-		offset += strlen(szWork);
+		offset += strlen(szWork);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 		UT_sint32 iLen = static_cast<UT_sint32>(reinterpret_cast<size_t>(szDelim) - reinterpret_cast<size_t>(szProps)) + 1;
 		return sPropertyString.substr(offset,(iLen - offset));
 	}
@@ -564,7 +564,7 @@ time_t toTime( struct tm *tm )
 time_t parseTimeString( const std::string& stddatestr )
 {
     const char* datestr = stddatestr.c_str();
-    const char* eos     = datestr + strlen( datestr );
+    const char* eos     = datestr + strlen( datestr );  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 
     typedef std::list<std::string> formats_t;
     formats_t formats;

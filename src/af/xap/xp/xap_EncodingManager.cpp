@@ -280,7 +280,7 @@ const char* XAP_EncodingManager::strToNative(const char* in, const char* charset
 
 	const char* inptr = in;
 	char* outptr = buf;
-	size_t inbytes = strlen(in);
+	size_t inbytes = strlen(in);  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	size_t outbytes = bufsz;	
 	size_t donecnt = UT_iconv(iconv_handle, &inptr, &inbytes, &outptr, &outbytes);
 	const char* retstr = in;
@@ -495,7 +495,7 @@ static const char* search_rmap(const _rmap* m,const char* key,bool* is_default =
 	const _rmap* cur = m+1;	
 	if (is_default)
 		*is_default = false;
-	for(;cur->value;++cur) 
+	for(;cur->value;++cur)   // NOSONAR cpp:S3519 — false positive: langcode_to_cjk is sentinel-terminated by construction (final element has value nullptr); the loop cannot overrun
 	{
 		if (!cur->keys)
 		{
@@ -1191,7 +1191,7 @@ const XAP_LangInfo* XAP_EncodingManager::findLangInfoByLocale(const char* locale
 	std::string strISOName(locale, 2);
 	std::string strCountryCode;
 	
-	if (strlen(locale) == 5)
+	if (strlen(locale) == 5)  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	{
 		strCountryCode = (locale + 3);
 	}

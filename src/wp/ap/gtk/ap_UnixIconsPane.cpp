@@ -201,7 +201,7 @@ void AP_UnixIconsPane::_s_icon_clicked(GtkButton * btn, gpointer data)
 	EV_EditMethod * pEM = pEMC->findEditMethodByName("insertIcon");
 	UT_return_if_fail(pEM);
 	AV_View * pView = self->m_pFrame->getCurrentView();
-	EV_EditMethodCallData emcd(name, static_cast<UT_uint32>(strlen(name)));
+	EV_EditMethodCallData emcd(name, static_cast<UT_uint32>(strlen(name)));  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	pEM->Fn(pView, &emcd);
 }
 

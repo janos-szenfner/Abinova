@@ -61,7 +61,7 @@ public:
 	virtual void setCursor(GR_Graphics::Cursor /*c*/) override { UT_ASSERT_NOT_REACHED(); }
 	virtual GR_Graphics::Cursor getCursor(void) const override { UT_ASSERT_NOT_REACHED(); return GR_CURSOR_INVALID; }
 	virtual GR_Font * getGUIFont(void) override;
-	virtual void setPageSize(char * /*pageSizeName*/, UT_uint32 /*iwidth*/ = 0, UT_uint32 /*iheight*/=0) { UT_ASSERT_NOT_REACHED(); }
+	virtual void setPageSize(const char * /*pageSizeName*/, UT_uint32 /*iwidth*/ = 0, UT_uint32 /*iheight*/=0) { UT_ASSERT_NOT_REACHED(); }
 
 	virtual void scroll(UT_sint32, UT_sint32) override { UT_ASSERT_NOT_REACHED(); }
 	virtual void scroll(UT_sint32, UT_sint32, UT_sint32, UT_sint32, UT_sint32, UT_sint32) override

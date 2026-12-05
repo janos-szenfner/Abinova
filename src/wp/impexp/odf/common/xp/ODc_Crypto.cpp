@@ -352,7 +352,7 @@ UT_Error ODc_Crypto::encrypt(const guint8* plaintext, gsize plaintextSize,
 
     uLongf compBound = deflateBound(&zs, plaintextSize);
     unsigned char* compressed = static_cast<unsigned char*>(g_malloc(compBound));
-    zs.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(plaintext));
+    zs.next_in = const_cast<Bytef*>(reinterpret_cast<const Bytef*>(plaintext));  // NOSONAR cpp:S859 — zlib never writes through next_in
     zs.avail_in = static_cast<uInt>(plaintextSize);
     zs.next_out = compressed;
     zs.avail_out = static_cast<uInt>(compBound);

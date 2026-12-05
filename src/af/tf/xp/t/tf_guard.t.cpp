@@ -264,10 +264,10 @@ TFTEST_MAIN("widget helpers walk a synthetic tree")
 	gtk_box_append(GTK_BOX(box), inner);
 	gtk_box_append(GTK_BOX(box), b3);
 	gtk_widget_set_name(b3, "tf-target");
-	g_object_set_data(G_OBJECT(b2), "abi-em-method",
-					  const_cast<char *>("fileSave"));
-	g_object_set_data(G_OBJECT(b2), "abi-em-data",
-					  const_cast<char *>("payload"));
+	static char em_method[] = "fileSave";
+	static char em_data[] = "payload";
+	g_object_set_data(G_OBJECT(b2), "abi-em-method", em_method);
+	g_object_set_data(G_OBJECT(b2), "abi-em-data", em_data);
 
 	int seen = 0;
 	tf_widgets::for_each(box, [&seen](GtkWidget *) { ++seen; });

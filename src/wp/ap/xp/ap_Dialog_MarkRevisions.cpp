@@ -80,7 +80,7 @@ char * AP_Dialog_MarkRevisions::getRadio1Label()
 	const char * pLabel = m_pSS->getValue(AP_STRING_ID_DLG_MarkRevisions_Check1Label);
 
 	UT_return_val_if_fail(pLabel,nullptr);
-	const size_t nBuff = strlen(pLabel) + 35;
+	const size_t nBuff = strlen(pLabel) + 35;  // NOSONAR cpp:S5813 — audited safe: argument is terminated by construction
 	char * pBuff = static_cast<char*>(UT_calloc(static_cast<UT_uint32>(nBuff), sizeof(char)));
 
 	/* the label is a localized format string; only substitute when it
