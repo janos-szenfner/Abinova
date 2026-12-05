@@ -16713,7 +16713,7 @@ Defun(imageRotate)
 	if (!pRun)
 		return false;
 	const PP_AttrProp * pAP =
-		const_cast<fp_Run *>(pRun)->getSpanAP();
+		const_cast<fp_Run *>(pRun)->getSpanAP();  // NOSONAR cpp:S859 — query is fused with layout-visibility sync, genuinely non-const
 	const gchar * szRot = nullptr;
 	long cur = 0;
 	if (pAP && pAP->getProperty("image-rotation", szRot) && szRot)
@@ -16758,7 +16758,7 @@ Defun(imageFlip)
 	if (!pRun)
 		return false;
 	const PP_AttrProp * pAP =
-		const_cast<fp_Run *>(pRun)->getSpanAP();
+		const_cast<fp_Run *>(pRun)->getSpanAP();  // NOSONAR cpp:S859 — query is fused with layout-visibility sync, genuinely non-const
 	const gchar * szFlip = nullptr;
 	bool h = false, v = false;
 	if (pAP && pAP->getProperty("image-flip", szFlip) && szFlip)
@@ -16808,7 +16808,7 @@ Defun(imageCompress)
 		const fp_Run * pRun = s_findImageRun(pView, pos);
 		if (!pRun)
 			return false;
-		pAP = const_cast<fp_Run *>(pRun)->getSpanAP();
+		pAP = const_cast<fp_Run *>(pRun)->getSpanAP();  // NOSONAR cpp:S859 — query is fused with layout-visibility sync, genuinely non-const
 		if (pAP)
 		{
 			pAP->getAttribute("dataid", szDataID);

@@ -209,6 +209,7 @@ class ABI_EXPORT PP_RevisionAttr
 	const PP_Revision* getLastRevision() const;
 	PP_Revision* getLastRevision();
 	const PP_Revision*   getRevisionWithId(UT_uint32 iId, UT_uint32 & iMinId) const;
+	PP_Revision*         getRevisionWithId(UT_uint32 iId, UT_uint32 & iMinId);
     UT_uint32             getHighestId() const;
 
 	UT_uint32             getRevisionsCount() const
@@ -216,6 +217,8 @@ class ABI_EXPORT PP_RevisionAttr
     bool                  empty() const
 	{ return m_vRev.empty(); }
 	const PP_Revision*   getNthRevision(UT_uint32 n) const
+	{ return m_vRev.at(n).get(); }
+	PP_Revision*         getNthRevision(UT_uint32 n)
 	{ return m_vRev.at(n).get(); }
 
 	void                  pruneForCumulativeResult(PD_Document * pDoc);

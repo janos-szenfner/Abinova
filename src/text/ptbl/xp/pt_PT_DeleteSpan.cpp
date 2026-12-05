@@ -917,7 +917,7 @@ bool pt_PieceTable::_fixHdrFtrReferences(const gchar * pszHdrType, const gchar *
 
 				for(UT_uint32 i = 0; i < Revisions.getRevisionsCount(); ++i)
 				{
-					const PP_Revision * pRev2 = Revisions.getNthRevision(i);
+					PP_Revision * pRev2 = Revisions.getNthRevision(i);
 					UT_return_val_if_fail( pRev2, false );
 
 					const gchar * pszMyHdrId = nullptr;
@@ -930,18 +930,18 @@ bool pt_PieceTable::_fixHdrFtrReferences(const gchar * pszHdrType, const gchar *
 						{
 							// NB: this is safe, since we own the PP_RevisionAttr object
 							// of local scope which in turn owns this revisions
-							const_cast<PP_Revision*>(pRev2)->setAttribute(pszHdrType, "");
+							pRev2->setAttribute(pszHdrType, "");
 						}
 						else
 						{
 							UT_uint32 iId = m_pDocument->getRevisionId();
 							UT_uint32 iMinId;
-							const PP_Revision * pRev = Revisions.getRevisionWithId(iId, iMinId);
+							PP_Revision * pRev = Revisions.getRevisionWithId(iId, iMinId);
 							if(pRev)
 							{
 								// NB: this is safe, since we own the PP_RevisionAttr object
 								// of local scope which in turn owns this revisions
-								const_cast<PP_Revision*>(pRev)->setAttribute(pszHdrType, "");
+								pRev->setAttribute(pszHdrType, "");
 							}
 							else
 							{

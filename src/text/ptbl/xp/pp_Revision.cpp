@@ -805,6 +805,13 @@ UT_uint32 PP_RevisionAttr::getHighestId() const
    contains the smallest id in this set greater than iId; if return value is and minId
    is PD_MAX_REVISION then there are revisions preset
 */
+PP_Revision* PP_RevisionAttr::getRevisionWithId(UT_uint32 iId, UT_uint32 & iMinId)
+{
+	// standard const-overload delegation: the object is genuinely
+	// non-const here, so casting away constness on the result is safe
+	return const_cast<PP_Revision*>(static_cast<const PP_RevisionAttr*>(this)->getRevisionWithId(iId, iMinId));  // NOSONAR cpp:S859 — const-overload idiom on owned memory
+}
+
 const PP_Revision * PP_RevisionAttr::getRevisionWithId(UT_uint32 iId, UT_uint32 &minId) const
 {
 	minId = PD_MAX_REVISION;
