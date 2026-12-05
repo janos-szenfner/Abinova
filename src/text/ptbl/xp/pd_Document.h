@@ -379,7 +379,7 @@ public:
 	UT_sint32               findFirstFreeAuthorInt(void) const;
  private:
 	bool                    addAuthorAttributeIfBlank(PP_PropertyVector & atts);
-	bool                    addAuthorAttributeIfBlank( PP_AttrProp *&p_AttrProp);
+	bool                    addAuthorAttributeIfBlank( const PP_AttrProp *&p_AttrProp, PP_AttrProp &copyAP);
 	bool                    _buildAuthorProps(pp_Author * pAuthor, PP_PropertyVector & props) const;
  public:
 	//
@@ -401,11 +401,11 @@ PT_AttrPropIndex            getAPIFromSOH(pf_Frag_Object* odh) const;
 	bool					insertSpan(PT_DocPosition dpos,
 									   const UT_UCS4Char * p,
 									   UT_uint32 length,
-									   PP_AttrProp *p_AttrProp = nullptr,
+									   const PP_AttrProp *p_AttrProp = nullptr,
 									   UT_uint32 * insertedSpanLength = nullptr);
 	bool					insertSpan(PT_DocPosition dpos,
 									   const std::string& s,
-									   PP_AttrProp *p_AttrProp = nullptr);
+									   const PP_AttrProp *p_AttrProp = nullptr);
 
 	bool					deleteSpan(PT_DocPosition dpos1,
 									   PT_DocPosition dpos2,

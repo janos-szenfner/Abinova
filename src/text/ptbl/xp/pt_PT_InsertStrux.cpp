@@ -64,7 +64,7 @@ bool pt_PieceTable::_translateRevisionAttribute(PP_RevisionAttr & Revisions, PT_
 {
 	UT_return_val_if_fail(m_pDocument->isMarkRevisions(),false );
 
-	const PP_AttrProp * pRevisedAP = nullptr;
+	PP_AttrProp * pRevisedAP = nullptr;
 	const PP_AttrProp * pAP = nullptr;
 	getAttrProp(indexAP, &pAP);
 	const gchar name[] = "revision";
@@ -93,7 +93,7 @@ bool pt_PieceTable::_translateRevisionAttribute(PP_RevisionAttr & Revisions, PT_
 
 				// now add the revision attribute
 				Revisions2.addRevision(m_pDocument->getRevisionId(), eType, ppAttrib, ppProps);
-				const_cast<PP_AttrProp*>(pRevisedAP)->setAttribute(name, Revisions2.getXMLstring());
+				pRevisedAP->setAttribute(name, Revisions2.getXMLstring());
 			}
 			
 		}
@@ -108,7 +108,7 @@ bool pt_PieceTable::_translateRevisionAttribute(PP_RevisionAttr & Revisions, PT_
 		UT_return_val_if_fail( pRevisedAP, false );
 
 		// now set the revision attribute of the revision
-		const_cast<PP_AttrProp*>(pRevisedAP)->setAttribute(name, Revisions.getXMLstring());
+		pRevisedAP->setAttribute(name, Revisions.getXMLstring());
 	}
 
 	ppRevAttrib = pRevisedAP->getAttributes();

@@ -12016,7 +12016,7 @@ bool FV_View::cmdToggleUnicodeChar(void)
 	m_pDoc->deleteSpan(posStart, posStart + (iEnd - iStart),
 					   nullptr, iReal);
 	m_pDoc->insertSpan(posStart, vRep.data(), static_cast<UT_uint32>(vRep.size()),
-					   const_cast<PP_AttrProp *>(pAP));
+					   pAP);
 	m_pDoc->endUserAtomicGlob();
 	_restorePieceTableState();
 	_setPoint(posStart + static_cast<PT_DocPosition>(vRep.size()));

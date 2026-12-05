@@ -437,9 +437,9 @@ void FV_VisualInlineImage::drawCursor(PT_DocPosition newPos)
  * This method returns the Attributes/Properties pointer of the image at 
  location (X,y). It return nullptr if there is no image at (x,y)
 */
-PP_AttrProp * FV_VisualInlineImage::getImageAPFromXY(UT_sint32 x, UT_sint32 y)
+const PP_AttrProp * FV_VisualInlineImage::getImageAPFromXY(UT_sint32 x, UT_sint32 y)
 {
-  PP_AttrProp * pAP = nullptr;
+  const PP_AttrProp * pAP = nullptr;
   getImageFromSelection(x, y, &pAP );
   return pAP;
 }
@@ -448,7 +448,7 @@ PP_AttrProp * FV_VisualInlineImage::getImageAPFromXY(UT_sint32 x, UT_sint32 y)
  * the drag rectangle, the initial offsets and the initial positions 
  * of the cursor.
  */
-void FV_VisualInlineImage::getImageFromSelection(UT_sint32 x, UT_sint32 y,PP_AttrProp ** pAP )
+void FV_VisualInlineImage::getImageFromSelection(UT_sint32 x, UT_sint32 y,const PP_AttrProp ** pAP )
 {
 //
 // OK first work out the locations in the document of the anchor and point
@@ -489,7 +489,7 @@ void FV_VisualInlineImage::getImageFromSelection(UT_sint32 x, UT_sint32 y,PP_Att
 	    if(pRun == nullptr)
 	      *pAP = nullptr;
 	    else
-	      *pAP = const_cast<PP_AttrProp*>(pRun->getSpanAP());
+	      *pAP = pRun->getSpanAP();
 	    return;
 	}
 	if(pRun == nullptr)
@@ -530,7 +530,7 @@ void FV_VisualInlineImage::getImageFromSelection(UT_sint32 x, UT_sint32 y,PP_Att
 	//
 	// Record the image attributes/properties
 	//
-	  m_pImageAP = const_cast<PP_AttrProp*>(pRun->getSpanAP());
+	  m_pImageAP = pRun->getSpanAP();
 	  m_iInlineDragMode = FV_InlineDrag_WAIT_FOR_MOUSE_DRAG;
 	}
 }

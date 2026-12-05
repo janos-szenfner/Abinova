@@ -62,8 +62,8 @@ public:
 	void                  mouseCopy(UT_sint32 x, UT_sint32 y);
 	void                  mouseRelease(UT_sint32 x, UT_sint32 y);
 	bool                  drawImage(void);
-	void                  getImageFromSelection(UT_sint32 x, UT_sint32 y,PP_AttrProp ** pAP = nullptr );
-	PP_AttrProp *         getImageAPFromXY(UT_sint32 x, UT_sint32 y);
+	void                  getImageFromSelection(UT_sint32 x, UT_sint32 y,const PP_AttrProp ** pAP = nullptr );
+	const PP_AttrProp *   getImageAPFromXY(UT_sint32 x, UT_sint32 y);
 	PT_DocPosition        getPosFromXY(UT_sint32 x, UT_sint32 y) const;
 	void                  drawCursor(PT_DocPosition newPos);
 	static void 		  _actuallyScroll(UT_Worker * pTimer);
@@ -92,7 +92,7 @@ private:
 	FV_AutoScroll		  m_autoScroll;
 
 	bool                  m_bDoingCopy;
-	PP_AttrProp *         m_pImageAP;
+	const PP_AttrProp *   m_pImageAP;
 	GR_Image *            m_screenCache;
 	std::string           m_sCopyName;
 	bool                  m_bIsEmbedded;

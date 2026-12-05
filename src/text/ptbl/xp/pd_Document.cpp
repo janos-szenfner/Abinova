@@ -657,7 +657,7 @@ void PD_Document::setShowAuthors(bool bAuthors)
  * if the attribute is not set.
  * returns true if author is set
  */
-bool PD_Document::addAuthorAttributeIfBlank( PP_AttrProp *&p_AttrProp)
+bool PD_Document::addAuthorAttributeIfBlank( const PP_AttrProp *&p_AttrProp, PP_AttrProp &copyAP)
 {
 	xxx_UT_DEBUGMSG(("Doing addAuthorAttributeIfBlank PAP \n"));
 	std::string sNum;
@@ -672,9 +672,8 @@ bool PD_Document::addAuthorAttributeIfBlank( PP_AttrProp *&p_AttrProp)
 	m_iLastAuthorInt = getMyAuthorInt();
 	if(!p_AttrProp)
 	{
-		static PP_AttrProp p;
-		p.setAttribute(PT_AUTHOR_NAME,sNum.c_str());
-		p_AttrProp = &p;
+		copyAP.setAttribute(PT_AUTHOR_NAME,sNum.c_str());
+		p_AttrProp = &copyAP;
 		return false;
 	}
 	const gchar * sz = nullptr;
@@ -687,7 +686,12 @@ bool PD_Document::addAuthorAttributeIfBlank( PP_AttrProp *&p_AttrProp)
 			return true;
 		}
 	}
-	p_AttrProp->setAttribute(PT_AUTHOR_NAME,sNum.c_str());
+	/* never mutate the caller's attr-prop — it may be shared document
+	 * formatting state. copy-on-write into the caller-provided scratch
+	 * object instead. */
+	copyAP = *p_AttrProp;
+	copyAP.setAttribute(PT_AUTHOR_NAME,sNum.c_str());
+	p_AttrProp = &copyAP;
 	return false;
 }
 //////////////////////////////////////////////////////////////////
@@ -1916,7 +1920,7 @@ bool	PD_Document::insertObject(PT_DocPosition dpos,
 
 bool PD_Document::insertSpan( PT_DocPosition dpos,
                               const std::string& s,
-                              PP_AttrProp *p_AttrProp )
+                              const PP_AttrProp *p_AttrProp )
 {
 	UT_UCS4String t( s );
     return insertSpan( dpos, t.ucs4_str(), static_cast<UT_uint32>(t.length()), p_AttrProp );
@@ -1930,14 +1934,15 @@ bool PD_Document::insertSpan( PT_DocPosition dpos,
  * the properties of the style of the current paragraph.
  */
 bool PD_Document::insertSpan(PT_DocPosition dpos, const UT_UCS4Char * pbuf,
-							 UT_uint32 length, PP_AttrProp *p_AttrProp,
+							 UT_uint32 length, const PP_AttrProp *p_AttrProp,
 							 UT_uint32 *insertedSpanLength)
 {
 	if(isDoingTheDo())
 	{
 		return false;
 	}
-	addAuthorAttributeIfBlank(p_AttrProp);
+	PP_AttrProp copyAP;
+	addAuthorAttributeIfBlank(p_AttrProp, copyAP);
 	if(p_AttrProp)
 	{
 		m_pPieceTable->insertFmtMark(PTC_SetExactly, dpos, p_AttrProp);

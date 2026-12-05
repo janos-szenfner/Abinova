@@ -10762,7 +10762,7 @@ void fl_BlockLayout::_createListLabel(void)
 		UT_UCS4Char c = UCS_TAB;
 		const PP_AttrProp * pSpanAP = nullptr;
 		getSpanAP(1, false, pSpanAP);
-		bResult = m_pDoc->insertSpan(getPosition()+1,&c,1,const_cast< PP_AttrProp *>(pSpanAP));
+		bResult = m_pDoc->insertSpan(getPosition()+1,&c,1,pSpanAP);
 		diff = 2;
 	}
 //

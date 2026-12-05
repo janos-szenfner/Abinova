@@ -365,7 +365,7 @@ bool pt_PieceTable::_fmtChangeFmtMark(pf_Frag_FmtMark * pffm,
 
 bool pt_PieceTable::_insertFmtMarkFragWithNotify(PTChangeFmt ptc,
 													PT_DocPosition dpos,
-													PP_AttrProp *pAttrProp)
+													const PP_AttrProp *pAttrProp)
 {
 	UT_return_val_if_fail (pAttrProp,false);
 

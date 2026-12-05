@@ -81,7 +81,7 @@ bool  IE_Imp_PasteListener::populate(fl_ContainerLayout* /* sfh */,
   
 		PT_BufIndex bi = pcrs->getBufIndex();
 		const UT_UCS4Char* pChars = 	m_pSourceDoc->getPointer(bi);
-		PP_AttrProp* pfAP = const_cast<PP_AttrProp *>(pAP);
+		const PP_AttrProp* pfAP = pAP;
 		// only advance the insertion point when the span actually
 		// landed, otherwise m_insPoint desyncs from the document and
 		// every later insert writes at the wrong position

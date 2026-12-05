@@ -6698,7 +6698,7 @@ bool FV_View::_charInsert(const UT_UCS4Char * text, UT_uint32 count, bool bForce
 			}
 			insertParaBreakIfNeededAtPos(getPoint());
 			const fl_BlockLayout * pBL = getCurrentBlock();
-			PP_AttrProp * pSpanAP = const_cast<PP_AttrProp *>(getAttrPropForPoint());
+			const PP_AttrProp * pSpanAP = getAttrPropForPoint();
 			bResult = m_pDoc->insertSpan(getPoint(), text, count,pSpanAP);
 
 			if(!bResult)
@@ -6706,7 +6706,7 @@ bool FV_View::_charInsert(const UT_UCS4Char * text, UT_uint32 count, bool bForce
 				const PP_AttrProp *pBlockAP = nullptr;
 				pBL->getAP(pBlockAP);
 				bResult = m_pDoc->insertSpan(getPoint(), text, count,
-											 const_cast<PP_AttrProp *>(pBlockAP));
+											 pBlockAP);
 				UT_ASSERT(bResult);
 			}
 		}

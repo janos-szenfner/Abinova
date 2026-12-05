@@ -3249,7 +3249,7 @@ void FV_View::toggleCase (ToggleCase c)
 
 		const PP_AttrProp * pSpanAPAfter = nullptr;
 		pBL->getSpanAP(offset,false,pSpanAPAfter);
-		PP_AttrProp * pSpanAPNow = const_cast<PP_AttrProp *>(pSpanAPAfter);
+		const PP_AttrProp * pSpanAPNow = pSpanAPAfter;
 
 		xxx_UT_DEBUGMSG(("fv_View::toggleCase: pBL 0x%x, offset %d, pSpanAPAfter 0x%x\n", pBL, offset, pSpanAPAfter));
 
@@ -3450,7 +3450,7 @@ void FV_View::toggleCase (ToggleCase c)
 				}
 				
 				// now remember the props for the next round
-				pSpanAPNow = const_cast<PP_AttrProp*>(pSpanAPAfter);
+				pSpanAPNow = pSpanAPAfter;
 
 				UT_ASSERT_HARMLESS(bResult);
 				low += iLen;
@@ -15704,7 +15704,7 @@ bool FV_View::insertAnnotation(UT_sint32 iAnnotation,
 		const PP_AttrProp * pSpanAP = nullptr;
 		const PP_AttrProp * pBlockAP = nullptr;
 		getAttributes(&pSpanAP,&pBlockAP,posAnnotation+2);
-		bRet = m_pDoc->insertSpan(posAnnotation+2, sUCS4.ucs4_str(),static_cast<UT_uint32>(sUCS4.length()),const_cast<PP_AttrProp *>(pSpanAP));
+		bRet = m_pDoc->insertSpan(posAnnotation+2, sUCS4.ucs4_str(),static_cast<UT_uint32>(sUCS4.length()),pSpanAP);
 
 	}
 	// Signal piceTable is stable again and close off the glob
@@ -16387,7 +16387,7 @@ bool FV_View::insertFootnote(bool bFootnote)
 	const PP_AttrProp * pBlockAP = nullptr;
 	getAttributes(&pSpanAP,&pBlockAP,FanchStart);
 
-	m_pDoc->insertSpan(FanchEnd, &tab, 1, const_cast<PP_AttrProp *>(pSpanAP));
+	m_pDoc->insertSpan(FanchEnd, &tab, 1, pSpanAP);
 
 	//
 	// Put the character format after footnote back to its previous value

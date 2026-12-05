@@ -749,6 +749,13 @@ const PP_Revision* PP_RevisionAttr::getLowestGreaterOrEqualRevision(UT_uint32 id
 
 /*! finds the highest revision number in this attribute
  */
+PP_Revision* PP_RevisionAttr::getLastRevision()
+{
+	// standard const-overload delegation: the object is genuinely
+	// non-const here, so casting away constness on the result is safe
+	return const_cast<PP_Revision*>(static_cast<const PP_RevisionAttr*>(this)->getLastRevision());  // NOSONAR cpp:S859 — const-overload idiom on owned memory
+}
+
 const PP_Revision* PP_RevisionAttr::getLastRevision() const
 {
 	// cache the index of the highest-id revision; invalidated
