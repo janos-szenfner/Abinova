@@ -922,32 +922,39 @@ IE_Imp_ShpGroupParser::IE_Imp_ShpGroupParser(IE_Imp_RTF * ie)
 
 IE_Imp_ShpGroupParser::~IE_Imp_ShpGroupParser()
 {
-	if(m_ieRTF->getTable() != nullptr)
+	try
 	{
-		m_ieRTF->CloseTable(true);
-	}
-	//
-	// Close off any open tables
-	//
-	if(	(m_ieRTF->getPasteDepth() > 0) && (m_iOrigTableDepth < m_ieRTF->getPasteDepth()) )
-	{
-		m_ieRTF->closePastedTableIfNeeded();
-		if(m_ieRTF->bUseInsertNotAppend())
+		if(m_ieRTF->getTable() != nullptr)
 		{
-			m_ieRTF->insertStrux(PTX_Block);
+			m_ieRTF->CloseTable(true);
 		}
-		else
+		//
+		// Close off any open tables
+		//
+		if(	(m_ieRTF->getPasteDepth() > 0) && (m_iOrigTableDepth < m_ieRTF->getPasteDepth()) )
 		{
-			m_ieRTF->getDoc()->appendStrux(PTX_Block, PP_NOPROPS);
+			m_ieRTF->closePastedTableIfNeeded();
+			if(m_ieRTF->bUseInsertNotAppend())
+			{
+				m_ieRTF->insertStrux(PTX_Block);
+			}
+			else
+			{
+				m_ieRTF->getDoc()->appendStrux(PTX_Block, PP_NOPROPS);
+			}
 		}
+		if(!m_ieRTF->isFrameIn())
+		{
+			m_ieRTF->addFrame(m_currentFrame);
+		}
+		m_ieRTF->setStruxImage(false);
+		m_ieRTF->clearImageName();
+		DELETEP(m_lastData);
 	}
-	if(!m_ieRTF->isFrameIn())
+	catch (...)
 	{
-		m_ieRTF->addFrame(m_currentFrame);
+		// a destructor must never let an exception escape
 	}
-	m_ieRTF->setStruxImage(false);
-	m_ieRTF->clearImageName();
-	DELETEP(m_lastData);
 }
 
 

@@ -584,15 +584,22 @@ s_Abinova_1_Listener::s_Abinova_1_Listener(PD_Document * pDocument,
 
 s_Abinova_1_Listener::~s_Abinova_1_Listener()
 {
-	_closeSpan();
-	_closeField();
-	_closeHyperlink();
-	_closeAllAnnotations();
-	_closeBlock();
-	_closeSection();
-	_handleDataItems();
+	try
+	{
+		_closeSpan();
+		_closeField();
+		_closeHyperlink();
+		_closeAllAnnotations();
+		_closeBlock();
+		_closeSection();
+		_handleDataItems();
 
-	m_pie->endElement();
+		m_pie->endElement();
+	}
+	catch (...)
+	{
+		// a destructor must never let an exception escape
+	}
 }
 
 

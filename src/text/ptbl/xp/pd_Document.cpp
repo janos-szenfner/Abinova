@@ -315,35 +315,42 @@ const std::string & PD_Document::getRevisionUserName() const
 
 PD_Document::~PD_Document()
 {
-	/* a queued async-save completion may still arrive after we are
-	 * gone — the payload is self-contained so the write itself is
-	 * unaffected; just stop completions from touching the dead doc */
-	if (m_pAsyncSaveState)
-		m_pAsyncSaveState->doc.store(nullptr);
+	try
+	{
+		/* a queued async-save completion may still arrive after we are
+		 * gone — the payload is self-contained so the write itself is
+		 * unaffected; just stop completions from touching the dead doc */
+		if (m_pAsyncSaveState)
+			m_pAsyncSaveState->doc.store(nullptr);
 
-	// ideally all connections would have been removed BEFORE
-	// we ever reach this destructor (for example by disconnecting
-	// listeners in the frame before deleting the document); this
-	// will do for now though
-	removeConnections();
+		// ideally all connections would have been removed BEFORE
+		// we ever reach this destructor (for example by disconnecting
+		// listeners in the frame before deleting the document); this
+		// will do for now though
+		removeConnections();
 
-	UT_secureClearString(m_savePassword);
+		UT_secureClearString(m_savePassword);
 
-	if (m_pPieceTable)
-		delete m_pPieceTable;
+		if (m_pPieceTable)
+			delete m_pPieceTable;
 
-	_destroyDataItemData();
+		_destroyDataItemData();
 
-	// m_vecAuthors/m_pPending*Page self-clean via unique_ptr;
-	// we do not purge the contents of m_vecListeners
-	// since these are not owned by us.
+		// m_vecAuthors/m_pPending*Page self-clean via unique_ptr;
+		// we do not purge the contents of m_vecListeners
+		// since these are not owned by us.
 
-	// TODO: delete the key/data pairs
+		// TODO: delete the key/data pairs
 
-	// cached PP_evalProperty results are keyed on this document's AP,
-	// style and PD_Document pointers -- drop them so a future document
-	// reusing these heap addresses cannot hit stale entries
-	PP_invalidateEvalPropertyCache();
+		// cached PP_evalProperty results are keyed on this document's AP,
+		// style and PD_Document pointers -- drop them so a future document
+		// reusing these heap addresses cannot hit stale entries
+		PP_invalidateEvalPropertyCache();
+	}
+	catch (...)
+	{
+		// a destructor must never let an exception escape
+	}
 }
 
 

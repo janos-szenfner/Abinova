@@ -118,7 +118,14 @@ TOC_Listener::TOC_Listener(PD_Document * pDocument,
   
 TOC_Listener::~TOC_Listener()
 {
-  _commitTOCData();
+	try
+	{
+	  _commitTOCData();
+	}
+	catch (...)
+	{
+		// a destructor must never let an exception escape
+	}
 }
 
 bool TOC_Listener::populate(fl_ContainerLayout* /*sfh*/,

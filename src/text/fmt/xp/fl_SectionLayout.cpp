@@ -987,36 +987,43 @@ fl_DocSectionLayout::fl_DocSectionLayout(FL_DocLayout* pLayout, pf_Frag_Strux* s
 
 fl_DocSectionLayout::~fl_DocSectionLayout()
 {
-// Remove any background HdrFtr change callbacks
-
-	if(m_pHdrFtrChangeTimer)
+	try
 	{
-		m_pHdrFtrChangeTimer->stop();
-		DELETEP(m_pHdrFtrChangeTimer);
-	}
-	// Don't delete broken tables since their pages have been removed
+	// Remove any background HdrFtr change callbacks
+
+		if(m_pHdrFtrChangeTimer)
+		{
+			m_pHdrFtrChangeTimer->stop();
+			DELETEP(m_pHdrFtrChangeTimer);
+		}
+		// Don't delete broken tables since their pages have been removed
 	
-	// NB: be careful about the order of these
-	_purgeLayout();
+		// NB: be careful about the order of these
+		_purgeLayout();
 
-	std::vector<fl_HdrFtrSectionLayout*> vecHdrFtr;
-	getVecOfHdrFtrs( &vecHdrFtr);
-	UT_sint32 i = 0;
-	fl_HdrFtrSectionLayout * pHdrFtr = nullptr;
-	for(i = 0; i < static_cast<UT_sint32>(vecHdrFtr.size()); i++)
-	{
-		pHdrFtr = vecHdrFtr[i];
-		delete pHdrFtr;
+		std::vector<fl_HdrFtrSectionLayout*> vecHdrFtr;
+		getVecOfHdrFtrs( &vecHdrFtr);
+		UT_sint32 i = 0;
+		fl_HdrFtrSectionLayout * pHdrFtr = nullptr;
+		for(i = 0; i < static_cast<UT_sint32>(vecHdrFtr.size()); i++)
+		{
+			pHdrFtr = vecHdrFtr[i];
+			delete pHdrFtr;
+		}
+
+		fp_Column* pCol = m_pFirstColumn;
+		while (pCol)
+		{
+			fp_Column* pNext = static_cast<fp_Column *>(pCol->getNext());
+
+			delete pCol;
+
+			pCol = pNext;
+		}
 	}
-
-	fp_Column* pCol = m_pFirstColumn;
-	while (pCol)
+	catch (...)
 	{
-		fp_Column* pNext = static_cast<fp_Column *>(pCol->getNext());
-
-		delete pCol;
-
-		pCol = pNext;
+		// a destructor must never let an exception escape
 	}
 }
 
@@ -3323,63 +3330,70 @@ fl_HdrFtrSectionLayout::fl_HdrFtrSectionLayout(HdrFtrType iHFType, FL_DocLayout*
 
 fl_HdrFtrSectionLayout::~fl_HdrFtrSectionLayout()
 {
-	xxx_UT_DEBUGMSG(("SEVIOR: Deleting HFType =%d \n",m_iHFType));
-//
-// If the view is still editing one of our shadows, drop the edit state
-// now — the shadows are about to die and a stale m_pEditShadow would
-// dangle.
-//
-	FV_View * pView = m_pLayout->getView();
-	if(pView && pView->isHdrFtrEdit())
+	try
 	{
-		fl_HdrFtrShadow * pEdit = pView->getEditShadow();
-		if(pEdit && pEdit->getHdrFtrSectionLayout() == this)
+		xxx_UT_DEBUGMSG(("SEVIOR: Deleting HFType =%d \n",m_iHFType));
+	//
+	// If the view is still editing one of our shadows, drop the edit state
+	// now — the shadows are about to die and a stale m_pEditShadow would
+	// dangle.
+	//
+		FV_View * pView = m_pLayout->getView();
+		if(pView && pView->isHdrFtrEdit())
 		{
-			pView->clearHdrFtrEdit();
+			fl_HdrFtrShadow * pEdit = pView->getEditShadow();
+			if(pEdit && pEdit->getHdrFtrSectionLayout() == this)
+			{
+				pView->clearHdrFtrEdit();
+			}
 		}
-	}
-//
-// Tear down every page/shadow pair exactly once, routing each through
-// deletePage() so a live page's fp_ShadowContainer is detached while
-// this layout is still valid — the container's getSectionLayout()
-// points back at us, so letting a page outlive this teardown would
-// leave it resolving into freed memory. (A previous version freed each
-// pair here and then again via UT_VECTOR_PURGEALL.)
-//
-	while (!m_vecPages.empty())
-	{
-		_PageHdrFtrShadowPair* pPair = m_vecPages[0].get();
-		if(!pPair)
+	//
+	// Tear down every page/shadow pair exactly once, routing each through
+	// deletePage() so a live page's fp_ShadowContainer is detached while
+	// this layout is still valid — the container's getSectionLayout()
+	// points back at us, so letting a page outlive this teardown would
+	// leave it resolving into freed memory. (A previous version freed each
+	// pair here and then again via UT_VECTOR_PURGEALL.)
+	//
+		while (!m_vecPages.empty())
 		{
-			m_vecPages.erase(m_vecPages.begin());
-			continue;
+			_PageHdrFtrShadowPair* pPair = m_vecPages[0].get();
+			if(!pPair)
+			{
+				m_vecPages.erase(m_vecPages.begin());
+				continue;
+			}
+			deletePage(pPair->getPage());
 		}
-		deletePage(pPair->getPage());
+		_purgeLayout();
+		DELETEP(m_pHdrFtrContainer);
+	//
+	// Take this section layout out of the linked list
+	//
+		m_pLayout->removeHdrFtrSection(static_cast<fl_SectionLayout *>(this));
+		if(m_pDocSL)
+		{
+			m_pDocSL->removeFromUpdate(this);
+	//
+	// Null out pointer to this HdrFtrSection in the attached DocLayoutSection
+	//
+			m_pDocSL->setHdrFtr(m_iHFType, nullptr);
+		}
+	//
+	// Since we're almost certainly removing blocks at the end of the doc, tell the
+	// view to remember the current position on the active view.
+	//
+	// 	FV_View * pView = m_pLayout->getView();
+	// 	if(pView && pView->isActive())
+	// 	{
+	// 		pView->markSavedPositionAsNeeded();
+	// 	}
+	//
 	}
-	_purgeLayout();
-	DELETEP(m_pHdrFtrContainer);
-//
-// Take this section layout out of the linked list
-//
-	m_pLayout->removeHdrFtrSection(static_cast<fl_SectionLayout *>(this));
-	if(m_pDocSL)
+	catch (...)
 	{
-		m_pDocSL->removeFromUpdate(this);
-//
-// Null out pointer to this HdrFtrSection in the attached DocLayoutSection
-//
-		m_pDocSL->setHdrFtr(m_iHFType, nullptr);
+		// a destructor must never let an exception escape
 	}
-//
-// Since we're almost certainly removing blocks at the end of the doc, tell the
-// view to remember the current position on the active view.
-//
-// 	FV_View * pView = m_pLayout->getView();
-// 	if(pView && pView->isActive())
-// 	{
-// 		pView->markSavedPositionAsNeeded();
-// 	}
-//
 }
 
 /*!

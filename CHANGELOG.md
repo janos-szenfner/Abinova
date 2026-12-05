@@ -28,6 +28,9 @@ responsibility** — see `README.md`.
     exact edge of the allocation.
   - JPEG CMYK decode scratch memory is released with the matching
     allocator (`g_free` for `g_malloc`).
+  - Destructors that free layout/importer object graphs are
+    wrapped so a throwing operation can never escape and terminate
+    the process mid-teardown (`cpp:S1048`, 8 destructors).
   - Removed nine pure-forwarding method overrides that only
     chained to the base implementation (`cpp:S1185`); explicit
     qualified callers now target the base implementation directly.

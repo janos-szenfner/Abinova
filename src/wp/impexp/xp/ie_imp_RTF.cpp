@@ -1477,47 +1477,54 @@ IE_Imp_RTF::IE_Imp_RTF(PD_Document * pDocument)
 
 IE_Imp_RTF::~IE_Imp_RTF()
 {
-	// Empty the state stack
-	UT_DEBUGMSG(("In RTF destructor %p \n", static_cast<void*>(this)));
-	while (!m_stateStack.empty())
+	try
 	{
-		RTFStateStore* pItem = m_stateStack.top();
-		m_stateStack.pop();
-		UT_DEBUGMSG(("Deleting item %p in RTF destructor \n", static_cast<void*>(pItem)));
-		// HandleNoteReference pushes &m_FootnoteRefState, a member
-		// subobject - it is never owned by the stack
-		if (pItem != &m_FootnoteRefState)
+		// Empty the state stack
+		UT_DEBUGMSG(("In RTF destructor %p \n", static_cast<void*>(this)));
+		while (!m_stateStack.empty())
+		{
+			RTFStateStore* pItem = m_stateStack.top();
+			m_stateStack.pop();
+			UT_DEBUGMSG(("Deleting item %p in RTF destructor \n", static_cast<void*>(pItem)));
+			// HandleNoteReference pushes &m_FootnoteRefState, a member
+			// subobject - it is never owned by the stack
+			if (pItem != &m_FootnoteRefState)
+				delete pItem;
+		}
+		UT_DEBUGMSG(("Closing pastetable In RTF destructor %p \n", static_cast<void*>(this)));
+		closePastedTableIfNeeded();
+		UT_DEBUGMSG(("Deleting fonts In RTF destructor %p \n", static_cast<void*>(this)));
+
+		// and the font table (can't use the macro as we allow nullptrs in the vector
+		UT_sint32 size = m_fontTable.size();
+		UT_sint32 i =0;
+		for (i = size-1; i>=0; i--)
+		{
+			RTFFontTableItem* pItem = m_fontTable.at(i);
 			delete pItem;
-	}
-	UT_DEBUGMSG(("Closing pastetable In RTF destructor %p \n", static_cast<void*>(this)));
-	closePastedTableIfNeeded();
-	UT_DEBUGMSG(("Deleting fonts In RTF destructor %p \n", static_cast<void*>(this)));
+		}
 
-	// and the font table (can't use the macro as we allow nullptrs in the vector
-	UT_sint32 size = m_fontTable.size();
-	UT_sint32 i =0;
-	for (i = size-1; i>=0; i--)
+		// and the styleName table.
+		UT_DEBUGMSG(("Deleting styles In RTF destructor %p \n", static_cast<void*>(this)));
+
+		UT_DEBUGMSG(("Purging In RTF destructor %p \n", static_cast<void*>(this)));
+		UT_std_vector_purgeall(m_vecAbiListTable);
+		UT_std_vector_purgeall(m_hdrFtrTable);
+		UT_std_vector_purgeall(m_vecWord97Lists);
+		UT_std_vector_purgeall(m_vecWord97ListOverride);
+		UT_DEBUGMSG(("SEVIOR:DOing last close \n"));
+		while(getTable() && getTable()->wasTableUsed())
+		{
+			CloseTable(true);
+		}
+		FREEP (m_szFileDirName);
+		// an \atrfstart with no matching close leaves m_pAnnotation live
+		DELETEP(m_pAnnotation);
+	}
+	catch (...)
 	{
-		RTFFontTableItem* pItem = m_fontTable.at(i);
-		delete pItem;
+		// a destructor must never let an exception escape
 	}
-
-	// and the styleName table.
-	UT_DEBUGMSG(("Deleting styles In RTF destructor %p \n", static_cast<void*>(this)));
-
-	UT_DEBUGMSG(("Purging In RTF destructor %p \n", static_cast<void*>(this)));
-	UT_std_vector_purgeall(m_vecAbiListTable);
-	UT_std_vector_purgeall(m_hdrFtrTable);
-	UT_std_vector_purgeall(m_vecWord97Lists);
-	UT_std_vector_purgeall(m_vecWord97ListOverride);
-	UT_DEBUGMSG(("SEVIOR:DOing last close \n"));
-	while(getTable() && getTable()->wasTableUsed())
-	{
-		CloseTable(true);
-	}
-	FREEP (m_szFileDirName);
-	// an \atrfstart with no matching close leaves m_pAnnotation live
-	DELETEP(m_pAnnotation);
 }
 
 UT_Error IE_Imp_RTF::_loadFile(GsfInput * fp)

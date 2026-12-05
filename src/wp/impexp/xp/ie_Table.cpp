@@ -1873,19 +1873,26 @@ ie_imp_table_control::ie_imp_table_control(PD_Document * pDoc):
 
 ie_imp_table_control::~ie_imp_table_control(void)
 {
-	while(m_sLastTable.size() > 1)
+	try
 	{
-		ie_imp_table * pT = m_sLastTable.top();
-		m_sLastTable.pop();
-		if(pT->wasTableUsed())
+		while(m_sLastTable.size() > 1)
 		{
-//			pT->removeExtraneousCells();
-			pT->buildTableStructure();
-			pT->writeTablePropsInDoc();
-			pT->writeAllCellPropsInDoc();
-		}			
-		UT_DEBUGMSG(("SEVIOR: Deleting table %p \n", static_cast<void*>(pT)));
-		delete pT;
+			ie_imp_table * pT = m_sLastTable.top();
+			m_sLastTable.pop();
+			if(pT->wasTableUsed())
+			{
+	//			pT->removeExtraneousCells();
+				pT->buildTableStructure();
+				pT->writeTablePropsInDoc();
+				pT->writeAllCellPropsInDoc();
+			}			
+			UT_DEBUGMSG(("SEVIOR: Deleting table %p \n", static_cast<void*>(pT)));
+			delete pT;
+		}
+	}
+	catch (...)
+	{
+		// a destructor must never let an exception escape
 	}
 }
 
