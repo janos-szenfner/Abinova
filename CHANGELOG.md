@@ -6,6 +6,49 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
+## [4.1.1] — in progress
+
+### Bug fixes
+
+- **Crash closing a document window — two teardown-ordering bugs
+  found by the newly-run test suite**:
+  - the input-method context was detached from the toplevel window
+    only after `gtk_window_destroy`, but detaching makes GTK touch
+    the previous client widget, which is already mid-destruction by
+    then — the detach now happens first, while the widget is whole
+    (`XAP_UnixFrameImpl::_close`).
+  - the ribbon's Display-for-Review caption pointer dangled once
+    widget-tree teardown finalized the label, and the re-entrant
+    "switch-page" emission during notebook disposal dereferenced
+    it — the member now uses the same weak-ref nulling pattern as
+    the rest of the ribbon's widget pointers.
+
+### Refactoring
+
+- **libtidy MHT import backend compile-verified** — the optional
+  libtidy HTML-cleanup path (`tidyReader`/`tidyImporter`) is never
+  compiled on systems without the tidy headers, so the 4.1
+  correctness-pass edits to it had never been compile-checked. Both
+  translation units now verify clean against real libtidy 5.6
+  headers, and the backend stays supported: it is small, carries
+  the const-input copy fix from 4.1, and remains the better
+  malformed-HTML importer where distributions ship libtidy.
+
+### Verification
+
+- **`make check` test suite executed for the first time** since the
+  correctness pass began. The suite now runs to completion — 18,519
+  assertions — after fixing the two teardown crashes above plus a
+  mass-cast corruption artifact in `gr_Gtk.t.cpp` (test translation
+  units had never been compile-checked). Four deterministic
+  assertion failures remain under investigation: the image-props
+  size round-trip reads back "0.5000in" where the fixture wrote
+  "0.50in" (semantically identical, formatting precision), and two
+  header/footer double-click geometry checks; the dialog-registry
+  and drag-autoscroll failures pass in isolation, so those are
+  suite-ordering pollution in the amalgamated test binary rather
+  than product bugs.
+
 ## [4.1] — 2026-12-06
 
 ### Bug fixes

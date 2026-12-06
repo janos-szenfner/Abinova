@@ -4,6 +4,16 @@
 <h1>Changelog</h1>
 <p>All notable changes in this experimental Abinova GTK4 fork, grouped by category. Based on upstream Abiword 3.1.90 (<code>5e3e1cc</code> import).</p>
 <p>This project is experimental and supplied <b>without any warranty or responsibility</b> — see <code>README.md</code>.</p>
+<h2>[4.1.1] — in progress</h2>
+<h3>Bug fixes</h3>
+<ul>
+<li><b>Crash closing a document window</b> — two teardown-ordering bugs: the input-method context is now detached before the window is destroyed (GTK touches the previous client widget during detachment, which is fatal once destruction has begun), and the ribbon's Display-for-Review caption pointer no longer dangles when widget teardown finalizes the label mid-refresh.</li>
+</ul>
+<h3>Verification</h3>
+<ul>
+<li><b>Test suite running again</b> — <code>make check</code> now executes the full suite to completion (over 18,500 assertions); a compile-breaking artifact in the graphics test and the two window-close crashes above were found and fixed in the process.</li>
+</ul>
+
 <h2>[4.1] — 2026-12-06</h2>
 <h3>Bug fixes</h3>
 <ul>

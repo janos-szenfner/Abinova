@@ -338,6 +338,12 @@ AP_UnixRibbon::~AP_UnixRibbon()
 	if (m_iCollapseIdle)
 		g_source_remove(m_iCollapseIdle);
 	DELETEP(m_pTBLabels);
+	if (m_pMarkupLabel)
+	{
+		g_object_weak_unref(G_OBJECT(m_pMarkupLabel),
+							s_widget_weak_notify, &m_pMarkupLabel);
+		m_pMarkupLabel = nullptr;
+	}
 	for (_SpinField * _utv_p : m_vecSpins)
 	{
 		if (!_utv_p)
@@ -2694,8 +2700,17 @@ GtkWidget * AP_UnixRibbon::_makeMenuPopButton(XAP_Menu_Id id,
 				m_pMarkupLabel = icon
 					? gtk_widget_get_next_sibling(icon) : nullptr;
 				if (m_pMarkupLabel)
+				{
+					/* raw pointer into the widget tree: without the
+					 * weak ref, widget-tree teardown finalizes the
+					 * label and a re-entrant "switch-page" refresh
+					 * dereferences the dangling pointer (test
+					 * "frame widget paths" crashed exactly there) */
+					g_object_weak_ref(G_OBJECT(m_pMarkupLabel),
+									  s_widget_weak_notify, &m_pMarkupLabel);
 					gtk_label_set_text(GTK_LABEL(m_pMarkupLabel),
 									   _markupModeName());
+				}
 			}
 		}
 		return mb;
