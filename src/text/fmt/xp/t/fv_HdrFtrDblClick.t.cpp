@@ -254,7 +254,7 @@ TFTEST_MAIN("double-click switches between header and footer shadows")
 		std::to_string(::getpid()) + ".pdf").c_str()));
 }
 
-TFTEST_MAIN("no shadow region means no mode toggle")
+TFTEST_MAIN("margin double-click creates and edits a missing footer")
 {
 	HeadlessDblClickView hv;
 	TFPASS(hv.load("/test/wp/footer.abw"));
@@ -267,11 +267,14 @@ TFTEST_MAIN("no shadow region means no mode toggle")
 	fp_Page * pPage = hv.layout->getNthPage(0);
 	TFPASS(pPage && pPage->getHdrFtrP(FL_HDRFTR_FOOTER) == nullptr);
 
-	/* double-clicking the bottom margin area now stays a normal click */
+	/* Word parity (W32): double-clicking the bottom margin opens footer
+	 * editing even when the section lacks a footer — one is created on
+	 * the clicked page rather than the click staying a normal click */
 	UT_sint32 xoff = 0, yoff = 0;
 	hv.view->getPageScreenOffsets(pPage, xoff, yoff);
 	UT_sint32 mx = xoff + pPage->getWidth() / 2;
 	UT_sint32 my = yoff + pPage->getHeight() - hv.graphics->tlu(10);
-	TFPASS(!hv.view->cmdDoubleClick(mx, my));
-	TFPASS(!hv.view->isHdrFtrEdit());
+	TFPASS(hv.view->cmdDoubleClick(mx, my));
+	TFPASS(hv.view->isHdrFtrEdit());
+	TFPASS(editShadowType(hv.view) == FL_HDRFTR_FOOTER);
 }

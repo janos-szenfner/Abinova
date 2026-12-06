@@ -3653,6 +3653,8 @@ void fp_EndOfParagraphRun::_draw(dg_DrawArgs* pDA)
 //////////////////////////////////////////////////////////////////
 
 
+static void s_fxSignature(const PP_AttrProp * pAP, UT_String & out);
+
 fp_ImageRun::fp_ImageRun(fl_BlockLayout* pBL,
 						 UT_uint32 iOffsetFirst,
 						 UT_uint32 iLen, FG_GraphicPtr && pFG,
@@ -3668,6 +3670,13 @@ fp_ImageRun::fp_ImageRun(fl_BlockLayout* pBL,
 	m_pImage = m_pFGraphic->generateImage(getGraphics(), nullptr, 0, 0);
 	m_sCachedWidthProp = m_pFGraphic->getWidthProp();
 	m_sCachedHeightProp = m_pFGraphic->getHeightProp();
+	/* the cache must reflect the fx state the constructor image was
+	 * generated under — a null AP. Left empty, the first layout
+	 * evaluation always mismatched the computed signature and forced
+	 * a spurious regeneration plus a width/height write-back that
+	 * reformatted the document's props (and dirtied the document)
+	 * on every open */
+	s_fxSignature(nullptr, m_sCachedFxProp);
 	m_iGraphicTick = pBL->getDocLayout()->getGraphicTick();
 	lookupProperties();
 }

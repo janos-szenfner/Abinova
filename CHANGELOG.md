@@ -48,6 +48,21 @@ responsibility** — see `README.md`.
   and drag-autoscroll failures pass in isolation, so those are
   suite-ordering pollution in the amalgamated test binary rather
   than product bugs.
+- **Image-bearing documents no longer dirty themselves on open** —
+  `fp_ImageRun`'s effects-cache (`m_sCachedFxProp`, added in the
+  W53 picture-format work) was never initialised in the constructor,
+  so the first layout evaluation always mismatched the computed
+  signature and forced a spurious image regeneration plus a
+  width/height write-back that reformatted the document's size
+  props ("0.50in" became "0.5000in") on every open. The cache now
+  initialises to the null-attr-prop signature the constructor image
+  was actually generated under. Caught by `fv_ImageProps` once the
+  suite could run.
+- **`fv_HdrFtrDblClick` updated for the W32 margin double-click** —
+  the "no shadow region means no mode toggle" test predated the
+  deliberate Word-parity feature (double-clicking the bottom margin
+  creates and edits a missing footer) and contradicted it; the test
+  now asserts the intended behaviour.
 
 ## [4.1] — 2026-12-06
 
