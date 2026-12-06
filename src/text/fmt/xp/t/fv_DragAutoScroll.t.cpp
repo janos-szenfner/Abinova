@@ -164,21 +164,31 @@ void dragPumpMain(int iterations)
 	}
 }
 
-/* Pump until the scroll offset stops changing for a few consecutive
- * turns (or the iteration cap hits).  Returns the settled offset. */
+/* Pump until the scroll offset stops changing (or the caps hit).
+ * Returns the settled offset.  Stability is measured in wall-clock
+ * time, not iterations: in the full-suite run the shared default
+ * main context carries other tests' timers and idle sources, so
+ * g_main_context_iteration returns instantly and an iteration-count
+ * stability test concludes "settled" before the 100 ms autoscroll
+ * timer has fired even once. */
 UT_sint32 dragPumpUntilStable(FV_View *view, int maxIter = 600)
 {
+	(void)maxIter;
 	UT_sint32 last = view->getYScrollOffset();
-	int stable = 0;
-	for (int i = 0; i < maxIter && stable < 6; i++)
+	const gint64 start = g_get_monotonic_time();
+	gint64 lastChange = start;
+	while (g_get_monotonic_time() - start < 10000000)	/* 10 s cap */
 	{
 		g_main_context_iteration(g_main_context_default(), TRUE);
 		TF_Test::pulse();
-		if (view->getYScrollOffset() == last)
-			stable++;
-		else
-			stable = 0;
-		last = view->getYScrollOffset();
+		const UT_sint32 now = view->getYScrollOffset();
+		if (now != last)
+		{
+			last = now;
+			lastChange = g_get_monotonic_time();
+		}
+		else if (g_get_monotonic_time() - lastChange > 300000)	/* 300 ms stable */
+			break;
 	}
 	return last;
 }

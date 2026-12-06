@@ -8,6 +8,8 @@
 <h3>Bug fixes</h3>
 <ul>
 <li><b>Crash closing a document window</b> — two teardown-ordering bugs: the input-method context is now detached before the window is destroyed (GTK touches the previous client widget during detachment, which is fatal once destruction has begun), and the ribbon's Display-for-Review caption pointer no longer dangles when widget teardown finalizes the label mid-refresh.</li>
+<li><b>Image-bearing documents no longer dirty themselves on open</b> — a missing cache initialisation forced every inline image through a spurious size write-back on first layout, reformatting sizes like "0.50in" into "0.5000in" and marking the document modified just by opening it.</li>
+<li><b>Dialog registration no longer hands out duplicate ids</b> — a table-ordering assumption in the dialog factory meant the first dynamically registered dialog could collide with an existing static one, silently degrading its behaviour.</li>
 </ul>
 <h3>Verification</h3>
 <ul>

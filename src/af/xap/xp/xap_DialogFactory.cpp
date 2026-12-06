@@ -87,11 +87,21 @@ bool XAP_DialogFactory::_findDialogInTable(XAP_Dialog_Id id, UT_sint32 * pIndex)
 
 XAP_Dialog_Id XAP_DialogFactory::getNextId(void) const
 {
-	UT_sint32 i = static_cast<UT_sint32>(m_vec_dlg_table.size()-1);
-	auto dialog = m_vec_dlg_table[i];
-	UT_nonnull_or_return(dialog, XAP_DIALOG_ID__FIRST__);
-	UT_sint32 id = static_cast<UT_sint32>(dialog->m_id);
-	return static_cast<XAP_Dialog_Id>(id+1);
+	/* scan for the greatest registered id instead of trusting the
+	 * table order: the sortedness invariant this used to rely on is
+	 * invisible when violated — AP_DIALOG_ID_ZOTERO was appended after
+	 * the higher-numbered AP_DIALOG_ID_RESTRICT_EDITING, so the first
+	 * dynamically registered dialog collided with an existing static
+	 * id and every lookup of it resolved to the wrong entry */
+	UT_sint32 greatest = 0;
+	for (auto dialog : m_vec_dlg_table)
+	{
+		if (dialog && static_cast<UT_sint32>(dialog->m_id) > greatest)
+			greatest = static_cast<UT_sint32>(dialog->m_id);
+	}
+	if (m_vec_dlg_table.empty())
+		return XAP_DIALOG_ID__FIRST__;
+	return static_cast<XAP_Dialog_Id>(greatest + 1);
 }
 
 XAP_Dialog_Id XAP_DialogFactory::registerDialog(XAP_Dialog *(* pStaticConstructor)(XAP_DialogFactory *, XAP_Dialog_Id id),XAP_Dialog_Type iDialogType)

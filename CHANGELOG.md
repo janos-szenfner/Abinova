@@ -37,17 +37,13 @@ responsibility** — see `README.md`.
 ### Verification
 
 - **`make check` test suite executed for the first time** since the
-  correctness pass began. The suite now runs to completion — 18,519
-  assertions — after fixing the two teardown crashes above plus a
+  correctness pass began, and now fully green: **18,520 tests, 0
+  failures**. Getting there fixed the two teardown crashes above, a
   mass-cast corruption artifact in `gr_Gtk.t.cpp` (test translation
-  units had never been compile-checked). Four deterministic
-  assertion failures remain under investigation: the image-props
-  size round-trip reads back "0.5000in" where the fixture wrote
-  "0.50in" (semantically identical, formatting precision), and two
-  header/footer double-click geometry checks; the dialog-registry
-  and drag-autoscroll failures pass in isolation, so those are
-  suite-ordering pollution in the amalgamated test binary rather
-  than product bugs.
+  units had never been compile-checked), the image fx-cache
+  initialisation, the dialog-factory id collision, and the two stale
+  or timing-fragile tests described below — several of them latent
+  since October and invisible only because the suite had never run.
 - **Image-bearing documents no longer dirty themselves on open** —
   `fp_ImageRun`'s effects-cache (`m_sCachedFxProp`, added in the
   W53 picture-format work) was never initialised in the constructor,
@@ -58,6 +54,23 @@ responsibility** — see `README.md`.
   initialises to the null-attr-prop signature the constructor image
   was actually generated under. Caught by `fv_ImageProps` once the
   suite could run.
+- **Dynamic dialog ids no longer collide with static ones** —
+  `XAP_DialogFactory::getNextId` trusted the registration table to be
+  sorted by id, but `AP_DIALOG_ID_ZOTERO` had been appended after the
+  higher-numbered `AP_DIALOG_ID_RESTRICT_EDITING`. The first
+  dynamically registered dialog then received an already-taken id,
+  and every lookup of it silently resolved to the wrong (static)
+  entry — with a mismatched persistence class, so persistent
+  behaviour silently degraded to fresh-instance-per-request. The
+  next-id computation now scans for the true maximum. Caught by
+  `xap_Dlgs` once the suite could run.
+- **`fv_DragAutoScroll` hardened against suite-order timing** — the
+  pump measured scroll stability in main-context iterations, but in
+  the full-suite binary the shared context carries other tests'
+  timers and idle sources, so iterations return instantly and the
+  stability test concluded "settled" before the 100 ms autoscroll
+  timer had fired even once. Stability is now measured in wall-clock
+  time.
 - **`fv_HdrFtrDblClick` updated for the W32 margin double-click** —
   the "no shadow region means no mode toggle" test predated the
   deliberate Word-parity feature (double-clicking the bottom margin
