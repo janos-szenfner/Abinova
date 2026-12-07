@@ -6,7 +6,7 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
-## [4.1.1] — in progress
+## [4.1.1] — 2026-12-07
 
 ### Bug fixes
 
@@ -64,6 +64,20 @@ responsibility** — see `README.md`.
   behaviour silently degraded to fresh-instance-per-request. The
   next-id computation now scans for the true maximum. Caught by
   `xap_Dlgs` once the suite could run.
+- **`dlgswrap` retries a timed-out dialog smoke once** — under
+  machine load a dialog that enumerates external state (printers,
+  fonts) can stall past the 40 s per-dialog timeout even though it
+  finishes in a second or two on an idle machine; a timeout now
+  triggers one retry, while genuine hangs and crashes still fail.
+  The print dialog (id 8) is now a documented expected failure:
+  investigation showed `gtk_print_operation_run` drives its own
+  recursive main loop, and with a document loaded the operation
+  outlives every harness dismissal (response cancel/delete-event,
+  window close, backend pinning) — the interactive print path cannot
+  be driven headless and needs live-session verification instead
+  (noted as a FIXME in the wrapper). Without a document the dialog
+  constructor bails out entirely, which is why the hang had never
+  been reproducible outside the harness.
 - **`fv_DragAutoScroll` hardened against suite-order timing** — the
   pump measured scroll stability in main-context iterations, but in
   the full-suite binary the shared context carries other tests'
