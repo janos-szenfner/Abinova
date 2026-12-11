@@ -187,7 +187,10 @@ public:
 	UT_Error setPositionedImage(const char* id, const char* relId, const char* filename, const char* width, const char* height, const char* xpos, const char* ypos, const char* wrapMode, const char* szNvPr = nullptr, const char* szDocPrAttrs = nullptr);
 	UT_Error setImageRelation(const char* filename, const char* id);
 	UT_Error setMediaRelation(const char* filename, const char* id, const char* szRelType);
+	UT_Error setChart(const char* id, const char* relId, const char* width, const char* height);
+	UT_Error setChartRelation(const char* filename, const char* id);
 	UT_Error writeImage(const char* filename, const UT_ConstByteBufPtr & data);
+	UT_Error writeChart(const char* filename, const UT_ConstByteBufPtr & data);
 	UT_Error setSimpleField(int target, const char* instr, const char* value);
 	UT_Error setHeaderReference(const char* id, const char* type);
 	UT_Error setFooterReference(const char* id, const char* type);
@@ -240,6 +243,7 @@ private:
 	GsfOutfile* wordDir; // word
 	GsfOutfile* wordRelsDir; // word/_rels
 	GsfOutfile* wordMediaDir; // word/media
+	GsfOutfile* wordChartsDir; // word/charts
 	GsfOutput* contentTypesStream; // [Content_Types].xml
 	GsfOutput* relStream; // _rels/.rels
 	GsfOutput* wordRelStream; // word/_rels/document.xml.rels
@@ -253,6 +257,7 @@ private:
 	GsfOutput* endnoteStream; //word/endnotes.xml
 	GsfOutput* commentStream; //word/comments.xml
 	std::map<std::string, GsfOutput*> mediaStreams; // all image filename, stream pairs
+	std::map<std::string, GsfOutput*> chartStreams; // chart filename, stream pairs
 	std::map<std::string, GsfOutput*> headerStreams; //all header id, stream pairs
 	std::map<std::string, GsfOutput*> footerStreams; //all footer id, stream pairs
 	std::set<std::string> usedFonts; //all font families emitted via setFontFamily
@@ -283,6 +288,7 @@ private:
 	UT_Error finishRelations();
 	UT_Error finishWordRelations();
 	UT_Error finishWordMedia();
+	UT_Error finishWordCharts();
 	UT_Error finishMainPart();
 	UT_Error finishHeaders();
 	UT_Error finishFooters();

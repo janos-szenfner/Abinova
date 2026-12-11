@@ -386,7 +386,8 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 
 						bool bMedia = !strcmp(szValue, "media");
 						bool bFile = !strcmp(szValue, "file");
-						if(strcmp(szValue, "GOChart") != 0 && !bMedia && !bFile)
+						bool bChart = !strcmp(szValue, "chart");
+						if(strcmp(szValue, "GOChart") != 0 && !bMedia && !bFile && !bChart)
 						{
 							UT_DEBUGMSG(("SERHAT: Embedding without a GOChart\n"));
 							return true;
@@ -455,6 +456,9 @@ bool IE_Exp_OpenXML_Listener::populate(fl_ContainerLayout* /* sfh */, const PX_C
 							 * nvPr and a word/media part + relationship */
 							if (bMedia)
 								element_image->setProperty("media-dataid",
+														   pImageName);
+							if (bChart)
+								element_image->setProperty("chart-dataid",
 														   pImageName);
 							if(element_image->setAttribute("dataid", snapshot.c_str()) != UT_OK)
 								return false;

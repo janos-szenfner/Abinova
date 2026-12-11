@@ -88,6 +88,7 @@ IE_Exp_OpenXML::IE_Exp_OpenXML (PD_Document * pDocument)
 	wordDir(nullptr),
 	wordRelsDir(nullptr),
 	wordMediaDir(nullptr),
+	wordChartsDir(nullptr),
 	contentTypesStream(nullptr),
 	relStream(nullptr),
 	wordRelStream(nullptr),
@@ -243,6 +244,10 @@ UT_Error IE_Exp_OpenXML::finishDocument()
 		return error;
 
 	error = finishWordMedia();
+	if(error != UT_OK)
+		return error;
+
+	error = finishWordCharts();
 	if(error != UT_OK)
 		return error;
 
@@ -2282,6 +2287,46 @@ UT_Error IE_Exp_OpenXML::setMediaRelation(const char* filename, const char* id, 
 	return writeTargetStream(TARGET_DOCUMENT_RELATION, str.c_str());
 }
 
+
+/**
+ * Writes an inline chart graphicFrame.  The chart payload itself lives
+ * in word/charts and is related through document.xml.rels.
+ */
+UT_Error IE_Exp_OpenXML::setChart(const char* id, const char* relId,
+								  const char* width, const char* height)
+{
+	std::string h(convertToPositiveEmus(height));
+	std::string w(convertToPositiveEmus(width));
+	std::string str;
+	str += "<w:drawing>";
+	str += "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">";
+	str += "<wp:extent cx=\"" + w + "\" cy=\"" + h + "\"/>";
+	str += "<wp:docPr id=\"";
+	str += id;
+	str += "\" name=\"chart ";
+	str += id;
+	str += "\"/>";
+	str += "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>";
+	str += "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">";
+	str += "<c:chart r:id=\"";
+	str += relId;
+	str += "\"/></a:graphicData></a:graphic>";
+	str += "</wp:inline></w:drawing>";
+	return writeTargetStream(TARGET_DOCUMENT, str.c_str());
+}
+
+UT_Error IE_Exp_OpenXML::setChartRelation(const char* filename, const char* id)
+{
+	std::string str("<Relationship Id=\"");
+	str += id;
+	str += "\" ";
+	str += "Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" ";
+	str += "Target=\"charts/";
+	str += filename;
+	str += "\"/>";
+	return writeTargetStream(TARGET_DOCUMENT_RELATION, str.c_str());
+}
+
 /**
  * Sets the simple field
  */
@@ -2512,7 +2557,12 @@ void IE_Exp_OpenXML::_cleanup ()
 	s_release_gsf_output(documentStream);
 
 	s_release_gsf_output(relsDir);
+	for (it = chartStreams.begin(); it != chartStreams.end(); ++it)
+		s_release_gsf_output(it->second);
+	chartStreams.clear();
+
 	s_release_gsf_output(wordMediaDir);
+	s_release_gsf_output(wordChartsDir);
 	s_release_gsf_output(wordRelsDir);
 	s_release_gsf_output(wordDir);
 	s_release_gsf_output(root);
@@ -3145,6 +3195,27 @@ UT_Error IE_Exp_OpenXML::finishWordMedia()
 	return UT_OK;
 }
 
+UT_Error IE_Exp_OpenXML::finishWordCharts()
+{
+	if (chartStreams.empty())
+		return UT_OK;
+	wordChartsDir = GSF_OUTFILE(gsf_outfile_new_child(wordDir, "charts", TRUE));
+	if(!wordChartsDir)
+		return UT_SAVE_EXPORTERROR;
+	for (auto it = chartStreams.begin(); it != chartStreams.end(); ++it)
+	{
+		UT_GsfOutputPtr chartFile(gsf_outfile_new_child(wordChartsDir, it->first.c_str(), FALSE));
+		if(!chartFile)
+			return UT_SAVE_EXPORTERROR;
+		if(!gsf_output_write(chartFile.get(), gsf_output_size(it->second),
+						 gsf_output_memory_get_bytes(GSF_OUTPUT_MEMORY(it->second))))
+			return UT_SAVE_EXPORTERROR;
+		if(!gsf_output_close(it->second) || !gsf_output_close(chartFile.get()))
+			return UT_SAVE_EXPORTERROR;
+	}
+	return UT_OK;
+}
+
 /**
  * Starts the main part of the document to word/document.xml file.
  */
@@ -3171,6 +3242,7 @@ UT_Error IE_Exp_OpenXML::startMainPart()
 	str += "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" ";
 	str += "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" ";
 	str += "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" ";
+	str += "xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" ";
 	str += "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" ";
 	str += "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>";
 	
@@ -3761,6 +3833,27 @@ UT_Error IE_Exp_OpenXML::writeImage(const char* filename, const UT_ConstByteBufP
 	mediaStreams[str] = imageStream;
 		
 	return UT_OK;
+}
+
+
+UT_Error IE_Exp_OpenXML::writeChart(const char* filename, const UT_ConstByteBufPtr & data)
+{
+	GsfOutput* chartStream = gsf_output_memory_new();
+	if(!chartStream)
+		return UT_SAVE_EXPORTERROR;
+	if(!gsf_output_write(chartStream, data->getLength(), data->getPointer(0)))
+	{
+		s_release_gsf_output(chartStream);
+		return UT_SAVE_EXPORTERROR;
+	}
+	chartStreams[filename] = chartStream;
+
+	/* the XML default is not enough: OPC readers look up the chart
+	 * part's specific content type */
+	std::string ct("<Override PartName=\"/word/charts/");
+	ct += filename;
+	ct += "\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>";
+	return writeTargetStream(TARGET_CONTENT, ct.c_str());
 }
 
 UT_Error IE_Exp_OpenXML::startHeaderStream(const char* id)

@@ -190,16 +190,75 @@ TFTEST_MAIN("OXML04 chart/SmartArt fallbacks and placeholder markers")
 		return;
 	std::string abwn;
 	TFPASS(export_abwn(doc, abwn));
-	// the mc:Fallback v:imagedata picture imported
-	TFPASS(abwn.find("<image ") != std::string::npos);
-	// and it carries the part link harvested from the rejected Choice
+	// the chart payloads import as chart embeds, with the poster as
+	// the embedded snapshot image
+	TFPASS(abwn.find("<embed ") != std::string::npos);
+	TFPASS(abwn.find("embed-type:chart") != std::string::npos);
+	// and they carry the part link harvested from the source drawing
 	TFPASS(abwn.find("altcontent-part:word/charts/chart1.xml")
 		   != std::string::npos);
-	// bare chart + bare SmartArt produce visible markers, not silence
-	TFPASS(abwn.find("[chart]") != std::string::npos);
+	// the chart XML payload is preserved as a data item
+	TFPASS(abwn.find("mime-type=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"")
+		   != std::string::npos);
+	// bare SmartArt still produces a visible marker, not silence
+	TFPASS(abwn.find("[chart]") == std::string::npos);
 	TFPASS(abwn.find("[diagram]") != std::string::npos);
 	TFPASS(abwn.find("altcontent-kind:chart") != std::string::npos);
 	TFPASS(abwn.find("altcontent-kind:diagram") != std::string::npos);
+	doc->unref();
+}
+
+// ------------------------------------------------------------------
+// OXML04 round-trip: chart embeds export as c:chart graphicFrames
+// with the original chart XML part preserved byte-for-byte
+// ------------------------------------------------------------------
+TFTEST_MAIN("OXML04 chart docx round-trip preserves chart parts verbatim")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o04_fallback.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+	std::string tmp = std::string("/tmp/ie_fixtures_rt_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	TFPASS(ok);
+	if (!ok) {
+		unlink(tmp.c_str());
+		doc->unref();
+		return;
+	}
+	std::string document, rels, ctypes;
+	TFPASS(zip_member(tmp.c_str(), "word/document.xml", document));
+	TFPASS(zip_member(tmp.c_str(), "word/_rels/document.xml.rels", rels));
+	TFPASS(zip_member(tmp.c_str(), "[Content_Types].xml", ctypes));
+	// the drawings are chart graphicFrames bound to chart rels
+	TFPASS(count_of(document, "<c:chart r:id=") == 2);
+	TFPASS(document.find("drawingml/2006/chart") != std::string::npos);
+	TFPASS(count_of(rels, "/relationships/chart") == 2);
+	TFPASS(ctypes.find("drawingml.chart+xml") != std::string::npos);
+	// the original chart parts survive byte-for-byte under word/charts
+	std::string srcdoc;
+	TFPASS(TF_Test::ensure_test_data("/test/wp/tst04/o04_fallback.docx", srcdoc));
+	std::string srcxml;
+	/* ensure_test_data returns a file:// URI; gsf stdio wants the path */
+	TFPASS(zip_member(srcdoc.c_str() + 7, "word/charts/chart1.xml", srcxml));
+	bool verbatim = false;
+	for (int id = 1; id < 60 && !verbatim; ++id)
+	{
+		std::string member = std::string("word/charts/chart") +
+			std::to_string(id) + ".xml";
+		std::string out;
+		if (zip_member(tmp.c_str(), member.c_str(), out) && out == srcxml)
+			verbatim = true;
+	}
+	TFPASS(verbatim);
+	unlink(tmp.c_str());
 	doc->unref();
 }
 

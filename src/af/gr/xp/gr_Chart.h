@@ -1,0 +1,72 @@
+/* Abinova
+ * Copyright (C) 2026 Abinova contributors
+ *
+ * DrawingML chart cached-data model and Cairo renderer.
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ */
+
+#pragma once
+
+#include <cairo.h>
+#include <map>
+#include <string>
+#include <vector>
+#include "ut_types.h"
+
+enum class GR_ChartType {
+	None,
+	Bar,
+	Line,
+	Pie,
+	Scatter,
+	Area,
+	Unsupported
+};
+
+struct ABI_EXPORT GR_ChartSeries
+{
+	int idx = 0;
+	int order = 0;
+	std::string name;
+	std::vector<std::string> categories;
+	std::vector<double> values;
+	std::vector<double> xValues;
+	std::map<int, std::string> pointColors;
+	std::string color;
+	bool showValueLabels = false;
+};
+
+class ABI_EXPORT GR_Chart
+{
+public:
+	GR_Chart();
+
+	bool parse(const char * xml, size_t len);
+	void clear();
+
+	bool hasData() const;
+	bool isSupported() const;
+	const char * typeName() const;
+
+	GR_ChartType type = GR_ChartType::None;
+	std::string sourceType;
+	std::string title;
+	std::vector<GR_ChartSeries> series;
+	bool barHorizontal = false;
+	std::string grouping = "clustered";
+	bool hasLegend = false;
+	std::string legendPos = "r";
+
+	/*! Render into the current cairo context in a width x height rectangle
+	 *  at the origin. width/height and fontSize use the same units. */
+	void render(cairo_t * cr, double width, double height,
+	            const char * family, double fontSize) const;
+
+	static bool chartElementSupported(const std::string & name);
+	static std::string colorForSeries(const GR_ChartSeries & ser, int fallbackIndex);
+	static std::string colorForPiePoint(const GR_ChartSeries & ser, int point);
+};

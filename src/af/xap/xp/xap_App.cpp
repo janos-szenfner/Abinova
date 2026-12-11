@@ -68,6 +68,7 @@
 #include "xav_Listener.h"
 #include "gr_EmbedManager.h"
 #include "gr_GtkMathManager.h"
+#include "gr_GtkChartManager.h"
 #include "gr_GtkMediaManager.h"
 #include "ut_Script.h"
 
@@ -263,6 +264,10 @@ bool XAP_App::initialize(const char * szKeyBindingsKey, const char * szKeyBindin
 	// Register the built-in MathML/LaTeX equation renderer so that
 	// PTO_Math objects work without the removed mathview plugin.
 	registerEmbeddable(new GR_GtkMathManager(nullptr));
+
+	// DrawingML charts imported from OOXML render through the cached
+	// literals in their chart part; no external chart library is needed.
+	registerEmbeddable(new GR_GtkChartManager(nullptr));
 
 	// Embedded media + generic file objects: "media" plays through
 	// GtkMediaFile, "file" opens in the system handler; both render

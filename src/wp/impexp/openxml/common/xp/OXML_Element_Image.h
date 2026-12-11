@@ -63,6 +63,8 @@ private:
 	UT_Error _addMediaEmbedToPT(PD_Document * pDocument,
 	                            const OXML_SharedImage & poster,
 	                            const gchar * szMediaRid);
+	UT_Error _addChartEmbedToPT(PD_Document * pDocument,
+	                            const OXML_SharedImage & poster);
 };
 
 #endif //_OXML_ELEMENT_IMAGE_H_

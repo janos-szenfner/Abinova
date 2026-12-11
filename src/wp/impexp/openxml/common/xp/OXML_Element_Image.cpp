@@ -63,6 +63,36 @@ UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 		getAttribute("dataid", szValue);
 	}
 
+	/* chart embeds write their preserved chart XML part and a c:chart
+	 * graphicFrame instead of the snapshot picture used by other embed
+	 * kinds */
+	const gchar * szEmbedType = nullptr;
+	if (getProperty("embed-type", szEmbedType) == UT_OK &&
+		szEmbedType && !strcmp(szEmbedType, "chart"))
+	{
+		const gchar * szChartDataID = nullptr;
+		if (getProperty("chart-dataid", szChartDataID) != UT_OK ||
+			!szChartDataID || !*szChartDataID)
+			szChartDataID = szValue;
+		UT_ConstByteBufPtr pChart;
+		if (!szChartDataID || !*szChartDataID ||
+			!exporter->getDoc()->getDataItemDataByName(
+				szChartDataID, pChart, nullptr, nullptr) || !pChart)
+			return UT_OK;
+		std::string chartFile = "chart" + getId() + ".xml";
+		std::string chartRelId("rId");
+		chartRelId += getId();
+		if ((err = exporter->writeChart(chartFile.c_str(), pChart)) != UT_OK)
+			return err;
+		if ((err = exporter->setChartRelation(chartFile.c_str(),
+											 chartRelId.c_str())) != UT_OK)
+			return err;
+		getProperty("height", height);
+		getProperty("width", width);
+		return exporter->setChart(getId().c_str(), chartRelId.c_str(),
+								  width, height);
+	}
+
 	/* szValue is a document-controlled data-item id; sanitize so the
 	 * filename is a flat, quote-free zip member name that matches the
 	 * sanitized name OXML_Image::serialize writes into word/media/ */
@@ -302,6 +332,14 @@ UT_Error OXML_Element_Image::_emitToPT(PD_Document * pDocument)
 		bInline = true;
 	}
 
+	/* a chart payload is no longer a placeholder: import its chart part
+	 * as a chart embedded object. Inline charts are supported in the
+	 * flow; anchored charts keep the old frame/marker fallback until
+	 * frame-hosted embeds are implemented. */
+	if (bInline && szKind && !strcmp(szKind, "chart") &&
+		_addChartEmbedToPT(pDocument, sImage) == UT_OK)
+		return UT_OK;
+
 	if(!bInline)
 	{
 		ret = setProperty("frame-type", bPlaceholder ? "textbox" : "image");
@@ -435,6 +473,138 @@ UT_Error OXML_Element_Image::_emitToPT(PD_Document * pDocument)
 			return ret;
 	}
 	return UT_OK;
+}
+
+
+/* read every byte of an opened package part into a new buffer */
+static UT_ByteBufPtr s_read_part_bytes(GsfInput * part)
+{
+	if (!part)
+		return nullptr;
+	UT_ByteBufPtr buf(new UT_ByteBuf);
+	while (gsf_input_remaining(part) > 0)
+	{
+		gsf_off_t len = gsf_input_remaining(part);
+		const guint8 * d = gsf_input_read(part, len, nullptr);
+		if (!d)
+			break;
+		buf->append(d, static_cast<UT_uint32>(len));
+	}
+	g_object_unref(part);
+	if (!buf->getLength())
+		return nullptr;
+	return buf;
+}
+
+/*!
+ * Import a c:chart graphicData payload as a native chart embed.  The
+ * chart part is stored verbatim as the object's data item: the chart
+ * manager parses its cached literals for display now, and keeping the
+ * original bytes is what later lets the DOCX exporter write the part
+ * back unchanged while the object itself is unedited.
+ */
+UT_Error OXML_Element_Image::_addChartEmbedToPT(
+	PD_Document * pDocument, const OXML_SharedImage & poster)
+{
+	OXMLi_PackageManager * mgr = OXMLi_PackageManager::getInstance();
+	if (!mgr)
+		return UT_ERROR;
+
+	GsfInput * part = nullptr;
+	const gchar * szPart = nullptr;
+	if (getProperty("altcontent-part", szPart) == UT_OK &&
+		szPart && *szPart)
+		part = mgr->openPartByPath(szPart);
+	if (!part)
+	{
+		const gchar * szRels = nullptr;
+		if (getProperty("altcontent-rels", szRels) == UT_OK &&
+			szRels && *szRels)
+		{
+			std::string rels(szRels);
+			std::string rid;
+			static const char * pref[] = { "id=", "dm=", "em=" };
+			for (const char * p : pref)
+			{
+				size_t pos = rels.find(p);
+				if (pos != std::string::npos)
+				{
+					pos += strlen(p);  // NOSONAR cpp:S5813 — literal prefix
+					size_t end = rels.find(' ', pos);
+					rid = rels.substr(pos, end == std::string::npos ?
+										 std::string::npos : end - pos);
+					break;
+				}
+			}
+			if (!rid.empty())
+				part = mgr->openPartByRelId(rid.c_str());
+		}
+	}
+	UT_ByteBufPtr chartBuf = s_read_part_bytes(part);
+	if (!chartBuf)
+		return UT_ERROR;
+
+	std::string dataID = "obj-chart-" +
+		std::to_string(pDocument->getUID(UT_UniqueId::Image));
+	std::string mime =
+		"application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+	if (!pDocument->createDataItem(dataID.c_str(), false, chartBuf,
+								 mime, nullptr))
+		return UT_ERROR;
+
+	/* Word's fallback picture, when one was supplied, remains useful as
+	 * the poster for readers that do not have the chart manager */
+	if (poster && poster->getBuffer())
+	{
+		std::string snapID = "snapshot-png-";
+		snapID += dataID;
+		std::string snapMime = poster->getMimeType();
+		if (snapMime.empty())
+			snapMime = "image/png";
+		pDocument->createDataItem(snapID.c_str(), false,
+								poster->getBuffer(), snapMime, nullptr);
+	}
+
+	PP_PropertyVector props = getProperties();
+	PP_PropertyVector keep;
+	for (size_t i = 0; i + 1 < props.size(); i += 2)
+	{
+		const std::string & n = props[i];
+		if (n == "media-rid" || n == "media-dataid")
+			continue;
+		keep.push_back(props[i]);
+		keep.push_back(props[i + 1]);
+	}
+	PP_addOrSetAttribute("embed-type", "chart", keep);
+	const gchar * szHeight = nullptr;
+	if (getProperty("height", szHeight) == UT_OK && szHeight && *szHeight)
+	{
+		/* embed objects stand on the baseline; making the ascent the
+		 * whole frame height preserves the wp:extent exactly */
+		PP_addOrSetAttribute("ascent", szHeight, keep);
+		PP_addOrSetAttribute("descent", "0in", keep);
+	}
+
+	std::string pstr;
+	for (size_t i = 0; i + 1 < keep.size(); i += 2)
+	{
+		pstr += keep[i];
+		pstr += ":";
+		pstr += keep[i + 1];
+		pstr += ";";
+	}
+	if (!pstr.empty())
+		pstr.resize(pstr.length() - 1);
+
+	PP_PropertyVector atts;
+	atts.push_back("dataid");
+	atts.push_back(dataID);
+	if (!pstr.empty())
+	{
+		atts.push_back("props");
+		atts.push_back(pstr);
+	}
+	return pDocument->appendObject(PTO_Embed, atts) ? UT_OK : UT_ERROR;
 }
 
 /* mime guess for a word/media part name — [Content_Types].xml isn't

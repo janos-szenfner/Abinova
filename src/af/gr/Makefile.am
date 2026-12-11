@@ -35,7 +35,9 @@ libgr_la_SOURCES += \
 	xp/gr_CairoNullGraphics.h \
 	xp/gr_CairoNullGraphics.cpp \
 	xp/gr_MathTypesetter.h \
-	xp/gr_MathTypesetter.cpp
+	xp/gr_MathTypesetter.cpp \
+	xp/gr_Chart.h \
+	xp/gr_Chart.cpp
 endif
 
 libgr_la_SOURCES += \
@@ -43,6 +45,8 @@ libgr_la_SOURCES += \
 	gtk/gr_CairoPrintGraphics.h \
 	gtk/gr_GtkMathManager.h \
 	gtk/gr_GtkMathManager.cpp \
+	gtk/gr_GtkChartManager.h \
+	gtk/gr_GtkChartManager.cpp \
 	gtk/gr_GtkMediaManager.h \
 	gtk/gr_GtkMediaManager.cpp \
 	gtk/gr_UnixCairoGraphics.h \
