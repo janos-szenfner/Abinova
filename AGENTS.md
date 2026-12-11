@@ -24,3 +24,20 @@
   The widget-paintable `ui.screenshot`/`ui.render` methods and
   `ui.key` XTest path are crash-prone in this env — prefer
   `engine.execute` + `document.*` + external `xwd` captures.
+
+## Tests
+
+- Build the suite binary: `cd src/wp/test && make Abinova-test`
+  (check_PROGRAMS need an explicit target or `make check`).
+- Run filtered tests from the repo root:
+  `ABINOVA_TEST_SRC_DIR=/home/szefi/Documents/Github/Abinova xvfb-run -a \
+   ./libtool --mode=execute src/wp/test/Abinova-test --prefix "test name"`
+- **Always export `ABINOVA_TEST_SRC_DIR`** — without it the fixture-loading
+  tests fail spuriously and the print smoke path is never exercised.
+- Test TUs in `src/text/fmt/xp/t/*.t.cpp` are amalgamated into one binary;
+  helpers in fv_Revisions.t.cpp (RevView, fvrSettle, callEM) are typical.
+- `make check` wrappers (testwrap/rtwrap/portwrap/dlgswrap) all pass;
+  dlgswrap xfails dialog id 8 (print — interactive gtk print op cannot be
+  driven headless, documented FIXME) and 1018 (teardown-only GTK critical).
+- No gdb installed system-wide; ptrace-attach blocked by yama — launch
+  debug targets as gdb children instead of attaching.
