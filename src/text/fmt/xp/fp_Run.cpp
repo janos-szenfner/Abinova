@@ -2267,7 +2267,7 @@ bool fp_TabRun::canBreakAfter(void) const
 
 bool fp_TabRun::canBreakBefore(void) const
 {
-	return false;
+	return true;
 }
 
 bool fp_TabRun::_letPointPass(void) const

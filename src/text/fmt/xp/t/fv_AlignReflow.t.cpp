@@ -877,6 +877,65 @@ TFTEST_MAIN("tab stops keep aligned text inside the column")
 	}
 }
 
+TFTEST_MAIN("a left tab whose text does not fit moves to the next line")
+{
+	AlignView hv;
+	std::string text(60, 'a');
+	text += '\t';
+	text += std::string(30, 'b');
+	TFPASS(hv.load(text));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"tabstops", "3in/L",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+
+	int tabLine = -1;
+	fp_Run * tab = nullptr;
+	for (size_t l = 0; l < lines.size(); ++l)
+	{
+		for (UT_sint32 i = 0; i < lines[l]->countRuns(); ++i)
+		{
+			fp_Run * r = lines[l]->getRunAtVisPos(i);
+			if (r && !r->isHidden() && r->getType() == FPRUN_TAB)
+			{
+				tabLine = static_cast<int>(l);
+				tab = r;
+			}
+		}
+	}
+	TFPASS(tab != nullptr);
+	TFPASS(tabLine == 1);
+	if (tabLine == 1 && tab)
+	{
+		fp_Run * after = tab->getNextRun();
+		TFPASS(after != nullptr && after->getLine() == lines[1]);
+		if (after && after->getLine() == lines[1])
+		{
+			UT_sint32 iPos = 0;
+			eTabType type = FL_TAB_LEFT;
+			eTabLeader leader = FL_LEADER_NONE;
+			TFPASS(lines[1]->findNextTabStop(lines[1]->getLeftThick(), iPos, type, leader));
+			TFPASS(type == FL_TAB_LEFT);
+			TFPASS(std::abs(after->getX() - iPos) <= AR_TOL);
+		}
+	}
+}
+
 /* the line breaker force-splits a word wider than the column at an
  * arbitrary character (fb_LineBreaker): the pieces fill the text
  * area exactly, so under every alignment — bordered, where the
