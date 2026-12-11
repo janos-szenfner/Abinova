@@ -38,6 +38,7 @@
 
 #include "ut_debugmsg.h"
 #include "ut_misc.h"
+#include "ut_string.h"
 #include "ut_locale.h"
 #include "ut_std_string.h"
 #include "ut_std_vector.h"
@@ -1864,9 +1865,14 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 	GR_PangoRenderInfo & RI = static_cast<GR_PangoRenderInfo &>(ri);
 	iNext = -1;
 
+	UT_TextIterator * pText = RI.m_pText;
+	const UT_uint32 iTextStart = pText ? pText->getPosition() : 0;
 	if(!GR_PangoRenderInfo::s_pLogAttrs || GR_PangoRenderInfo::s_pOwnerLogAttrs != &ri)
 	{
-		if(!_scriptBreak(RI))
+		const bool bScriptBreak = _scriptBreak(RI);
+		if(pText)
+			pText->setPosition(iTextStart);
+		if(!bScriptBreak)
 			return false;
 	}
 	
@@ -1887,39 +1893,54 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 		iDelta = 1;
 	}
 
-	/* Word's URL/token veto rules: no line break right after the '?'
-	 * that starts a query, nor after a slash when an underscore
-	 * follows — pango allows both, Word keeps the token whole */
-	auto vetoBreak = [&](UT_sint32 idx) -> bool {
-		if(!RI.m_pText)
-			return false;
-		UT_TextIterator & text = static_cast<UT_TextIterator &>(*RI.m_pText);
-		const UT_uint32 saved = text.getPosition();
-		UT_uint32 pos0 = text.getPosition();
-		bool veto = false;
-		if(idx >= 1)
-		{
-			text.setPosition(pos0);
-			text += (idx - 1);
-			const UT_UCS4Char cPrev = text.getChar();
-			text += 1;
-			const UT_UCS4Char cNext = text.getChar();
-			if(cPrev == '?' ||
-			   (cPrev == '/' && cNext == '_'))
-				veto = true;
-		}
-		text.setPosition(saved);
-		return veto;
+	/* Word tailors UAX #14 at punctuation.  Pango does not offer a
+	 * break after a hyphen before a digit; Word does.  Conversely,
+	 * Word keeps a slash joined to what follows it (apart from the
+	 * Thai exception added below) and keeps a query-starting '?' joined
+	 * to its URL token. */
+	enum class TailoredBreak {
+		Neutral,
+		Allow,
+		Veto
+	};
+	auto tailoredBreak = [&](UT_sint32 idx) -> TailoredBreak {
+		if(idx < 1 || !pText)
+			return TailoredBreak::Neutral;
+		const UT_uint32 saved = pText->getPosition();
+		pText->setPosition(iTextStart);
+		*pText += idx - 1;
+		const UT_UCS4Char cPrev = pText->getChar();
+		++(*pText);
+		const UT_UCS4Char cNext = pText->getChar();
+		++(*pText);
+		const UT_UCS4Char cAfterNext = pText->getChar();
+		pText->setPosition(saved);
+		const bool bThaiNext = cNext >= 0x0e00 && cNext <= 0x0e7f;
+		if(cPrev == '-' &&
+		   (UT_UCS4_isdigit(cNext) || cNext == '-' ||
+			(cNext == '/' && UT_UCS4_isalpha(cAfterNext))))
+			return TailoredBreak::Allow;
+		if(cPrev == '/')
+			return bThaiNext ? TailoredBreak::Allow : TailoredBreak::Veto;
+		if(cPrev == '?' || (cPrev == '.' && cNext == '('))
+			return TailoredBreak::Veto;
+		return TailoredBreak::Neutral;
 	};
 
-	if(GR_PangoRenderInfo::s_pLogAttrs[ri.m_iOffset + iDelta].is_line_break &&
-	   !vetoBreak(ri.m_iOffset + iDelta))
+	const UT_sint32 iBoundary = ri.m_iOffset + iDelta;
+	const TailoredBreak eHere = tailoredBreak(iBoundary);
+	if(eHere == TailoredBreak::Allow ||
+	   (eHere != TailoredBreak::Veto &&
+		GR_PangoRenderInfo::s_pLogAttrs[iBoundary].is_line_break))
 		return true;
 
 	// find the next break
-	for(UT_sint32 i = ri.m_iOffset + iDelta + 1; i < RI.m_iLength; ++i)
+	for(UT_sint32 i = iBoundary + 1; i < RI.m_iLength; ++i)
 	{
-		if(GR_PangoRenderInfo::s_pLogAttrs[i].is_line_break && !vetoBreak(i))
+		const TailoredBreak eThere = tailoredBreak(i);
+		if(eThere == TailoredBreak::Allow ||
+		   (eThere != TailoredBreak::Veto &&
+			GR_PangoRenderInfo::s_pLogAttrs[i].is_line_break))
 		{
 			iNext = i - iDelta;
 			break;

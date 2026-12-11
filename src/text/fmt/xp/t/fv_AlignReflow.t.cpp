@@ -37,6 +37,7 @@
 #include "fb_Alignment.h"
 #include "fp_Line.h"
 #include "fp_Run.h"
+#include "fp_TextRun.h"
 #include "fv_View.h"
 #include "gr_UnixCairoGraphics.h"
 #include "xap_App.h"
@@ -47,6 +48,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "ut_string_class.h"
 
 #define TFSUITE "core.text.fmt.alignreflow"
 
@@ -177,6 +180,26 @@ LineGeom ar_measure(fp_Line * l)
 		g.x1 = r->getX() + r->getWidth();
 	}
 	return g;
+}
+
+std::string ar_lineText(fp_Line * l)
+{
+	std::string out;
+	for (UT_sint32 i = 0; i < l->countRuns(); ++i)
+	{
+		fp_Run * r = l->getRunAtVisPos(i);
+		if (!r || r->isHidden() || r->getType() != FPRUN_TEXT)
+			continue;
+		fp_TextRun * tr = static_cast<fp_TextRun *>(r);
+		std::vector<UT_UCS4Char> buf(tr->getLength() + 1, 0);
+		UT_uint32 max = static_cast<UT_uint32>(buf.size());
+		if (tr->getStr(buf.data(), max) != 0)
+			continue;
+		UT_UTF8String utf8;
+		utf8.appendUCS4(buf.data(), max);
+		out += utf8.utf8_str();
+	}
+	return out;
 }
 
 /* justification distributes in layout units at the line level and in
@@ -1036,6 +1059,242 @@ TFTEST_MAIN("a modern centre tab past the margin ends at the right indent")
 	eTabLeader leader = FL_LEADER_NONE;
 	TFPASS(lines[0]->findNextTabStop(tab->getX(), iPos, type, leader));
 	TFPASS(std::abs(after->getX() + after->getWidth() - iPos) <= AR_TOL);
+}
+
+TFTEST_MAIN("a hyphen before digits is a line-break opportunity")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaaaaa-123456789"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string first = ar_lineText(lines[0]);
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(!first.empty() && first.back() == '-');
+	TFPASS(!second.empty() && second.front() == '1');
+}
+
+TFTEST_MAIN("a hyphen before digits breaks across a formatting boundary")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaaaaa-123456789"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(11, 20);
+	TFPASS(v->setCharFormat({"font-weight", "bold"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string first = ar_lineText(lines[0]);
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(!first.empty() && first.back() == '-');
+	TFPASS(!second.empty() && second.front() == '1');
+}
+
+TFTEST_MAIN("no line break right after a slash")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa abc/defghij"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	bool splitAfterSlash = false;
+	for (size_t i = 0; i + 1 < lines.size(); ++i)
+	{
+		const std::string first = ar_lineText(lines[i]);
+		const std::string second = ar_lineText(lines[i + 1]);
+		if (!first.empty() && first.back() == '/' &&
+			!second.empty() && second.front() == 'd')
+			splitAfterSlash = true;
+	}
+	TFPASS(!splitAfterSlash);
+}
+
+TFTEST_MAIN("a slash inside a Latin word is no line-break edge")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa and/or"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.7in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(second.compare(0, 3, "and") == 0);
+}
+
+TFTEST_MAIN("a slash before Thai is a line-break opportunity")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa abc/ภาษาไทยภาษาไทย"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string first = ar_lineText(lines[0]);
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(!first.empty() && first.back() == '/');
+	TFPASS(second.compare(0, strlen("ภ"), "ภ") == 0);
+}
+
+TFTEST_MAIN("a row of hyphens wraps between hyphens")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa ------------------------------bbbbbbbb"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string first = ar_lineText(lines[0]);
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(!first.empty() && first.back() == '-');
+	TFPASS(!second.empty() && second.front() == '-');
+}
+
+TFTEST_MAIN("a hyphen before a slash and a letter is a line-break opportunity")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa abc-/Secrecy"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string first = ar_lineText(lines[0]);
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(!first.empty() && first.back() == '-');
+	TFPASS(!second.empty() && second.front() == '/');
+}
+
+TFTEST_MAIN("a full stop before a parenthesis is no line break")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa x.(yyyyyyyy"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.3in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	const std::string first = ar_lineText(lines[0]);
+	const std::string second = ar_lineText(lines[1]);
+	TFPASS(!second.empty() && second.front() == 'x');
 }
 
 /* the line breaker force-splits a word wider than the column at an
