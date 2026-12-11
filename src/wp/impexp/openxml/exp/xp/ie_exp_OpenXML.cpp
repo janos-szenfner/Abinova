@@ -2319,6 +2319,51 @@ UT_Error IE_Exp_OpenXML::setChart(const char* id, const char* relId,
 	return writeTargetStream(TARGET_DOCUMENT, str.c_str());
 }
 
+/**
+ * Writes an anchored (floating) chart graphicFrame — same payload as
+ * the inline variant but positioned by the frame geometry.
+ */
+UT_Error IE_Exp_OpenXML::setPositionedChart(const char* id, const char* relId,
+											const char* width, const char* height,
+											const char* xpos, const char* ypos,
+											const char* wrapMode)
+{
+	std::string h(convertToPositiveEmus(height));
+	std::string w(convertToPositiveEmus(width));
+	std::string x(convertToPositiveEmus(xpos));
+	std::string y(convertToPositiveEmus(ypos));
+	std::string wm("bothSides");
+	if (wrapMode && !strcmp(wrapMode, "wrapped-to-right"))
+		wm = "right";
+	else if (wrapMode && !strcmp(wrapMode, "wrapped-to-left"))
+		wm = "left";
+	bool belowText = wrapMode && !strcmp(wrapMode, "below-text");
+
+	std::string str;
+	str += "<w:drawing>";
+	str += "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" allowOverlap=\"0\" layoutInCell=\"1\" locked=\"0\" behindDoc=\"";
+	str += belowText ? "1" : "0";
+	str += "\" relativeHeight=\"0\">";
+	str += "<wp:simplePos x=\"0\" y=\"0\"/>";
+	str += "<wp:positionH relativeFrom=\"column\"><wp:posOffset>" + x + "</wp:posOffset></wp:positionH>";
+	str += "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>" + y + "</wp:posOffset></wp:positionV>";
+	str += "<wp:extent cx=\"" + w + "\" cy=\"" + h + "\"/>";
+	str += "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>";
+	str += "<wp:wrapSquare wrapText=\"" + wm + "\"/>";
+	str += "<wp:docPr id=\"";
+	str += id;
+	str += "\" name=\"chart ";
+	str += id;
+	str += "\"/>";
+	str += "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>";
+	str += "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">";
+	str += "<c:chart r:id=\"";
+	str += relId;
+	str += "\"/></a:graphicData></a:graphic>";
+	str += "</wp:anchor></w:drawing>";
+	return writeTargetStream(TARGET_DOCUMENT, str.c_str());
+}
+
 UT_Error IE_Exp_OpenXML::setChartRelation(const char* filename, const char* id)
 {
 	std::string str("<Relationship Id=\"");

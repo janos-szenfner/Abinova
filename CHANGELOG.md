@@ -35,6 +35,9 @@ responsibility** — see `README.md`.
   overrides. Charts also survive the native `.abw`/`.abwn` formats
   through the embed-object data items (including the satellite parts),
   so the full docx → abw → docx chain preserves them byte-for-byte.
+  Literal-only charts (pure `c:numLit`/`c:strLit` without references)
+  of every supported type — bar/column, line, pie, scatter, area —
+  parse and render end to end, pinned by new fixtures.
 
 ### Bug fixes
 

@@ -362,6 +362,155 @@ make_docx(
     content_types=o09_ct)
 
 
+# ==== o10_richcharts.docx ================================================
+# one inline chart per supported type, all data carried as pure
+# c:numLit/c:strLit literals (no references, no caches): line, pie,
+# scatter, area and a horizontal bar — exercises the literal parse path
+# end to end
+
+def lit_series(idx, name, cats, vals):
+    cat_pts = ''.join(
+        '<c:pt idx="%d"><c:v>%s</c:v></c:pt>' % (i, c)
+        for i, c in enumerate(cats))
+    val_pts = ''.join(
+        '<c:pt idx="%d"><c:v>%s</c:v></c:pt>' % (i, v)
+        for i, v in enumerate(vals))
+    return (
+        '<c:ser><c:idx val="%d"/>'
+        '<c:tx><c:strRef><c:f>Sheet1!$%s$1</c:f><c:strCache>'
+        '<c:ptCount val="1"/><c:pt idx="0"><c:v>%s</c:v></c:pt>'
+        '</c:strCache></c:strRef></c:tx>'
+        '<c:cat><c:strLit><c:ptCount val="%d"/>%s</c:strLit></c:cat>'
+        '<c:val><c:numLit><c:ptCount val="%d"/>%s</c:numLit></c:val>'
+        '</c:ser>' % (idx, chr(ord('B') + idx), name,
+                      len(cats), cat_pts, len(vals), val_pts))
+
+
+def lit_chart(chart_type, title, series_xml, extra=''):
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/'
+        '2006/chart" xmlns:r="%s">'
+        '<c:chart><c:title><c:tx><c:rich>'
+        '<a:bodyPr xmlns:a="http://schemas.openxmlformats.org/drawingml/'
+        '2006/main"/>'
+        '<a:p xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/'
+        'main"><a:r><a:t>%s</a:t></a:r></a:p>'
+        '</c:rich></c:tx></c:title>'
+        '<c:plotArea><c:layout/><c:%s>%s%s</c:%s>'
+        '</c:plotArea></c:chart></c:chartSpace>\n'
+        % (R_NS, title, chart_type, extra, series_xml, chart_type))
+
+
+o10_charts = {
+    'line': lit_chart(
+        'lineChart', 'Line literal',
+        lit_series(0, 'Alpha', ['Q1', 'Q2', 'Q3'], ['3', '7', '5'])),
+    'pie': lit_chart(
+        'pieChart', 'Pie literal',
+        lit_series(0, 'Shares', ['A', 'B', 'C'], ['40', '35', '25'])),
+    'scatter': lit_chart(
+        'scatterChart', 'Scatter literal',
+        lit_series(0, 'Cloud', ['1', '2', '3'], ['2', '9', '4']),
+        '<c:scatterStyle val="marker"/>'),
+    'area': lit_chart(
+        'areaChart', 'Area literal',
+        lit_series(0, 'Fill', ['X', 'Y'], ['8', '4'])),
+    'bar': lit_chart(
+        'barChart', 'Bar literal horizontal',
+        lit_series(0, 'Hbar', ['E', 'F'], ['6', '12']),
+        '<c:barDir val="bar"/><c:grouping val="clustered"/>'),
+}
+
+o10_ct = CONTENT_TYPES.replace(
+    '</Types>',
+    ''.join(
+        '<Override PartName="/word/charts/%s.xml" ContentType="application/'
+        'vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'
+        % name for name in o10_charts)
+    + '</Types>')
+
+o10_body = ''.join(
+    '<w:p><w:r><w:drawing>'
+    '<wp:inline distT="0" distB="0" distL="0" distR="0">'
+    '<wp:extent cx="1524000" cy="914400"/>'
+    '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/'
+    'drawingml/2006/chart">'
+    '<c:chart r:id="rIdC%s"/></a:graphicData></a:graphic>'
+    '</wp:inline></w:drawing></w:r></w:p>\n' % name
+    for name in o10_charts) + '<w:sectPr/>\n'
+
+make_docx(
+    os.path.join(OUT, 'o10_richcharts.docx'),
+    o10_body,
+    [('rIdC%s' % name, REL + 'chart', 'charts/%s.xml' % name)
+     for name in o10_charts],
+    [('word/charts/%s.xml' % name, xml) for name, xml in o10_charts.items()],
+    content_types=o10_ct)
+
+
+# ==== o11_anchoredchart.docx =============================================
+# a floating (wp:anchor) chart — must import into a positioned frame and
+# export back as wp:anchor, not collapse to inline
+
+o11_ct = CONTENT_TYPES.replace(
+    '</Types>',
+    '<Override PartName="/word/charts/chart1.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'
+    '</Types>')
+
+o11_chart = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/'
+    '2006/chart" xmlns:r="%s">'
+    '<c:chart><c:title><c:tx><c:rich>'
+    '<a:bodyPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/'
+    'main"/>'
+    '<a:p xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+    '<a:r><a:t>Anchored chart</a:t></a:r></a:p>'
+    '</c:rich></c:tx></c:title>'
+    '<c:plotArea><c:layout/><c:barChart><c:barDir val="col"/>'
+    '<c:grouping val="clustered"/>'
+    '<c:ser><c:idx val="0"/>'
+    '<c:cat><c:strLit><c:ptCount val="2"/>'
+    '<c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt>'
+    '</c:strLit></c:cat>'
+    '<c:val><c:numLit><c:ptCount val="2"/>'
+    '<c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="1"><c:v>25</c:v></c:pt>'
+    '</c:numLit></c:val></c:ser>'
+    '</c:barChart></c:plotArea></c:chart></c:chartSpace>\n' % R_NS)
+
+o11_body = (
+    '<w:p><w:r><w:t>before</w:t></w:r>'
+    '<w:r><w:drawing>'
+    '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" '
+    'allowOverlap="0" layoutInCell="1" locked="0" behindDoc="0" '
+    'relativeHeight="0">'
+    '<wp:simplePos x="0" y="0"/>'
+    '<wp:positionH relativeFrom="column"><wp:posOffset>914400</wp:posOffset>'
+    '</wp:positionH>'
+    '<wp:positionV relativeFrom="paragraph"><wp:posOffset>457200'
+    '</wp:posOffset></wp:positionV>'
+    '<wp:extent cx="1524000" cy="914400"/>'
+    '<wp:effectExtent l="0" t="0" r="0" b="0"/>'
+    '<wp:wrapSquare wrapText="bothSides"/>'
+    '<wp:docPr id="41" name="anchoredchart"/>'
+    '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/>'
+    '</wp:cNvGraphicFramePr>'
+    '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/'
+    'drawingml/2006/chart">'
+    '<c:chart r:id="rIdChart1"/></a:graphicData></a:graphic>'
+    '</wp:anchor></w:drawing></w:r></w:p>\n'
+    '<w:p><w:r><w:t>after</w:t></w:r></w:p>\n<w:sectPr/>\n')
+
+make_docx(
+    os.path.join(OUT, 'o11_anchoredchart.docx'),
+    o11_body,
+    [('rIdChart1', REL + 'chart', 'charts/chart1.xml')],
+    [('word/charts/chart1.xml', o11_chart)],
+    content_types=o11_ct)
+
+
 # ==== o08_cs.docx ==========================================================
 
 make_docx(

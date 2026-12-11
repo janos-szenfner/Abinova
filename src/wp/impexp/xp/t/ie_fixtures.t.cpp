@@ -31,6 +31,8 @@
 #include "ie_exp.h"
 #include "ie_imp.h"
 #include "ie_types.h"
+#include "gr_Chart.h"
+#include <cairo.h>
 
 #include <gsf/gsf-output-stdio.h>
 #include <gsf/gsf-input-stdio.h>
@@ -446,6 +448,127 @@ TFTEST_MAIN("OXML09 chart workbook/style/colors round-trip verbatim")
 			doc2->unref();
 	}
 	unlink(abwtmp.c_str());
+}
+
+// ------------------------------------------------------------------
+// OXML10: literal-only charts of every supported type import as embed
+// objects whose stored XML parses back to the right type and literal
+// data, renders non-empty, and round-trips byte-for-byte
+// ------------------------------------------------------------------
+TFTEST_MAIN("OXML10 literal charts parse render and round-trip")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o10_richcharts.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	std::string tmp = std::string("/tmp/ie_fixtures_o10_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	TFPASS(ok);
+	doc->unref();
+	if (!ok) {
+		unlink(tmp.c_str());
+		return;
+	}
+
+	std::string srcdoc;
+	TFPASS(TF_Test::ensure_test_data("/test/wp/tst04/o10_richcharts.docx",
+									 srcdoc));
+
+	struct expectation {
+		const char * part;
+		GR_ChartType type;
+		const char * title;
+		bool horizontal;
+		double first;
+		double last;
+		size_t npoints;
+	};
+	static const expectation exp[] = {
+		{ "word/charts/line.xml", GR_ChartType::Line, "Line literal",
+		  false, 3.0, 5.0, 3 },
+		{ "word/charts/pie.xml", GR_ChartType::Pie, "Pie literal",
+		  false, 40.0, 25.0, 3 },
+		{ "word/charts/scatter.xml", GR_ChartType::Scatter,
+		  "Scatter literal", false, 2.0, 4.0, 3 },
+		{ "word/charts/area.xml", GR_ChartType::Area, "Area literal",
+		  false, 8.0, 4.0, 2 },
+		{ "word/charts/bar.xml", GR_ChartType::Bar, "Bar literal horizontal",
+		  true, 6.0, 12.0, 2 },
+	};
+	/* export writes chart parts under chart<id>.xml regardless of the
+	 * original part name — match by content: every source chart part
+	 * must appear byte-for-byte among the output chart parts */
+	std::vector<std::string> outCharts;
+	for (const std::string & n : zip_members(tmp.c_str()))
+		if (n.find("word/charts/chart") == 0 && n.size() > 4 &&
+			n.compare(n.size() - 4, 4, ".xml") == 0)
+		{
+			std::string bytes;
+			if (zip_member(tmp.c_str(), n.c_str(), bytes))
+				outCharts.push_back(bytes);
+		}
+	TFPASSEQ(outCharts.size(), 5u);
+
+	for (const expectation & e : exp)
+	{
+		std::string src;
+		TFPASS(zip_member(srcdoc.c_str() + 7, e.part, src));
+		bool verbatim = false;
+		for (const std::string & out : outCharts)
+			if (out == src)
+				verbatim = true;
+		TFPASS(!src.empty() && verbatim);
+
+		GR_Chart chart;
+		TFPASS(chart.parse(src.c_str(), src.size()));
+		TFPASS(chart.type == e.type);
+		TFPASS(chart.isSupported());
+		TFPASS(chart.title == e.title);
+		TFPASS(chart.barHorizontal == e.horizontal);
+		TFPASSEQ(chart.series.size(), 1u);
+		if (!chart.series.empty())
+		{
+			TFPASSEQ(chart.series[0].values.size(), e.npoints);
+			TFPASSEQ(chart.series[0].categories.size(), e.npoints);
+			if (chart.series[0].values.size() == e.npoints)
+			{
+				TFPASS(chart.series[0].values.front() == e.first);
+				TFPASS(chart.series[0].values.back() == e.last);
+			}
+		}
+
+		cairo_surface_t * sf =
+			cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 320, 200);
+		cairo_t * cr = cairo_create(sf);
+		cairo_set_source_rgb(cr, 1, 1, 1);
+		cairo_paint(cr);
+		chart.render(cr, 320, 200, "sans", 9);
+		cairo_destroy(cr);
+		/* count pixels that are not white — every chart type must paint */
+		cairo_surface_flush(sf);
+		int colored = 0;
+		unsigned char * px = cairo_image_surface_get_data(sf);
+		int stride = cairo_image_surface_get_stride(sf);
+		for (int y = 0; y < 200; ++y)
+			for (int x = 0; x < 320; ++x)
+			{
+				unsigned char * p = px + y * stride + x * 4;
+				if (!(p[0] > 240 && p[1] > 240 && p[2] > 240))
+					++colored;
+			}
+		cairo_surface_destroy(sf);
+		TFPASS(colored > 100);
+	}
+
+	unlink(tmp.c_str());
 }
 
 // ------------------------------------------------------------------

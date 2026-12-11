@@ -160,10 +160,26 @@ UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 		if ((err = exporter->setChartRelation(chartFile.c_str(),
 											 chartRelId.c_str())) != UT_OK)
 			return err;
-		getProperty("height", height);
-		getProperty("width", width);
-		err = exporter->setChart(getId().c_str(), chartRelId.c_str(),
-								 width, height);
+		/* anchored charts live in a frame strux — serialize the frame
+		 * geometry as wp:anchor instead of the inline form */
+		if (bPositionedImage)
+		{
+			const gchar * wrapMode = nullptr;
+			getProperty("wrap-mode", wrapMode);
+			getProperty("frame-height", height);
+			getProperty("frame-width", width);
+			getProperty("xpos", xpos);
+			getProperty("ypos", ypos);
+			err = exporter->setPositionedChart(getId().c_str(),
+				chartRelId.c_str(), width, height, xpos, ypos, wrapMode);
+		}
+		else
+		{
+			getProperty("height", height);
+			getProperty("width", width);
+			err = exporter->setChart(getId().c_str(), chartRelId.c_str(),
+									 width, height);
+		}
 		if (err != UT_OK)
 			return err;
 		const gchar * szManifest = nullptr;
