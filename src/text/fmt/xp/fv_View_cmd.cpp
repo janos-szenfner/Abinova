@@ -14725,6 +14725,12 @@ void FV_View::cmdAcceptRejectRevision(bool bReject, UT_sint32 xPos, UT_sint32 yP
 	m_pDoc->acceptRejectRevision(bReject,iStart,iEnd,getRevisionOpsLevel());
 	_restorePieceTableState();
 	_generalUpdate();
+
+	/* Word parity: a single accept/reject moves straight on to the
+	 * next change, so a review pass is a series of clicks rather
+	 * than a hunt for the next mark. find-next failing (no changes
+	 * left) just leaves the caret where the operation settled it. */
+	cmdFindRevision(true, 0, 0);
 }
 
 void FV_View::cmdSetRevisionLevel(UT_uint32 i)

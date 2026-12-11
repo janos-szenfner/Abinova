@@ -751,6 +751,54 @@ TFTEST_MAIN("accept and reject at caret")
 	}
 }
 
+TFTEST_MAIN("accept advances the selection to the next change")
+{
+	/* two marked insertions in different blocks; accepting the
+	 * first must leave the selection on the second — the way
+	 * Word's big Accept/Reject buttons move on, so a review pass
+	 * is click-click-click instead of click-hunt-click */
+	RevView hv;
+	TFPASS(hv.load("first para\nsecond para\nthird para\nfourth"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	PD_Document * doc = hv.doc;
+
+	doc->setMarkRevisions(true);
+	v->setPoint(3);
+	v->cmdCharInsert(std::string("AA"), false);
+	v->setPoint(25);
+	v->cmdCharInsert(std::string("CC"), false);
+	doc->setMarkRevisions(false);
+	fvrSettle(hv.layout);
+	TFPASS(hv.markedRunCount() == 2);
+
+	/* accept the first change through the edit method */
+	v->setPoint(hv.nthMarkedRunPos(0) + 1);
+	TFPASS(callEM(v, "revisionAccept"));
+	fvrSettle(hv.layout);
+
+	/* the first mark is gone, its text kept */
+	TFPASS(hv.text().find("AA") != std::string::npos);
+	TFPASS(hv.markedRunCount() == 1);
+
+	/* and the selection now spans the surviving change */
+	TFPASS(!v->isSelectionEmpty());
+	PT_DocPosition lo = v->getSelectionAnchor();
+	PT_DocPosition hi = v->getPoint();
+	if (lo > hi)
+		std::swap(lo, hi);
+	const PT_DocPosition posSurv = hv.nthMarkedRunPos(0);
+	TFPASS(posSurv > 0);
+	TFPASS(lo <= posSurv && hi >= posSurv + 2);
+
+	/* accepting that one too leaves no selection behind once no
+	 * changes remain (find-next legitimately fails) */
+	TFPASS(callEM(v, "revisionAccept"));
+	fvrSettle(hv.layout);
+	TFPASS(hv.markedRunCount() == 0);
+}
+
 TFTEST_MAIN("bulk accept/reject matrix through edit methods")
 {
 	/* accept-all: insertions stay, deletions go, marks cleared */
