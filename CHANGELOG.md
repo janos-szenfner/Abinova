@@ -6,6 +6,59 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
+## [Unreleased]
+
+### New features
+
+- **OOXML chart import, rendering, and verbatim round-trip** — DOCX
+  `c:chart` payloads (inline drawings and `mc:AlternateContent` choices,
+  with or without a fallback picture) now import as real embedded chart
+  objects instead of degrading to `[chart]` text markers. The chart part
+  XML is stored verbatim, and any fallback picture is kept as the poster
+  snapshot; SmartArt diagrams still degrade to visible `[diagram]`
+  markers pending their own importer. Rendering parses the cached
+  literals (`c:numLit`/`c:strLit` and the `c:numCache`/`c:strCache`
+  reference caches) — chart type, grouping, title, legend, series
+  names/categories/values/colors — and draws bar/column, line, pie,
+  scatter and area charts through Cairo (axes, gridlines, legends,
+  data-driven colors); unsupported types (radar, stock, surface, 3-D)
+  get a titled placeholder rather than silence. On export the embeds
+  serialize as inline `c:chart` graphicFrames with the original chart
+  XML written back byte-for-byte under `word/charts/` together with its
+  content-type override and chart relationship, so a foreign chart never
+  degrades by passing through Abinova; resized frames keep their new
+  extent. Charts also survive the native `.abw`/`.abwn` formats through
+  the existing embed-object data items, so the full
+  docx → abw → docx chain preserves them.
+
+### Bug fixes
+
+- **Accept/reject of a tracked change advances to the next change** —
+  the accept/reject commands now tail-call the revision navigation, so
+  reviewing a long document no longer requires manually re-finding the
+  next change after every decision.
+- **Line breaking tailored to Word's punctuation rules** — the breaker
+  now follows Word's behavior for punctuation-dependent break
+  opportunities instead of the generic Unicode defaults.
+- **Complex-script slash breaks match Word** — with `w:cs` formatting a
+  slash after a complex-script character can break after the slash, and
+  a slash between a Latin letter/digit and a complex-script character
+  can break before it, across formatting and script-run boundaries;
+  OOXML `w:cs` now imports and exports. Latin-script text is unaffected.
+- **Modern right/centre tabs clamp at the right indent** like Word does
+  in its modern compatibility mode, with the document compatibility mode
+  itself round-tripping through DOCX; overlong left-tab text now moves
+  with its tab instead of overflowing.
+
+### Verification
+
+- Chart work is pinned by new fixture tests (OXML04 import markers plus
+  a byte-for-byte round-trip test) and by `GR_Chart` parser/renderer and
+  `GR_GtkChartManager` unit tests; end-to-end PDF rendering of a real
+  cached-literal column chart verified visually. Regression probes also
+  confirmed the caret already skips wholly deleted paragraphs correctly
+  in No Markup view.
+
 ## [4.1.1] — 2026-12-07
 
 ### Bug fixes
