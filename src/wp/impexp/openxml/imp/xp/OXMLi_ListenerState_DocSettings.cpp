@@ -127,6 +127,14 @@ void OXMLi_ListenerState_DocSettings::startElement (OXMLi_StartElementRequest * 
 		}
 		rqst->handled = true;
 	}
+	else if (nameMatches(rqst->pName, NS_W_KEY, "compatSetting")) {
+		const gchar * name = attrMatches(NS_W_KEY, "name", rqst->ppAtts);
+		const gchar * val = attrMatches(NS_W_KEY, "val", rqst->ppAtts);
+		OXML_Document * doc = OXML_Document::getInstance();
+		if (doc && name && !strcmp(name, "compatibilityMode") && val && *val)
+			doc->setDocProperty("document-compatibility-mode", val);
+		rqst->handled = true;
+	}
 	else if (nameMatches(rqst->pName, NS_W_KEY, "clrSchemeMapping")) {
 		/* theme color slot mapping, packed "bg1=lt1;tx1=dk1;..." */
 		OXML_Document * doc = OXML_Document::getInstance();
@@ -263,7 +271,14 @@ void OXMLi_ListenerState_DocSettings::startElement (OXMLi_StartElementRequest * 
 
 void OXMLi_ListenerState_DocSettings::endElement (OXMLi_EndElementRequest * rqst)
 {
-	if (nameMatches(rqst->pName, NS_W_KEY, "themeFontLang") ||
+	if (nameMatches(rqst->pName, NS_W_KEY, "settings")) {
+		OXML_Document * doc = OXML_Document::getInstance();
+		std::string mode;
+		if (doc && !doc->getDocProperty("document-compatibility-mode", mode))
+			doc->setDocProperty("document-compatibility-mode", "14");
+		rqst->handled = true;
+	}
+	else if (nameMatches(rqst->pName, NS_W_KEY, "themeFontLang") ||
 		nameMatches(rqst->pName, NS_W_KEY, "footnotePr") ||
 		nameMatches(rqst->pName, NS_W_KEY, "endnotePr") ||
 		nameMatches(rqst->pName, NS_W_KEY, "footnote") ||
@@ -272,6 +287,7 @@ void OXMLi_ListenerState_DocSettings::endElement (OXMLi_EndElementRequest * rqst
 		nameMatches(rqst->pName, NS_W_KEY, "numStart") ||
 		nameMatches(rqst->pName, NS_W_KEY, "numRestart") ||
 		nameMatches(rqst->pName, NS_W_KEY, "pos") ||
+		nameMatches(rqst->pName, NS_W_KEY, "compatSetting") ||
 		nameMatches(rqst->pName, NS_W_KEY, "clrSchemeMapping") ||
 		nameMatches(rqst->pName, NS_W_KEY, "documentProtection") ||
 		nameMatches(rqst->pName, NS_W_KEY, "writeProtection") ||

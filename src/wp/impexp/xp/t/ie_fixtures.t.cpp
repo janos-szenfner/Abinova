@@ -297,6 +297,41 @@ TFTEST_MAIN("OXML08 docx export emits revision markup")
 	unlink(tmp.c_str());
 }
 
+TFTEST_MAIN("docx compatibility mode imports and exports")
+{
+	PD_Document *doc = import_file("/test/wp/cov07/rich.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	std::string abwn;
+	TFPASS(export_abwn(doc, abwn));
+	TFPASS(abwn.find("document-compatibility-mode:14") != std::string::npos);
+
+	doc->setProperties({"document-compatibility-mode", "15"});
+	std::string tmp = std::string("/tmp/ie_fixtures_compat_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	doc->unref();
+	TFPASS(ok);
+	if (!ok) {
+		unlink(tmp.c_str());
+		return;
+	}
+
+	std::string settings;
+	TFPASS(zip_member(tmp.c_str(), "word/settings.xml", settings));
+	TFPASS(settings.find("w:name=\"compatibilityMode\"") != std::string::npos);
+	TFPASS(settings.find("w:val=\"15\"") != std::string::npos);
+	unlink(tmp.c_str());
+}
+
 // ------------------------------------------------------------------
 // ODF01: draw:object is math only when the stream is MathML; other
 // objects fall back to the ObjectReplacements preview image

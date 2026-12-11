@@ -334,6 +334,36 @@ static bool compare_tabs(const std::unique_ptr<fl_TabStop> & pTab1, const std::u
 	return pTab1->getPosition() < pTab2->getPosition();
 }
 
+static bool s_useWord2013TabBehavior(PD_Document * pDoc)
+{
+	const PP_AttrProp * pAP = pDoc ? pDoc->getAttrProp() : nullptr;
+	const gchar * pszMode = nullptr;
+	if(pAP && pAP->getProperty("document-compatibility-mode", pszMode) &&
+	   pszMode && *pszMode)
+	{
+		return atoi(pszMode) >= 15;
+	}
+	return true;
+}
+
+static bool s_clampTabPastRightMargin(fl_TabStop * pTab, PD_Document * pDoc,
+									  UT_sint32 iMaxX, UT_sint32 iColumnRight,
+									  UT_sint32 & iPosition, eTabType & iType,
+									  eTabLeader & iLeader)
+{
+	if(!s_useWord2013TabBehavior(pDoc) ||
+	   (pTab->getType() != FL_TAB_RIGHT &&
+		pTab->getType() != FL_TAB_CENTER) ||
+	   pTab->getPosition() <= iColumnRight)
+	{
+		return false;
+	}
+	iPosition = iMaxX;
+	iType = FL_TAB_RIGHT;
+	iLeader = pTab->getLeader();
+	return true;
+}
+
 void buildTabStops(const char* pszTabStops, std::vector<std::unique_ptr<fl_TabStop>> &vecTabs)
 {
 	// no matter what, clear prior tabstops
@@ -9250,6 +9280,13 @@ bool	fl_BlockLayout::findNextTabStop( UT_sint32 iStartX, UT_sint32 iMaxX, UT_sin
 
 		if (pTab->getPosition() > iMaxX)
 		{
+			const UT_sint32 iColumnRight = m_pVertContainer ?
+				m_pVertContainer->getWidth() : iMaxX;
+			if(s_clampTabPastRightMargin(pTab, getDocument(), iMaxX,
+										  iColumnRight, iPosition, iType, iLeader))
+			{
+				return true;
+			}
 			break;
 		}
 
@@ -9358,6 +9395,13 @@ bool	fl_BlockLayout::findPrevTabStop( UT_sint32 iStartX, UT_sint32 iMaxX, UT_sin
 
 		if (pTab->getPosition() > iMaxX)
 		{
+			const UT_sint32 iColumnRight = m_pVertContainer ?
+				m_pVertContainer->getWidth() : iMaxX;
+			if(s_clampTabPastRightMargin(pTab, getDocument(), iMaxX,
+										  iColumnRight, iPosition, iType, iLeader))
+			{
+				return true;
+			}
 			break;
 		}
 

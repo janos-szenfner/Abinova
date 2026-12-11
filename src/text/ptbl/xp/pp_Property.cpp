@@ -127,6 +127,7 @@ static PP_Property _props[] =
 	{ "document-book-fold-printing",    "0",      false, PP_LEVEL_DOC},  // OOXML w:bookFoldPrinting
 	{ "document-book-fold-rev",         "0",      false, PP_LEVEL_DOC},  // OOXML w:bookFoldRevPrinting
 	{ "document-clr-scheme-mapping",    "",       false, PP_LEVEL_DOC},  // OOXML w:clrSchemeMapping
+	{ "document-compatibility-mode",    "",       false, PP_LEVEL_DOC},  // OOXML w:compatSetting compatibilityMode
 	{ "document-consecutive-hyphen-limit","",     false, PP_LEVEL_DOC},  // OOXML w:consecutiveHyphenLimit
 	{ "document-decimal-symbol",        "",       false, PP_LEVEL_DOC},  // OOXML w:decimalSymbol
 	{ "document-default-tab-stop",      "",       false, PP_LEVEL_DOC},  // OOXML w:defaultTabStop (twips)

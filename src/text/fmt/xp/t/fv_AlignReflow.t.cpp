@@ -936,6 +936,108 @@ TFTEST_MAIN("a left tab whose text does not fit moves to the next line")
 	}
 }
 
+TFTEST_MAIN("a modern right tab past the margin ends at the right indent")
+{
+	AlignView hv;
+	TFPASS(hv.load("aa\tbbbb"));
+	if (!hv.view)
+		return;
+	hv.doc->setProperties({"document-compatibility-mode", "15"});
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"tabstops", "20in/R",
+		"margin-right", "0.75in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(!lines.empty());
+	if (lines.empty())
+		return;
+	TFPASS(bl->getRightMargin() > 0);
+	fp_Run * tab = nullptr;
+	fp_Run * after = nullptr;
+	for (UT_sint32 i = 0; i < lines[0]->countRuns(); ++i)
+	{
+		fp_Run * r = lines[0]->getRunAtVisPos(i);
+		if (!r || r->isHidden())
+			continue;
+		if (!tab && r->getType() == FPRUN_TAB)
+		{
+			tab = r;
+			continue;
+		}
+		if (tab && !after)
+			after = r;
+	}
+	TFPASS(tab != nullptr && after != nullptr);
+	if (!tab || !after)
+		return;
+	UT_sint32 iPos = 0;
+	eTabType type = FL_TAB_LEFT;
+	eTabLeader leader = FL_LEADER_NONE;
+	TFPASS(lines[0]->findNextTabStop(tab->getX(), iPos, type, leader));
+	TFPASS(type == FL_TAB_RIGHT);
+	TFPASS(std::abs(after->getX() + after->getWidth() - iPos) <= AR_TOL);
+}
+
+TFTEST_MAIN("a modern centre tab past the margin ends at the right indent")
+{
+	AlignView hv;
+	TFPASS(hv.load("aa\tbbbb"));
+	if (!hv.view)
+		return;
+	hv.doc->setProperties({"document-compatibility-mode", "15"});
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"tabstops", "20in/C",
+		"margin-right", "0.75in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(!lines.empty());
+	if (lines.empty())
+		return;
+	fp_Run * tab = nullptr;
+	fp_Run * after = nullptr;
+	for (UT_sint32 i = 0; i < lines[0]->countRuns(); ++i)
+	{
+		fp_Run * r = lines[0]->getRunAtVisPos(i);
+		if (!r || r->isHidden())
+			continue;
+		if (!tab && r->getType() == FPRUN_TAB)
+		{
+			tab = r;
+			continue;
+		}
+		if (tab && !after)
+			after = r;
+	}
+	TFPASS(tab != nullptr && after != nullptr);
+	if (!tab || !after)
+		return;
+	UT_sint32 iPos = 0;
+	eTabType type = FL_TAB_LEFT;
+	eTabLeader leader = FL_LEADER_NONE;
+	TFPASS(lines[0]->findNextTabStop(tab->getX(), iPos, type, leader));
+	TFPASS(std::abs(after->getX() + after->getWidth() - iPos) <= AR_TOL);
+}
+
 /* the line breaker force-splits a word wider than the column at an
  * arbitrary character (fb_LineBreaker): the pieces fill the text
  * area exactly, so under every alignment — bordered, where the

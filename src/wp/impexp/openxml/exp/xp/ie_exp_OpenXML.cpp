@@ -3259,6 +3259,19 @@ UT_Error IE_Exp_OpenXML::startSettings()
 	if(bTrack)
 		str += "<w:trackChanges/>";
 
+	if(m_pDoc && m_pDoc->getAttrProp())
+	{
+		const gchar * compat = nullptr;
+		if(m_pDoc->getAttrProp()->getProperty("document-compatibility-mode",
+											  compat) && compat && *compat)
+		{
+			str += "<w:compat><w:compatSetting w:name=\"compatibilityMode\" ";
+			str += "w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"";
+			str += UT_escapeXML(compat);
+			str += "\"/></w:compat>";
+		}
+	}
+
 	/* w:documentProtection: the enforced flag + edit mode come from
 	 * the document-protected/-protection-mode doc props; every other
 	 * attribute (crypt* hash verifier, formatting, newer fields)
