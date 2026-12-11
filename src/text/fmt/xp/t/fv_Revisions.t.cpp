@@ -799,6 +799,51 @@ TFTEST_MAIN("accept advances the selection to the next change")
 	TFPASS(hv.markedRunCount() == 0);
 }
 
+TFTEST_MAIN("probe caret across deleted paragraph in no markup")
+{
+	/* probe: a wholly deleted middle paragraph in No Markup mode —
+	 * does moving the caret down pass through it or stop inside? */
+	RevView hv;
+	TFPASS(hv.load("para one\npara two\npara three"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	PD_Document * doc = hv.doc;
+
+	/* delete the whole middle paragraph including its newline,
+	 * with marking on: "para two"(8) + nl at positions 12..20 */
+	doc->setMarkRevisions(true);
+	v->setPoint(12);
+	v->cmdCharDelete(true, 9);
+	doc->setMarkRevisions(false);
+	fvrSettle(hv.layout);
+	TFPASS(hv.markedRunCount() >= 1);
+
+	/* No Markup: the deletion is invisible */
+	TFPASS(callEMu4(v, "revisionDisplayMode", "none"));
+	fvrSettle(hv.layout);
+	const std::string vis = hv.visibleText();
+	TFPASS(vis.find("para two") == std::string::npos);
+	TFPASS(vis.find("para one") != std::string::npos);
+	TFPASS(vis.find("para three") != std::string::npos);
+
+	/* caret in para one, move down — where does it land? */
+	v->setPoint(5);
+	const PT_DocPosition before = v->getPoint();
+	v->warpInsPtNextPrevLine(true);
+	fvrSettle(hv.layout);
+	const PT_DocPosition after = v->getPoint();
+	UT_DEBUGMSG(("PROBE: caret %d -> %d\n", before, after));
+
+	/* the caret must not sit inside the deleted runs: in No
+	 * Markup that text does not exist for the user */
+	const PT_DocPosition posDel = hv.nthMarkedRunPos(0);
+	if (posDel > 0)
+	{
+		TFPASS(after < posDel || after > posDel + 9);
+	}
+}
+
 TFTEST_MAIN("bulk accept/reject matrix through edit methods")
 {
 	/* accept-all: insertions stay, deletions go, marks cleared */
