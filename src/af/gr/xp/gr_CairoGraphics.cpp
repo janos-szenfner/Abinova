@@ -1903,25 +1903,47 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 		Allow,
 		Veto
 	};
+	auto charAt = [&](UT_sint32 idx) -> UT_UCS4Char {
+		if(idx == -1)
+			return ri.m_cPrevChar;
+		if(idx < -1)
+			return 0;
+		const UT_uint32 saved = pText->getPosition();
+		pText->setPosition(iTextStart);
+		*pText += idx;
+		const UT_UCS4Char c = pText->getChar();
+		pText->setPosition(saved);
+		return c;
+	};
+	auto isThai = [](UT_UCS4Char c) {
+		return c >= 0x0e00 && c <= 0x0e7f;
+	};
+	auto isLatinLetterOrDigit = [](UT_UCS4Char c) {
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+			(c >= 0x00c0 && c <= 0x00ff && c != 0x00d7 && c != 0x00f7) ||
+			(c >= 0x0100 && c <= 0x024f) || (c >= 0x1e00 && c <= 0x1eff) ||
+			UT_UCS4_isdigit(c);
+	};
 	auto tailoredBreak = [&](UT_sint32 idx) -> TailoredBreak {
 		if(idx < 1 || !pText)
 			return TailoredBreak::Neutral;
-		const UT_uint32 saved = pText->getPosition();
-		pText->setPosition(iTextStart);
-		*pText += idx - 1;
-		const UT_UCS4Char cPrev = pText->getChar();
-		++(*pText);
-		const UT_UCS4Char cNext = pText->getChar();
-		++(*pText);
-		const UT_UCS4Char cAfterNext = pText->getChar();
-		pText->setPosition(saved);
-		const bool bThaiNext = cNext >= 0x0e00 && cNext <= 0x0e7f;
+		const UT_UCS4Char cBeforePrev = charAt(idx - 2);
+		const UT_UCS4Char cPrev = charAt(idx - 1);
+		const UT_UCS4Char cNext = charAt(idx);
+		const UT_UCS4Char cAfterNext = charAt(idx + 1);
 		if(cPrev == '-' &&
 		   (UT_UCS4_isdigit(cNext) || cNext == '-' ||
 			(cNext == '/' && UT_UCS4_isalpha(cAfterNext))))
 			return TailoredBreak::Allow;
 		if(cPrev == '/')
-			return bThaiNext ? TailoredBreak::Allow : TailoredBreak::Veto;
+		{
+			if(isThai(cNext) || (ri.m_bComplexScript && isThai(cBeforePrev)))
+				return TailoredBreak::Allow;
+			return TailoredBreak::Veto;
+		}
+		if(cNext == '/' && idx < ri.m_iLength && ri.m_bComplexScript &&
+		   isThai(cAfterNext) && isLatinLetterOrDigit(cPrev))
+			return TailoredBreak::Allow;
 		if(cPrev == '?' || (cPrev == '.' && cNext == '('))
 			return TailoredBreak::Veto;
 		return TailoredBreak::Neutral;

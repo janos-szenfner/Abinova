@@ -1139,6 +1139,11 @@ UT_Error IE_Exp_OpenXML::setItalic(int target)
 	return writeTargetStream(target, "<w:i/>");
 }
 
+UT_Error IE_Exp_OpenXML::setComplexScript(int target)
+{
+	return writeTargetStream(target, "<w:cs/>");
+}
+
 /**
  * Sets underline style
  */

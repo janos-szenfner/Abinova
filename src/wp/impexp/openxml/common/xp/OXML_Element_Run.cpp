@@ -208,6 +208,14 @@ UT_Error OXML_Element_Run::serializeProperties(IE_Exp_OpenXML* exporter)
 		}
 	}
 
+	if(getProperty("complex-script", szValue) == UT_OK &&
+	   (!strcmp(szValue, "1") || !strcmp(szValue, "true") || !strcmp(szValue, "on")))
+	{
+		err = exporter->setComplexScript(TARGET);
+		if(err != UT_OK)
+			return err;
+	}
+
 	if(getProperty("font-size", szValue) == UT_OK)
 	{
 		err = exporter->setFontSize(TARGET, szValue);

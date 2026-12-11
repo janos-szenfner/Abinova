@@ -332,6 +332,39 @@ TFTEST_MAIN("docx compatibility mode imports and exports")
 	unlink(tmp.c_str());
 }
 
+TFTEST_MAIN("docx complex-script run property imports and exports")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o08_cs.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	std::string abwn;
+	TFPASS(export_abwn(doc, abwn));
+	TFPASS(abwn.find("complex-script:1") != std::string::npos);
+
+	std::string tmp = std::string("/tmp/ie_fixtures_cs_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	doc->unref();
+	TFPASS(ok);
+	if (!ok) {
+		unlink(tmp.c_str());
+		return;
+	}
+
+	std::string document;
+	TFPASS(zip_member(tmp.c_str(), "word/document.xml", document));
+	TFPASS(document.find("<w:cs/>") != std::string::npos);
+	unlink(tmp.c_str());
+}
+
 // ------------------------------------------------------------------
 // ODF01: draw:object is math only when the stream is MathML; other
 // objects fall back to the ObjectReplacements preview image

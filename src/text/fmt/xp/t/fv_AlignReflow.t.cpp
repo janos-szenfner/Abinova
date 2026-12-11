@@ -44,6 +44,7 @@
 #include "xap_EditMethods.h"
 #include "ev_EditMethod.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -200,6 +201,25 @@ std::string ar_lineText(fp_Line * l)
 		out += utf8.utf8_str();
 	}
 	return out;
+}
+
+std::vector<UT_sint32> ar_splitOffsets(fp_TextRun * tr)
+{
+	std::vector<UT_sint32> offsets;
+	for (UT_sint32 width = 1; width <= tr->getWidth(); ++width)
+	{
+		fp_RunSplitInfo si = {};
+		si.iOffset = -1;
+		if (tr->findMaxLeftFitSplitPoint(width, si) &&
+			std::find(offsets.begin(), offsets.end(), si.iOffset) == offsets.end())
+			offsets.push_back(si.iOffset);
+	}
+	return offsets;
+}
+
+bool ar_hasSplitAt(const std::vector<UT_sint32> & offsets, UT_sint32 offset)
+{
+	return std::find(offsets.begin(), offsets.end(), offset) != offsets.end();
 }
 
 /* justification distributes in layout units at the line level and in
@@ -1209,6 +1229,291 @@ TFTEST_MAIN("a slash before Thai is a line-break opportunity")
 	const std::string second = ar_lineText(lines[1]);
 	TFPASS(!first.empty() && first.back() == '/');
 	TFPASS(second.compare(0, strlen("ภ"), "ภ") == 0);
+}
+
+TFTEST_MAIN("a complex-script slash after Thai is a line-break opportunity")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa ไทย/2563"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(11, 12);
+	TFPASS(v->setCharFormat({"complex-script", "1"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_Run * slash = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 9 &&
+			r->getLength() == 1)
+			slash = r;
+	}
+	TFPASS(slash != nullptr);
+	if (!slash)
+		return;
+	TFPASS(slash->canBreakAfter());
+}
+
+TFTEST_MAIN("a complex-script slash before Thai can start the next line")
+{
+	AlignView hv;
+	TFPASS(hv.load("abc/ภาษา"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(5, 6);
+	TFPASS(v->setCharFormat({"complex-script", "1"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_Run * slash = nullptr;
+	fp_Run * before = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 3 &&
+			r->getLength() == 1)
+			slash = r;
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 0 &&
+			r->getLength() == 3)
+			before = r;
+	}
+	TFPASS(slash != nullptr && before != nullptr);
+	if (!slash || !before)
+		return;
+	TFPASS(before->canBreakAfter());
+}
+
+TFTEST_MAIN("a slash outside the complex-script run cannot start the next line")
+{
+	AlignView hv;
+	TFPASS(hv.load("abc/ภาษา"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(2, 5);
+	TFPASS(v->setCharFormat({"complex-script", "1"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_Run * before = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 0 &&
+			r->getLength() == 3)
+			before = r;
+	}
+	TFPASS(before != nullptr);
+	if (!before)
+		return;
+	TFPASS(!before->canBreakAfter());
+}
+
+TFTEST_MAIN("a complex-script slash before Thai breaks inside one run")
+{
+	AlignView hv;
+	TFPASS(hv.load("abc/ภาษา"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(2, 10);
+	TFPASS(v->setCharFormat({"complex-script", "1"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_TextRun * text = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 0 &&
+			r->getLength() == 4)
+			text = static_cast<fp_TextRun *>(r);
+	}
+	TFPASS(text != nullptr);
+	if (!text)
+		return;
+	const std::vector<UT_sint32> offsets = ar_splitOffsets(text);
+	TFPASS(ar_hasSplitAt(offsets, 2));
+}
+
+TFTEST_MAIN("a Latin-script slash before Thai does not break before inside one run")
+{
+	AlignView hv;
+	TFPASS(hv.load("abc/ภาษา"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_TextRun * text = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 0 &&
+			r->getLength() == 4)
+			text = static_cast<fp_TextRun *>(r);
+	}
+	TFPASS(text != nullptr);
+	if (!text)
+		return;
+	const std::vector<UT_sint32> offsets = ar_splitOffsets(text);
+	TFPASS(!ar_hasSplitAt(offsets, 2));
+}
+
+TFTEST_MAIN("a complex-script slash after Thai breaks inside the following run")
+{
+	AlignView hv;
+	TFPASS(hv.load("ไทย/2563"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(2, 10);
+	TFPASS(v->setCharFormat({"complex-script", "1"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_TextRun * text = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 3 &&
+			r->getLength() == 5)
+			text = static_cast<fp_TextRun *>(r);
+	}
+	TFPASS(text != nullptr);
+	if (!text)
+		return;
+	const std::vector<UT_sint32> offsets = ar_splitOffsets(text);
+	TFPASS(ar_hasSplitAt(offsets, 3));
+}
+
+TFTEST_MAIN("a Latin-script slash after Thai does not break inside the following run")
+{
+	AlignView hv;
+	TFPASS(hv.load("ไทย/2563"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_TextRun * text = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 3 &&
+			r->getLength() == 5)
+			text = static_cast<fp_TextRun *>(r);
+	}
+	TFPASS(text != nullptr);
+	if (!text)
+		return;
+	const std::vector<UT_sint32> offsets = ar_splitOffsets(text);
+	TFPASS(!ar_hasSplitAt(offsets, 3));
+}
+
+TFTEST_MAIN("a Latin-script slash next to Thai keeps the ordinary no-break rule")
+{
+	AlignView hv;
+	TFPASS(hv.load("aaaaa ไทย/2563"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(11, 12);
+	TFPASS(v->setCharFormat({"font-weight", "bold"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_Run * slash = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 9 &&
+			r->getLength() == 1)
+			slash = r;
+	}
+	TFPASS(slash != nullptr);
+	if (!slash)
+		return;
+	TFPASS(!slash->canBreakAfter());
+}
+
+TFTEST_MAIN("a Latin-script slash before Thai cannot start the next line")
+{
+	AlignView hv;
+	TFPASS(hv.load("abc/ภาษา"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+
+	v->cmdSelect(5, 6);
+	TFPASS(v->setCharFormat({"font-weight", "bold"}));
+	v->cmdUnselectSelection();
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	hv.layout->formatAll();
+
+	fp_Run * slash = nullptr;
+	fp_Run * before = nullptr;
+	for (fp_Run * r = bl->getFirstRun(); r; r = r->getNextRun())
+	{
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 3 &&
+			r->getLength() == 1)
+			slash = r;
+		if (r->getType() == FPRUN_TEXT && r->getBlockOffset() == 0 &&
+			r->getLength() == 3)
+			before = r;
+	}
+	TFPASS(slash != nullptr && before != nullptr);
+	if (!slash || !before)
+		return;
+	TFPASS(!before->canBreakAfter());
 }
 
 TFTEST_MAIN("a row of hyphens wraps between hyphens")

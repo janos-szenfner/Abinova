@@ -147,6 +147,7 @@ public:
 	UT_Error setFieldInstr(int target, const std::string& instr);
 	UT_Error setBold(int target);
 	UT_Error setItalic(int target);
+	UT_Error setComplexScript(int target);
 	UT_Error setUnderline(int target);
 	UT_Error setOverline();
 	UT_Error setLineThrough(int target);

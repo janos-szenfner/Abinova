@@ -220,7 +220,9 @@ class ABI_EXPORT GR_RenderInfo
 		  m_iJustificationAmount(0),
 		  m_bLastOnLine(false),
 		  m_pItem(nullptr),
-		  m_bInvalidateFontCache(false){};
+		  m_bInvalidateFontCache(false),
+		  m_bComplexScript(false),
+		  m_cPrevChar(0){};
 
 
 	virtual ~GR_RenderInfo(){};
@@ -255,6 +257,8 @@ class ABI_EXPORT GR_RenderInfo
 	bool                m_bLastOnLine;
 	const GR_Item *     m_pItem;
 	bool                m_bInvalidateFontCache;
+	bool                m_bComplexScript;
+	UT_UCS4Char         m_cPrevChar;
 
  private:
 	/** never to be implemented (constructor always has to set

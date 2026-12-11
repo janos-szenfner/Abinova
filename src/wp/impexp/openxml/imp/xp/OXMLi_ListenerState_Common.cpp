@@ -1110,6 +1110,7 @@ void OXMLi_ListenerState_Common::startElement (OXMLi_StartElementRequest * rqst)
 				nameMatches(rqst->pName, NS_W_KEY, "smallCaps") ||
 				nameMatches(rqst->pName, NS_W_KEY, "w") ||
 				nameMatches(rqst->pName, NS_W_KEY, "rtl") ||
+				nameMatches(rqst->pName, NS_W_KEY, "cs") ||
 				nameMatches(rqst->pName, NS_W_KEY, "kern") ||
 				nameMatches(rqst->pName, NS_W_KEY, "em") ||
 				nameMatches(rqst->pName, NS_W_KEY, "position") ||
@@ -1133,7 +1134,14 @@ void OXMLi_ListenerState_Common::startElement (OXMLi_StartElementRequest * rqst)
 			bParaMark) {
 			OXML_SharedElement run = OXMLi_elemTop(rqst->stck);
 
-			if (nameMatches(rqst->pName, NS_W_KEY, "b") ||
+			if (nameMatches(rqst->pName, NS_W_KEY, "cs")) {
+				const gchar * isOn = attrMatches(NS_W_KEY, "val", rqst->ppAtts);
+				const bool bOn = (isOn == nullptr || !strcmp(isOn, "on") ||
+					!strcmp(isOn, "1") || !strcmp(isOn, "true"));
+				UT_return_if_fail( this->_error_if_fail( UT_OK ==
+					run->setProperty("complex-script", bOn ? "1" : "0") ));
+
+			} else if (nameMatches(rqst->pName, NS_W_KEY, "b") ||
 				nameMatches(rqst->pName, NS_W_KEY, "bCs")) {
 				/* bCs is the complex-script twin of b; abinova has no
 				 * per-script bold split, so both drive font-weight —

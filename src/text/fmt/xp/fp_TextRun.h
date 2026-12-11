@@ -202,6 +202,8 @@ protected:
 									  GR_Graphics * pG);
 
 private:
+	void _setBreakContext(void) const;
+
 	enum: uint8_t
 	{
 		TEXT_POSITION_NORMAL,
@@ -225,6 +227,7 @@ private:
 	// but only a pointer in the static table of the UT_Language class !!!
 	const gchar *		m_pLanguage;
 	bool					m_bIsOverhanging;
+	bool					m_bComplexScript;
 
 	bool                    m_bKeepWidths;
 

@@ -13,6 +13,7 @@ target dir as argv[1]).
                          paragraph mark (OXML03/OXML06)
   o07_struxmarks.docx -- cellIns/cellDel + pPrChange/rPrChange/
                          sectPrChange (OXML07)
+  o08_cs.docx         -- w:cs complex-script run property
   o01_objects.odt     -- draw:object MathML + chart-with-preview (ODF01)
   wpd02_hdrftr.wpd    -- WP6 header/footer groups + footnote-in-header
                          (WP02; wpd04.wpd and wpd_img_*.wpd come from
@@ -217,6 +218,15 @@ make_docx(
      ('word/diagrams/cs1.xml', '<?xml version="1.0"?>\n<dgm:colorsDef '
       'xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/'
       'diagram"/>\n')])
+
+
+# ==== o08_cs.docx ==========================================================
+
+make_docx(
+    os.path.join(OUT, 'o08_cs.docx'),
+    '<w:p><w:r><w:rPr><w:cs/></w:rPr><w:t>abc/\u0e20\u0e32\u0e29\u0e32</w:t></w:r></w:p>\n'
+    '<w:sectPr/>\n',
+    [], [])
 
 
 # ==== o06_revisions.docx ==================================================

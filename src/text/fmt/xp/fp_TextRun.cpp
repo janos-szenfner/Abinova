@@ -174,6 +174,7 @@ fp_TextRun::fp_TextRun(fl_BlockLayout* pBL,
 #endif
 	m_pLanguage(nullptr),
 	m_bIsOverhanging(false),
+	m_bComplexScript(false),
 	m_bKeepWidths(false),
 	m_pItem(nullptr),
 	m_pRenderInfo(nullptr)
@@ -266,6 +267,11 @@ void fp_TextRun::_lookupProperties(const PP_AttrProp * pSpanAP,
 
 	const gchar *pszFontStyle = PP_evalProperty("font-style",pSpanAP,pBlockAP,pSectionAP, pDoc, true);
 	m_bIsOverhanging = (pszFontStyle && !strcmp(pszFontStyle, "italic"));
+
+	const gchar *pszComplexScript = PP_evalProperty("complex-script",pSpanAP,pBlockAP,pSectionAP, pDoc, true);
+	m_bComplexScript = (pszComplexScript &&
+		(!strcmp(pszComplexScript, "1") || !strcmp(pszComplexScript, "true") ||
+		 !strcmp(pszComplexScript, "on")));
 
 	const gchar *pszDecor = PP_evalProperty("text-decoration",pSpanAP,pBlockAP,pSectionAP, pDoc, true);
 
@@ -520,6 +526,28 @@ void fp_TextRun::printText(void)
 	UT_DEBUGMSG(("Run offset %d len %d Text |%s| \n",offset,len,sTmp.utf8_str()));
 }
 #endif
+static bool fp_isLatinLetterOrDigit(UT_UCS4Char c)
+{
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+		(c >= 0x00c0 && c <= 0x00ff && c != 0x00d7 && c != 0x00f7) ||
+		(c >= 0x0100 && c <= 0x024f) || (c >= 0x1e00 && c <= 0x1eff) ||
+		UT_UCS4_isdigit(c);
+}
+
+void fp_TextRun::_setBreakContext(void) const
+{
+	UT_return_if_fail(m_pRenderInfo);
+	m_pRenderInfo->m_bComplexScript = m_bComplexScript;
+	UT_UCS4Char cBefore = 0;
+	if(getBlockOffset() > 0)
+	{
+		PD_StruxIterator before(getBlock()->getStruxDocHandle(),
+			getBlockOffset() - 1 + fl_BLOCK_STRUX_OFFSET);
+		cBefore = before.getChar();
+	}
+	m_pRenderInfo->m_cPrevChar = cBefore;
+}
+
 bool fp_TextRun::canBreakAfter(void) const
 {
 	if (getNextRun() && getNextRun()->getType () != FPRUN_TEXT)
@@ -543,8 +571,28 @@ bool fp_TextRun::canBreakAfter(void) const
 		m_pRenderInfo->m_iLength = getLength();
 
 		UT_sint32 iNext;
+		_setBreakContext();
 		if (getGraphics()->canBreak(*m_pRenderInfo, iNext, true))
 			return true;
+
+		if (getNextRun() && getNextRun()->getType() == FPRUN_TEXT)
+		{
+			fp_TextRun * pNext = static_cast<fp_TextRun *>(getNextRun());
+			UT_UCS4Char cSlash = 0;
+			UT_UCS4Char cBefore = 0;
+			if (pNext->m_bComplexScript &&
+				pNext->getBlockOffset() == getBlockOffset() + getLength() &&
+				pNext->getCharacter(0, cSlash) &&
+				cSlash == '/' && getCharacter(getLength() - 1, cBefore) &&
+				fp_isLatinLetterOrDigit(cBefore))
+			{
+				PD_StruxIterator afterSlash(getBlock()->getStruxDocHandle(),
+					getBlockOffset() + getLength() + fl_BLOCK_STRUX_OFFSET + 1);
+				const UT_UCS4Char cAfter = afterSlash.getChar();
+				if (cAfter >= 0x0e00 && cAfter <= 0x0e7f)
+					return true;
+			}
+		}
 	}
 
 	return false;
@@ -572,7 +620,7 @@ bool fp_TextRun::canBreakBefore(void) const
 		m_pRenderInfo->m_iOffset = 0;
 		m_pRenderInfo->m_iLength = getLength();
 		UT_sint32 iNext;
-		
+		_setBreakContext();
 		if (getGraphics()->canBreak(*m_pRenderInfo, iNext, false))
 		{
 			return true;
@@ -881,6 +929,7 @@ bool	fp_TextRun::findMaxLeftFitSplitPoint(UT_sint32 iMaxLeftWidth, fp_RunSplitIn
 		text.setUpperLimit(text.getPosition() + getLength() - 1);
 
 	UT_uint32 iPosStart = text.getPosition();
+	_setBreakContext();
 
 	//bool bReverse = (getVisDirection() == UT_BIDI_RTL);
 	UT_sint32 iNext = -1;
@@ -1393,6 +1442,7 @@ bool fp_TextRun::canMergeWithNext(void) const
 		|| (pNext->_getColorHL().isTransparent() != _getColorHL().isTransparent())
 		|| (pNext->m_fPosition != m_fPosition)
 		|| (pNext->m_iLetterSpacing != m_iLetterSpacing)
+		|| (pNext->m_bComplexScript != m_bComplexScript)
 		|| (pNext->getVisDirection() != getVisDirection())
 		// we also want to test the override, because we do not want runs that have the same
 		// visual direction but different override merged
