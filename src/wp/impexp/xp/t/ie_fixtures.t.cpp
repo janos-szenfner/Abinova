@@ -146,6 +146,45 @@ static bool zip_member(const char * zip_path, const char * member,
 	return ok;
 }
 
+/* recursive variant for the hierarchical names gsf synthesizes */
+static void zip_walk(GsfInfile * dir, const std::string & prefix,
+					 std::vector<std::string> & out)
+{
+	int n = gsf_infile_num_children(dir);
+	for (int i = 0; i < n; ++i)
+	{
+		GsfInput * c = gsf_infile_child_by_index(dir, i);
+		if (!c)
+			continue;
+		const char * nm = gsf_input_name(c);
+		std::string full = prefix + (nm ? nm : "");
+		/* gsf zip children report as infiles even when they are plain
+		 * files — only true directories have zero size */
+		if (GSF_IS_INFILE(c) && gsf_input_size(c) == 0)
+			zip_walk(GSF_INFILE(c), full + "/", out);
+		else
+			out.push_back(full);
+		g_object_unref(c);
+	}
+}
+
+static std::vector<std::string> zip_members(const char * zip_path)
+{
+	std::vector<std::string> out;
+	GError * err = nullptr;
+	GsfInput * input = gsf_input_stdio_new(zip_path, &err);
+	if (!input)
+		return out;
+	GsfInfile * zip = gsf_infile_zip_new(input, nullptr);
+	g_object_unref(input);
+	if (zip)
+	{
+		zip_walk(zip, "", out);
+		g_object_unref(zip);
+	}
+	return out;
+}
+
 static size_t count_of(const std::string & hay, const char * needle)
 {
 	size_t n = 0, pos = 0;
@@ -260,6 +299,153 @@ TFTEST_MAIN("OXML04 chart docx round-trip preserves chart parts verbatim")
 	TFPASS(verbatim);
 	unlink(tmp.c_str());
 	doc->unref();
+}
+
+// ------------------------------------------------------------------
+// OXML09: chart satellite parts — embedded workbook, chart style and
+// colors survive the docx round-trip byte-for-byte at their original
+// package paths, and the chart part's .rels follows the output name
+// ------------------------------------------------------------------
+TFTEST_MAIN("OXML09 chart workbook/style/colors round-trip verbatim")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o09_chartparts.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	// import keeps the manifest tying the satellite parts together
+	std::string abwn;
+	TFPASS(export_abwn(doc, abwn));
+	TFPASS(abwn.find("chart-manifest") != std::string::npos);
+
+	std::string tmp = std::string("/tmp/ie_fixtures_o09_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	TFPASS(ok);
+	if (!ok) {
+		unlink(tmp.c_str());
+		doc->unref();
+		return;
+	}
+
+	std::string srcdoc;
+	TFPASS(TF_Test::ensure_test_data("/test/wp/tst04/o09_chartparts.docx", srcdoc));
+
+	// every satellite part survives byte-for-byte at its original path
+	static const char * parts[] = {
+		"word/embeddings/Microsoft_Excel_Worksheet1.xlsx",
+		"word/charts/style1.xml",
+		"word/charts/colors1.xml",
+	};
+	for (const char * part : parts)
+	{
+		std::string src, out;
+		TFPASS(zip_member(srcdoc.c_str() + 7, part, src));
+		TFPASS(zip_member(tmp.c_str(), part, out));
+		TFPASS(!src.empty() && src == out);
+	}
+
+	// the chart part's .rels is rebuilt under the output chart name and
+	// keeps the original relationships verbatim
+	std::vector<std::string> names = zip_members(tmp.c_str());
+	std::string relsName, chartName;
+	for (const std::string & n : names)
+	{
+		if (n.find("word/charts/_rels/") == 0)
+			relsName = n;
+		if (n.find("word/charts/chart") == 0 && n.size() > 4 &&
+			n.compare(n.size() - 4, 4, ".xml") == 0)
+			chartName = n;
+	}
+	TFPASS(!relsName.empty());
+	TFPASS(!chartName.empty());
+	if (!relsName.empty() && !chartName.empty())
+	{
+		std::string base = chartName.substr(
+			std::string("word/charts/").size());
+		TFPASS(relsName == "word/charts/_rels/" + base + ".rels");
+		std::string srcRels, outRels;
+		TFPASS(zip_member(srcdoc.c_str() + 7,
+						  "word/charts/_rels/chart1.xml.rels", srcRels));
+		TFPASS(zip_member(tmp.c_str(), relsName.c_str(), outRels));
+		TFPASS(!srcRels.empty() && srcRels == outRels);
+	}
+
+	// content types carry the satellite overrides
+	std::string ctypes;
+	TFPASS(zip_member(tmp.c_str(), "[Content_Types].xml", ctypes));
+	TFPASS(ctypes.find("spreadsheetml.sheet") != std::string::npos);
+	TFPASS(ctypes.find("chartstyle+xml") != std::string::npos);
+	TFPASS(ctypes.find("chartcolorstyle+xml") != std::string::npos);
+
+	unlink(tmp.c_str());
+	doc->unref();
+
+	// full chain: docx -> abwn -> docx keeps the satellite parts too
+	std::string abwtmp = std::string("/tmp/ie_fixtures_o09_") +
+		std::to_string(::getpid()) + ".abwn";
+	{
+		GsfOutput * abwout = gsf_output_stdio_new(abwtmp.c_str(), &err);
+		PD_Document *doc2 = import_file("/test/wp/tst04/o09_chartparts.docx");
+		TFPASS(doc2 && abwout);
+		if (doc2 && abwout)
+		{
+			TFPASS(doc2->saveAs(abwout,
+				static_cast<int>(IE_Exp::fileTypeForSuffix(".abwn")),
+				false, nullptr) == UT_OK);
+			g_object_unref(abwout);
+			abwout = nullptr;
+
+			PD_Document *doc3 = new PD_Document;
+			TFPASS(doc3->readFromFile(abwtmp.c_str(), IEFT_Unknown,
+									  nullptr) == UT_OK);
+			std::string tmp2 = std::string("/tmp/ie_fixtures_o09_chain_") +
+				std::to_string(::getpid()) + ".docx";
+			GsfOutput * file2 = gsf_output_stdio_new(tmp2.c_str(), &err);
+			TFPASS(file2 &&
+				   doc3->saveAs(file2,
+					   static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+					   false, nullptr) == UT_OK);
+			if (file2)
+				g_object_unref(file2);
+
+			for (const char * part : parts)
+			{
+				std::string src, out;
+				TFPASS(zip_member(srcdoc.c_str() + 7, part, src));
+				TFPASS(zip_member(tmp2.c_str(), part, out));
+				TFPASS(!src.empty() && src == out);
+			}
+			std::string srcRels, outRels;
+			std::vector<std::string> names2 = zip_members(tmp2.c_str());
+			std::string relsName2;
+			for (const std::string & n : names2)
+				if (n.find("word/charts/_rels/") == 0)
+					relsName2 = n;
+			TFPASS(!relsName2.empty());
+			if (!relsName2.empty())
+			{
+				TFPASS(zip_member(srcdoc.c_str() + 7,
+								  "word/charts/_rels/chart1.xml.rels",
+								  srcRels));
+				TFPASS(zip_member(tmp2.c_str(), relsName2.c_str(), outRels));
+				TFPASS(!srcRels.empty() && srcRels == outRels);
+			}
+			unlink(tmp2.c_str());
+			doc3->unref();
+		}
+		if (abwout)
+			g_object_unref(abwout);
+		if (doc2)
+			doc2->unref();
+	}
+	unlink(abwtmp.c_str());
 }
 
 // ------------------------------------------------------------------

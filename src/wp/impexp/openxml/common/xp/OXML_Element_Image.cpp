@@ -35,6 +35,10 @@
 
 #include <gsf/gsf.h>
 
+#include "ut_xml.h"
+/**/ #include <libxml/parser.h>
+/**/ #include <libxml/tree.h>
+
 OXML_Element_Image::OXML_Element_Image(const std::string & id) : 
 	OXML_Element(id, IMG_TAG, IMAGE)
 {
@@ -43,6 +47,75 @@ OXML_Element_Image::OXML_Element_Image(const std::string & id) :
 OXML_Element_Image::~OXML_Element_Image()
 {
 
+}
+
+/* write the harvested chart sub-parts back to the package: the .rels
+ * part (renamed to follow the output chart file name) plus every
+ * verbatim sub-part at its original in-package path with its content
+ * type override */
+static void s_write_chart_parts(IE_Exp_OpenXML * exporter,
+								PD_Document * pDoc,
+								const gchar * szManifest,
+								const std::string & chartFile)
+{
+	UT_ConstByteBufPtr manBuf;
+	if (!szManifest || !*szManifest ||
+		!pDoc->getDataItemDataByName(szManifest, manBuf, nullptr, nullptr) ||
+		!manBuf)
+		return;
+
+	UT_XML_UntrustedParseScope scope;
+	xmlDoc * doc = xmlReadMemory(
+		reinterpret_cast<const char *>(manBuf->getPointer(0)),
+		static_cast<int>(manBuf->getLength()), "chartpkg.xml", nullptr,
+		XML_PARSE_NONET | XML_PARSE_NOENT);
+	if (!doc)
+		return;
+	for (xmlNode * n = xmlDocGetRootElement(doc); n; n = n->next)
+	{
+		if (n->type != XML_ELEMENT_NODE)
+			continue;
+		for (xmlNode * c = n->children; c; c = c->next)
+		{
+			if (c->type != XML_ELEMENT_NODE)
+				continue;
+			const char * nm = reinterpret_cast<const char *>(c->name);
+			auto attr = [&](const char * a) -> std::string {
+				xmlChar * v = xmlGetProp(c,
+					reinterpret_cast<const xmlChar *>(a));
+				std::string r = v ? reinterpret_cast<const char *>(v) : "";
+				if (v)
+					xmlFree(v);
+				return r;
+			};
+			std::string dataid = attr("dataid");
+			if (dataid.empty())
+				continue;
+			UT_ConstByteBufPtr bytes;
+			std::string mime;
+			if (!pDoc->getDataItemDataByName(dataid.c_str(), bytes, &mime,
+											 nullptr) || !bytes)
+				continue;
+			if (!strcmp(nm, "rels"))
+			{
+				std::string relsPath = "word/charts/_rels/" + chartFile + ".rels";
+				exporter->writePackagePart(relsPath.c_str(), bytes);
+			}
+			else if (!strcmp(nm, "part"))
+			{
+				std::string path = attr("path");
+				/* the path is ultimately document-controlled: only flat
+				 * in-package paths without escapes are written */
+				if (path.empty() || path[0] == '/' ||
+					path.find("..") != std::string::npos)
+					continue;
+				if (exporter->writePackagePart(path.c_str(), bytes) == UT_OK &&
+					!mime.empty())
+					exporter->addContentTypeOverride(path.c_str(), mime.c_str());
+			}
+		}
+	}
+	xmlFreeDoc(doc);
 }
 
 UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
@@ -89,8 +162,16 @@ UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 			return err;
 		getProperty("height", height);
 		getProperty("width", width);
-		return exporter->setChart(getId().c_str(), chartRelId.c_str(),
-								  width, height);
+		err = exporter->setChart(getId().c_str(), chartRelId.c_str(),
+								 width, height);
+		if (err != UT_OK)
+			return err;
+		const gchar * szManifest = nullptr;
+		if (getProperty("chart-manifest", szManifest) == UT_OK &&
+			szManifest && *szManifest)
+			s_write_chart_parts(exporter, exporter->getDoc(), szManifest,
+								chartFile);
+		return UT_OK;
 	}
 
 	/* szValue is a document-controlled data-item id; sanitize so the
@@ -496,6 +577,266 @@ static UT_ByteBufPtr s_read_part_bytes(GsfInput * part)
 	return buf;
 }
 
+/* package-path helpers for chart sub-part harvesting: rels targets are
+ * relative to the chart part ("../embeddings/x.xlsx" from word/charts)
+ * and must normalize to a flat in-package path, or "" when they escape */
+static std::string s_dirname(const std::string & path)
+{
+	size_t slash = path.rfind('/');
+	return slash == std::string::npos ? std::string() : path.substr(0, slash);
+}
+
+static std::string s_basename(const std::string & path)
+{
+	size_t slash = path.rfind('/');
+	return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+static std::string s_normalize_part_path(const std::string & baseDir,
+										 const std::string & target)
+{
+	std::string joined;
+	if (!target.empty() && target[0] == '/')
+		joined = target.substr(1);
+	else if (baseDir.empty())
+		joined = target;
+	else
+		joined = baseDir + "/" + target;
+
+	std::vector<std::string> segs;
+	size_t pos = 0;
+	while (pos <= joined.size())
+	{
+		size_t slash = joined.find('/', pos);
+		std::string seg = slash == std::string::npos ?
+			joined.substr(pos) : joined.substr(pos, slash - pos);
+		if (seg.empty() || seg == ".")
+			;
+		else if (seg == "..")
+		{
+			if (segs.empty())
+				return std::string();  // escapes the package root
+			segs.pop_back();
+		}
+		else
+			segs.push_back(seg);
+		if (slash == std::string::npos)
+			break;
+		pos = slash + 1;
+	}
+	if (segs.empty())
+		return std::string();
+	std::string out;
+	for (const auto & seg : segs)
+	{
+		if (!out.empty())
+			out += '/';
+		out += seg;
+	}
+	return out;
+}
+
+/* one Relationship element out of a .rels part (flat libxml2 walk) */
+struct ChartRel
+{
+	std::string id, type, target;
+	bool external = false;
+};
+
+static std::vector<ChartRel> s_parse_rels_xml(const UT_ByteBufPtr & bytes)
+{
+	std::vector<ChartRel> out;
+	if (!bytes || !bytes->getLength())
+		return out;
+	UT_XML_UntrustedParseScope scope;
+	xmlDoc * doc = xmlReadMemory(
+		reinterpret_cast<const char *>(bytes->getPointer(0)),
+		static_cast<int>(bytes->getLength()), "rels.xml", nullptr,
+		XML_PARSE_NONET | XML_PARSE_NOENT);
+	if (!doc)
+		return out;
+	for (xmlNode * n = xmlDocGetRootElement(doc); n; n = n->next)
+	{
+		if (n->type != XML_ELEMENT_NODE)
+			continue;
+		for (xmlNode * c = n->children; c; c = c->next)
+		{
+			if (c->type != XML_ELEMENT_NODE ||
+				strcmp(reinterpret_cast<const char *>(c->name), "Relationship"))
+				continue;
+			ChartRel rel;
+			auto attr = [&](const char * nm) -> std::string {
+				xmlChar * v = xmlGetProp(c,
+					reinterpret_cast<const xmlChar *>(nm));
+				std::string r = v ? reinterpret_cast<const char *>(v) : "";
+				if (v)
+					xmlFree(v);
+				return r;
+			};
+			rel.id = attr("Id");
+			rel.type = attr("Type");
+			rel.target = attr("Target");
+			std::string mode = attr("TargetMode");
+			rel.external = (mode == "External");
+			if (!rel.id.empty() && !rel.target.empty())
+				out.push_back(rel);
+		}
+	}
+	xmlFreeDoc(doc);
+	return out;
+}
+
+/* [Content_Types].xml lookup: Override wins, else the extension Default */
+static std::string s_content_type_for_part(OXMLi_PackageManager * mgr,
+										   const std::string & path)
+{
+	std::string fallback("application/octet-stream");
+	if (!mgr)
+		return fallback;
+	UT_ByteBufPtr bytes = s_read_part_bytes(
+		mgr->openPartByPath("[Content_Types].xml"));
+	if (!bytes)
+		return fallback;
+	UT_XML_UntrustedParseScope scope;
+	xmlDoc * doc = xmlReadMemory(
+		reinterpret_cast<const char *>(bytes->getPointer(0)),
+		static_cast<int>(bytes->getLength()), "ct.xml", nullptr,
+		XML_PARSE_NONET | XML_PARSE_NOENT);
+	if (!doc)
+		return fallback;
+	std::string wantOverride = "/" + path;
+	size_t dot = path.rfind('.');
+	std::string ext = dot == std::string::npos ? "" : path.substr(dot + 1);
+	std::string result, deflt;
+	for (xmlNode * n = xmlDocGetRootElement(doc); n && result.empty(); n = n->next)
+	{
+		if (n->type != XML_ELEMENT_NODE)
+			continue;
+		for (xmlNode * c = n->children; c; c = c->next)
+		{
+			if (c->type != XML_ELEMENT_NODE)
+				continue;
+			const char * nm = reinterpret_cast<const char *>(c->name);
+			xmlChar * v = nullptr;
+			if (!strcmp(nm, "Override") &&
+				(v = xmlGetProp(c, reinterpret_cast<const xmlChar *>("PartName"))))
+			{
+				bool match = wantOverride == reinterpret_cast<const char *>(v);
+				xmlFree(v);
+				if (match)
+				{
+					v = xmlGetProp(c, reinterpret_cast<const xmlChar *>("ContentType"));
+					if (v)
+					{
+						result = reinterpret_cast<const char *>(v);
+						xmlFree(v);
+					}
+					break;
+				}
+			}
+			else if (!strcmp(nm, "Default") && deflt.empty() && !ext.empty() &&
+					 (v = xmlGetProp(c, reinterpret_cast<const xmlChar *>("Extension"))))
+			{
+				bool match = ext == reinterpret_cast<const char *>(v);
+				xmlFree(v);
+				if (match)
+				{
+					v = xmlGetProp(c, reinterpret_cast<const xmlChar *>("ContentType"));
+					if (v)
+					{
+						deflt = reinterpret_cast<const char *>(v);
+						xmlFree(v);
+					}
+				}
+			}
+		}
+	}
+	xmlFreeDoc(doc);
+	if (!result.empty())
+		return result;
+	return deflt.empty() ? fallback : deflt;
+}
+
+static void s_xml_escape_attr(const std::string & in, std::string & out)
+{
+	for (char ch : in)
+	{
+		switch (ch)
+		{
+		case '&':  out += "&amp;";  break;
+		case '<':  out += "&lt;";   break;
+		case '"':  out += "&quot;"; break;
+		default:   out += ch;
+		}
+	}
+}
+
+/*! Harvest the chart part's own relationship parts — the embedded
+ * workbook, chart style and colors parts that virtually every real
+ * Word chart carries.  Everything is stored verbatim: the .rels XML
+ * as one data item, every internal target part as another (mime type
+ * from [Content_Types].xml), and a tiny manifest data item ties them
+ * to their in-package paths so the DOCX exporter can rebuild the same
+ * package structure byte-for-byte. */
+static void s_harvest_chart_parts(PD_Document * pDocument,
+								  OXMLi_PackageManager * mgr,
+								  const std::string & chartPath,
+								  const std::string & dataID,
+								  PP_PropertyVector & keep)
+{
+	std::string relsPath = s_dirname(chartPath) + "/_rels/" +
+		s_basename(chartPath) + ".rels";
+	UT_ByteBufPtr relsBuf = s_read_part_bytes(mgr->openPartByPath(relsPath));
+	if (!relsBuf)
+		return;
+
+	std::string relsID = "chartrels-" + dataID;
+	if (!pDocument->createDataItem(relsID.c_str(), false, relsBuf,
+								   "application/vnd.openxmlformats-package.relationships+xml",
+								   nullptr))
+		return;
+
+	std::vector<ChartRel> rels = s_parse_rels_xml(relsBuf);
+	std::string manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<chartpkg>";
+	manifest += "<rels dataid=\"";
+	manifest += relsID;
+	manifest += "\"/>";
+	size_t count = 0;
+	std::string chartDir = s_dirname(chartPath);
+	for (const ChartRel & rel : rels)
+	{
+		if (rel.external)
+			continue;
+		std::string sub = s_normalize_part_path(chartDir, rel.target);
+		if (sub.empty() || sub == chartPath)
+			continue;
+		UT_ByteBufPtr subBuf = s_read_part_bytes(mgr->openPartByPath(sub));
+		if (!subBuf)
+			continue;
+		std::string subID = "chartsub-" + dataID + "-" + std::to_string(count);
+		std::string ctype = s_content_type_for_part(mgr, sub);
+		if (!pDocument->createDataItem(subID.c_str(), false, subBuf,
+									   ctype, nullptr))
+			continue;
+		manifest += "<part path=\"";
+		s_xml_escape_attr(sub, manifest);
+		manifest += "\" dataid=\"";
+		manifest += subID;
+		manifest += "\"/>";
+		++count;
+	}
+	manifest += "</chartpkg>";
+
+	UT_ByteBufPtr manBuf(new UT_ByteBuf);
+	manBuf->append(reinterpret_cast<const UT_Byte *>(manifest.c_str()),
+				   static_cast<UT_uint32>(manifest.size()));
+	std::string manID = "chartpkg-" + dataID;
+	if (pDocument->createDataItem(manID.c_str(), false, manBuf,
+								  "application/vnd.abinova.chartpkg+xml",
+								  nullptr))
+		PP_addOrSetAttribute("chart-manifest", manID.c_str(), keep);
+}
+
 /*!
  * Import a c:chart graphicData payload as a native chart embed.  The
  * chart part is stored verbatim as the object's data item: the chart
@@ -584,6 +925,11 @@ UT_Error OXML_Element_Image::_addChartEmbedToPT(
 		PP_addOrSetAttribute("ascent", szHeight, keep);
 		PP_addOrSetAttribute("descent", "0in", keep);
 	}
+
+	const gchar * szPartPath = nullptr;
+	if (getProperty("altcontent-part", szPartPath) == UT_OK &&
+		szPartPath && *szPartPath)
+		s_harvest_chart_parts(pDocument, mgr, szPartPath, dataID, keep);
 
 	std::string pstr;
 	for (size_t i = 0; i + 1 < keep.size(); i += 2)

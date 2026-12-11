@@ -27,9 +27,14 @@ responsibility** — see `README.md`.
   XML written back byte-for-byte under `word/charts/` together with its
   content-type override and chart relationship, so a foreign chart never
   degrades by passing through Abinova; resized frames keep their new
-  extent. Charts also survive the native `.abw`/`.abwn` formats through
-  the existing embed-object data items, so the full
-  docx → abw → docx chain preserves them.
+  extent. The chart part's satellite package parts — the embedded Excel
+  workbook, the chart style and color-style parts and the chart
+  relationships part itself — are harvested on import and written back
+  verbatim at their original package paths, with the chart `.rels`
+  rebuilt under the output chart name and the needed content-type
+  overrides. Charts also survive the native `.abw`/`.abwn` formats
+  through the embed-object data items (including the satellite parts),
+  so the full docx → abw → docx chain preserves them byte-for-byte.
 
 ### Bug fixes
 

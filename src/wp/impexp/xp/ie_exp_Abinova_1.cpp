@@ -711,6 +711,39 @@ bool s_Abinova_1_Listener::populate(fl_ContainerLayout* /*sfh*/,
 									 sPNGname.c_str()));
 						m_pUsedImages.insert(sPNGname);
 					}
+					/* chart embeds reference their satellite parts
+					 * (chart rels XML, embedded workbook, style/colors)
+					 * only through the harvest manifest — register them
+					 * by their deterministic names so the data section
+					 * keeps them */
+					{
+						const PP_AttrProp * pAP = nullptr;
+						const gchar * szManifest = nullptr;
+						if (m_pDocument->getAttrProp(api, &pAP) && pAP &&
+							pAP->getProperty("chart-manifest", szManifest) &&
+							szManifest && *szManifest)
+						{
+							m_pUsedImages.insert(szManifest);
+							if (image_name)
+							{
+								std::string base(image_name);
+								std::string relsID = "chartrels-" + base;
+								UT_ConstByteBufPtr bb;
+								if (m_pDocument->getDataItemDataByName(
+										relsID.c_str(), bb, nullptr, nullptr))
+									m_pUsedImages.insert(relsID);
+								for (UT_uint32 i = 0; ; ++i)
+								{
+									std::string subID = "chartsub-" + base +
+										"-" + std::to_string(i);
+									if (!m_pDocument->getDataItemDataByName(
+											subID.c_str(), bb, nullptr, nullptr))
+										break;
+									m_pUsedImages.insert(subID);
+								}
+							}
+						}
+					}
                     return true;
                 }
   			case PTO_Bookmark:

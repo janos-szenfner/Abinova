@@ -106,7 +106,7 @@ CONTENT_TYPES = (
     '</Types>\n')
 
 
-def make_docx(path, document_body, doc_rels, extra_parts):
+def make_docx(path, document_body, doc_rels, extra_parts, content_types=None):
     rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
             '<Relationships xmlns="http://schemas.openxmlformats.org/'
             'package/2006/relationships">')
@@ -115,7 +115,8 @@ def make_docx(path, document_body, doc_rels, extra_parts):
                  % (rid, rtype, target))
     rels += '</Relationships>\n'
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', CONTENT_TYPES)
+        z.writestr('[Content_Types].xml',
+                   content_types if content_types else CONTENT_TYPES)
         z.writestr('_rels/.rels', ROOT_RELS)
         z.writestr('word/document.xml', DOCX_HEAD + document_body + DOCX_TAIL)
         z.writestr('word/_rels/document.xml.rels', rels)
@@ -218,6 +219,147 @@ make_docx(
      ('word/diagrams/cs1.xml', '<?xml version="1.0"?>\n<dgm:colorsDef '
       'xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/'
       'diagram"/>\n')])
+
+
+# ==== o09_chartparts.docx =================================================
+# a chart whose part carries the full satellite structure real Word
+# charts have: embedded workbook + chart style + colors, all related
+# through the chart part's own .rels — round-trip must keep every byte
+
+o09_ct = CONTENT_TYPES.replace(
+    '</Types>',
+    '<Override PartName="/word/charts/chart1.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'
+    '<Override PartName="/word/embeddings/Microsoft_Excel_Worksheet1.xlsx" '
+    'ContentType="application/vnd.openxmlformats-officedocument.'
+    'spreadsheetml.sheet"/>'
+    '<Override PartName="/word/charts/style1.xml" ContentType="application/'
+    'vnd.ms-office.chartstyle+xml"/>'
+    '<Override PartName="/word/charts/colors1.xml" ContentType="application/'
+    'vnd.ms-office.chartcolorstyle+xml"/>'
+    '</Types>')
+
+o09_chart = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/'
+    '2006/chart" xmlns:r="%s">'
+    '<c:chart><c:title><c:tx><c:rich>'
+    '<a:bodyPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/'
+    'main"/>'
+    '<a:p xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+    '<a:r><a:t>Quarterly sales</a:t></a:r></a:p>'
+    '</c:rich></c:tx></c:title>'
+    '<c:plotArea><c:layout/><c:barChart><c:barDir val="col"/>'
+    '<c:grouping val="clustered"/>'
+    '<c:ser><c:idx val="0"/>'
+    '<c:tx><c:strRef><c:f>Sheet1!$B$1</c:f><c:strCache><c:ptCount val="1"/>'
+    '<c:pt idx="0"><c:v>North</c:v></c:pt></c:strCache></c:strRef></c:tx>'
+    '<c:cat><c:strRef><c:f>Sheet1!$A$2:$A$3</c:f><c:strCache>'
+    '<c:ptCount val="2"/>'
+    '<c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt>'
+    '</c:strCache></c:strRef></c:cat>'
+    '<c:val><c:numRef><c:f>Sheet1!$B$2:$B$3</c:f><c:numCache>'
+    '<c:ptCount val="2"/>'
+    '<c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="1"><c:v>25</c:v></c:pt>'
+    '</c:numCache></c:numRef></c:val></c:ser>'
+    '</c:barChart></c:plotArea>'
+    '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData>'
+    '</c:chart></c:chartSpace>\n' % R_NS)
+
+o09_chart_rels = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+    'relationships">'
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/'
+    'officeDocument/2006/relationships/package" Target="../embeddings/'
+    'Microsoft_Excel_Worksheet1.xlsx"/>'
+    '<Relationship Id="rId2" Type="http://schemas.microsoft.com/office/'
+    '2011/relationships/chartStyle" Target="style1.xml"/>'
+    '<Relationship Id="rId3" Type="http://schemas.microsoft.com/office/'
+    '2011/relationships/chartColorStyle" Target="colors1.xml"/>'
+    '</Relationships>\n')
+
+o09_style = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    '<cs:chartStyle xmlns:cs="http://schemas.microsoft.com/office/drawing/'
+    '2012/chartStyle" xmlns:a="http://schemas.openxmlformats.org/'
+    'drawingml/2006/main">'
+    '<cs:axisTitle><cs:lnRef idx="0"/><cs:fillRef idx="0"/>'
+    '<cs:effectRef idx="0"/><cs:fontRef idx="minor"/></cs:axisTitle>'
+    '</cs:chartStyle>\n')
+
+o09_colors = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    '<cs:colorStyle xmlns:cs="http://schemas.microsoft.com/office/drawing/'
+    '2012/chartStyle" xmlns:a="http://schemas.openxmlformats.org/'
+    'drawingml/2006/main" meth="cycle" id="10">'
+    '<a:schemeClr val="accent1"/></cs:colorStyle>\n')
+
+
+def o09_xlsx():
+    import io
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('[Content_Types].xml',
+                   '<?xml version="1.0"?><Types xmlns="http://schemas.'
+                   'openxmlformats.org/package/2006/content-types">'
+                   '<Default Extension="rels" ContentType="application/'
+                   'vnd.openxmlformats-package.relationships+xml"/>'
+                   '<Default Extension="xml" ContentType="application/'
+                   'xml"/>'
+                   '<Override PartName="/xl/workbook.xml" ContentType="'
+                   'application/vnd.openxmlformats-officedocument.'
+                   'spreadsheetml.sheet.main+xml"/>'
+                   '<Override PartName="/xl/worksheets/sheet1.xml" '
+                   'ContentType="application/vnd.openxmlformats.'
+                   'officedocument.spreadsheetml.worksheet+xml"/>'
+                   '</Types>')
+        z.writestr('_rels/.rels',
+                   '<?xml version="1.0"?><Relationships xmlns="http://'
+                   'schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Id="rId1" Type="http://schemas.openxml'
+                   'formats.org/officeDocument/2006/relationships/'
+                   'officeDocument" Target="xl/workbook.xml"/>'
+                   '</Relationships>')
+        z.writestr('xl/workbook.xml',
+                   '<?xml version="1.0"?><workbook xmlns="http://schemas.'
+                   'openxmlformats.org/spreadsheetml/2006/main" '
+                   'xmlns:r="http://schemas.openxmlformats.org/'
+                   'officeDocument/2006/relationships"><sheets><sheet '
+                   'name="Sheet1" sheetId="1" r:id="rId1"/></sheets>'
+                   '</workbook>')
+        z.writestr('xl/_rels/workbook.xml.rels',
+                   '<?xml version="1.0"?><Relationships xmlns="http://'
+                   'schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Id="rId1" Type="http://schemas.openxml'
+                   'formats.org/officeDocument/2006/relationships/'
+                   'worksheet" Target="worksheets/sheet1.xml"/>'
+                   '</Relationships>')
+        z.writestr('xl/worksheets/sheet1.xml',
+                   '<?xml version="1.0"?><worksheet xmlns="http://schemas.'
+                   'openxmlformats.org/spreadsheetml/2006/main">'
+                   '<sheetData>'
+                   '<row r="1"><c r="A1" t="inlineStr"><is><t/></is></c>'
+                   '<c r="B1" t="inlineStr"><is><t>North</t></is></c></row>'
+                   '<row r="2"><c r="A2" t="inlineStr"><is><t>Q1</t></is>'
+                   '</c><c r="B2"><v>10</v></c></row>'
+                   '<row r="3"><c r="A3" t="inlineStr"><is><t>Q2</t></is>'
+                   '</c><c r="B3"><v>25</v></c></row>'
+                   '</sheetData></worksheet>')
+    return buf.getvalue()
+
+
+make_docx(
+    os.path.join(OUT, 'o09_chartparts.docx'),
+    bare_chart_drawing.replace('rIdChart2', 'rIdChart1')
+    + '<w:p><w:r><w:t>tail</w:t></w:r></w:p>\n<w:sectPr/>\n',
+    [('rIdChart1', REL + 'chart', 'charts/chart1.xml')],
+    [('word/charts/chart1.xml', o09_chart),
+     ('word/charts/_rels/chart1.xml.rels', o09_chart_rels),
+     ('word/charts/style1.xml', o09_style),
+     ('word/charts/colors1.xml', o09_colors),
+     ('word/embeddings/Microsoft_Excel_Worksheet1.xlsx', o09_xlsx())],
+    content_types=o09_ct)
 
 
 # ==== o08_cs.docx ==========================================================

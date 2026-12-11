@@ -40,6 +40,8 @@
 #include <string>
 #include <map>
 #include <set>
+#include <map>
+#include <set>
 
 //target streams
 #define TARGET_DOCUMENT 0
@@ -191,6 +193,8 @@ public:
 	UT_Error setChartRelation(const char* filename, const char* id);
 	UT_Error writeImage(const char* filename, const UT_ConstByteBufPtr & data);
 	UT_Error writeChart(const char* filename, const UT_ConstByteBufPtr & data);
+	UT_Error writePackagePart(const char* zipPath, const UT_ConstByteBufPtr & data);
+	UT_Error addContentTypeOverride(const char* partPath, const char* contentType);
 	UT_Error setSimpleField(int target, const char* instr, const char* value);
 	UT_Error setHeaderReference(const char* id, const char* type);
 	UT_Error setFooterReference(const char* id, const char* type);
@@ -244,6 +248,9 @@ private:
 	GsfOutfile* wordRelsDir; // word/_rels
 	GsfOutfile* wordMediaDir; // word/media
 	GsfOutfile* wordChartsDir; // word/charts
+	std::map<std::string, GsfOutput*> packageStreams; // arbitrary verbatim zip parts
+	std::map<std::string, GsfOutfile*> packageDirs; // lazily created zip directories
+	std::set<std::string> ctOverrideParts; // content-type overrides already written
 	GsfOutput* contentTypesStream; // [Content_Types].xml
 	GsfOutput* relStream; // _rels/.rels
 	GsfOutput* wordRelStream; // word/_rels/document.xml.rels
@@ -289,6 +296,7 @@ private:
 	UT_Error finishWordRelations();
 	UT_Error finishWordMedia();
 	UT_Error finishWordCharts();
+	UT_Error finishPackageParts();
 	UT_Error finishMainPart();
 	UT_Error finishHeaders();
 	UT_Error finishFooters();

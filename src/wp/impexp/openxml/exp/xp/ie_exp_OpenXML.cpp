@@ -251,6 +251,10 @@ UT_Error IE_Exp_OpenXML::finishDocument()
 	if(error != UT_OK)
 		return error;
 
+	error = finishPackageParts();
+	if(error != UT_OK)
+		return error;
+
 	error = finishWordRelations();
 	if(error != UT_OK)
 		return error;
@@ -2561,6 +2565,18 @@ void IE_Exp_OpenXML::_cleanup ()
 		s_release_gsf_output(it->second);
 	chartStreams.clear();
 
+	for (auto pit = packageStreams.begin(); pit != packageStreams.end(); ++pit)
+		s_release_gsf_output(pit->second);
+	packageStreams.clear();
+	for (auto dit = packageDirs.begin(); dit != packageDirs.end(); ++dit)
+	{
+		/* the "word" cache entry aliases the wordDir member, which is
+		 * released separately below */
+		if (dit->second != reinterpret_cast<GsfOutfile*>(wordDir))
+			s_release_gsf_output(dit->second);
+	}
+	packageDirs.clear();
+
 	s_release_gsf_output(wordMediaDir);
 	s_release_gsf_output(wordChartsDir);
 	s_release_gsf_output(wordRelsDir);
@@ -3216,6 +3232,76 @@ UT_Error IE_Exp_OpenXML::finishWordCharts()
 	return UT_OK;
 }
 
+/* write the stashed verbatim parts at their original in-package paths,
+ * creating intermediate zip directories on demand */
+UT_Error IE_Exp_OpenXML::finishPackageParts()
+{
+	if (packageStreams.empty())
+		return UT_OK;
+
+	/* resolve dirPath ("word/embeddings" style) to a zip directory,
+	 * creating levels on demand; the first "word" segment aliases the
+	 * wordDir member rather than creating a competing child */
+	auto dirFor = [&](const std::string & dirPath) -> GsfOutfile* {
+		GsfOutfile* parent = nullptr;
+		std::string cur;
+		size_t pos = 0;
+		while (pos <= dirPath.size())
+		{
+			size_t slash = dirPath.find('/', pos);
+			std::string seg = slash == std::string::npos ?
+				dirPath.substr(pos) : dirPath.substr(pos, slash - pos);
+			if (!seg.empty())
+			{
+				std::string next = cur.empty() ? seg : cur + "/" + seg;
+				auto dit = packageDirs.find(next);
+				if (dit != packageDirs.end())
+				{
+					parent = dit->second;
+				}
+				else if (seg == "word" && cur.empty())
+				{
+					parent = wordDir;
+					packageDirs[next] = parent; // non-owning alias
+				}
+				else
+				{
+					GsfOutfile* base = parent ? parent : GSF_OUTFILE(root);
+					parent = GSF_OUTFILE(gsf_outfile_new_child(base, seg.c_str(), TRUE));
+					if (!parent)
+						return static_cast<GsfOutfile*>(nullptr);
+					packageDirs[next] = parent;
+				}
+				cur = next;
+			}
+			if (slash == std::string::npos)
+				break;
+			pos = slash + 1;
+		}
+		return parent;
+	};
+
+	for (auto it = packageStreams.begin(); it != packageStreams.end(); ++it)
+	{
+		const std::string & path = it->first;
+		size_t slash = path.rfind('/');
+		std::string dir = slash == std::string::npos ? "" : path.substr(0, slash);
+		std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+		GsfOutfile* parent = dir.empty() ? GSF_OUTFILE(root) : dirFor(dir);
+		if (!parent)
+			return UT_SAVE_EXPORTERROR;
+		UT_GsfOutputPtr partFile(gsf_outfile_new_child(parent, name.c_str(), FALSE));
+		if (!partFile)
+			return UT_SAVE_EXPORTERROR;
+		if (!gsf_output_write(partFile.get(), gsf_output_size(it->second),
+							  gsf_output_memory_get_bytes(GSF_OUTPUT_MEMORY(it->second))))
+			return UT_SAVE_EXPORTERROR;
+		if (!gsf_output_close(it->second) || !gsf_output_close(partFile.get()))
+			return UT_SAVE_EXPORTERROR;
+	}
+	return UT_OK;
+}
+
 /**
  * Starts the main part of the document to word/document.xml file.
  */
@@ -3850,10 +3936,52 @@ UT_Error IE_Exp_OpenXML::writeChart(const char* filename, const UT_ConstByteBufP
 
 	/* the XML default is not enough: OPC readers look up the chart
 	 * part's specific content type */
-	std::string ct("<Override PartName=\"/word/charts/");
-	ct += filename;
-	ct += "\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>";
+	std::string partName = std::string("/word/charts/") + filename;
+	return addContentTypeOverride(partName.c_str(),
+		"application/vnd.openxmlformats-officedocument.drawingml.chart+xml");
+}
+
+UT_Error IE_Exp_OpenXML::addContentTypeOverride(const char* partPath,
+											const char* contentType)
+{
+	if (!partPath || !contentType)
+		return UT_SAVE_EXPORTERROR;
+	std::string key(partPath);
+	if (ctOverrideParts.count(key))
+		return UT_OK;
+	ctOverrideParts.insert(key);
+	std::string ct("<Override PartName=\"");
+	if (!key.empty() && key[0] == '/')
+		ct += key;
+	else
+		ct += "/" + key;
+	ct += "\" ContentType=\"";
+	ct += contentType;
+	ct += "\"/>";
 	return writeTargetStream(TARGET_CONTENT, ct.c_str());
+}
+
+/* stash a verbatim package part (embedded workbook, chart style/colors)
+ * for writing at finishPackageParts time; dedupe by zip path since
+ * several chart embeds can share one workbook */
+UT_Error IE_Exp_OpenXML::writePackagePart(const char* zipPath,
+										  const UT_ConstByteBufPtr & data)
+{
+	if (!zipPath || !*zipPath || !data)
+		return UT_SAVE_EXPORTERROR;
+	std::string key(zipPath);
+	if (packageStreams.count(key))
+		return UT_OK;
+	GsfOutput* stream = gsf_output_memory_new();
+	if (!stream)
+		return UT_SAVE_EXPORTERROR;
+	if (!gsf_output_write(stream, data->getLength(), data->getPointer(0)))
+	{
+		s_release_gsf_output(stream);
+		return UT_SAVE_EXPORTERROR;
+	}
+	packageStreams[key] = stream;
+	return UT_OK;
 }
 
 UT_Error IE_Exp_OpenXML::startHeaderStream(const char* id)
