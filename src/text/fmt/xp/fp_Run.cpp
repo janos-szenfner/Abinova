@@ -2267,6 +2267,31 @@ bool fp_TabRun::canBreakAfter(void) const
 
 bool fp_TabRun::canBreakBefore(void) const
 {
+	/* Word exception to break-before-tab: the structural first-line
+	 * tab of a hanging-indent paragraph stays on its line even when
+	 * the label before it overruns the stop — moving it with its text
+	 * would collapse the hanging-indent layout. Only the very first
+	 * tab is structural: anything after another tab or a forced break
+	 * follows the ordinary rule. */
+	fl_BlockLayout * pBlock = getBlock();
+	if (pBlock && pBlock->getTextIndent() < 0)
+	{
+		bool bFirstLineTab = true;
+		for (fp_Run * pRun = getPrevRun(); pRun; pRun = pRun->getPrevRun())
+		{
+			const FP_RUN_TYPE eType = pRun->getType();
+			if (eType == FPRUN_TAB ||
+				eType == FPRUN_FORCEDLINEBREAK ||
+				eType == FPRUN_FORCEDCOLUMNBREAK ||
+				eType == FPRUN_FORCEDPAGEBREAK)
+			{
+				bFirstLineTab = false;
+				break;
+			}
+		}
+		if (bFirstLineTab)
+			return false;
+	}
 	return true;
 }
 

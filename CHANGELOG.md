@@ -145,6 +145,14 @@ responsibility** — see `README.md`.
   original DOCX scatter natively — a consumer-side limitation).
 ### Bug fixes
 
+- **Hanging-indent first-line tabs stay on their line** — the
+  break-before-tab rule no longer applies to the structural first tab
+  of a hanging-indent paragraph: when the label before it overruns the
+  tab stop, the tab and its text stay on the first line instead of
+  moving wholesale to the next line and collapsing the hanging-indent
+  layout, matching Word. Later tabs and tabs after a forced break
+  follow the ordinary rule.
+
 - **Kinsoku non-starters pinned** — regression coverage now verifies
   that no line starts with a small kana (including the katakana
   phonetic extensions U+31F0–U+31FF) or the prolonged sound mark, per

@@ -1851,3 +1851,107 @@ TFTEST_MAIN("kinsoku non-starters cover the katakana phonetic extensions")
 			TFPASS(t.compare(0, 3, "\xe3\x87\xb0") != 0);
 	}
 }
+
+TFTEST_MAIN("a hanging indent's first-line tab stays on its line")
+{
+	/* Word exception to break-before-tab: the structural first-line
+	 * tab of a hanging-indent paragraph does not move to the next
+	 * line when the label before it overruns its stop — moving it
+	 * would collapse the hanging-indent layout entirely */
+	AlignView hv;
+	std::string text(20, 'a');
+	text += '\t';
+	text += std::string(90, 'b');
+	TFPASS(hv.load(text));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-left", "1in",
+		"text-indent", "-1in",
+		"margin-right", "4in",
+		"tabstops", "1in/L",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+
+	/* the tab must be on the FIRST line with its label, not pushed
+	 * onto the continuation lines */
+	fp_Run * tab = nullptr;
+	int tabLine = -1;
+	for (size_t l = 0; l < lines.size(); ++l)
+		for (UT_sint32 i = 0; i < lines[l]->countRuns(); ++i)
+		{
+			fp_Run * r = lines[l]->getRunAtVisPos(i);
+			if (r && !r->isHidden() && r->getType() == FPRUN_TAB)
+			{
+				tab = r;
+				tabLine = static_cast<int>(l);
+			}
+		}
+	TFPASS(tab != nullptr);
+	TFPASS(tabLine == 0);
+
+	/* and the first line must carry tab text after the label rather
+	 * than the label standing alone */
+	if (tabLine == 0)
+	{
+		const std::string first = ar_lineText(lines[0]);
+		TFPASS(first.size() > 20);
+	}
+}
+
+TFTEST_MAIN("a non-first tab in a hanging indent still moves with its text")
+{
+	/* only the structural first tab is exempt; a second tab that
+	 * overruns follows the ordinary break-before-tab rule */
+	AlignView hv;
+	std::string text(4, 'a');
+	text += '\t';
+	text += std::string(30, 'b');
+	text += '\t';
+	text += std::string(40, 'c');
+	TFPASS(hv.load(text));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-left", "1in",
+		"text-indent", "-1in",
+		"margin-right", "4in",
+		"tabstops", "1in/L",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+	/* count tabs per line: the first line must hold exactly one tab
+	 * (the structural one); nothing is asserted about the second
+	 * beyond it not being stranded ahead of the first */
+	int tabsFirstLine = 0;
+	for (UT_sint32 i = 0; i < lines[0]->countRuns(); ++i)
+	{
+		fp_Run * r = lines[0]->getRunAtVisPos(i);
+		if (r && !r->isHidden() && r->getType() == FPRUN_TAB)
+			++tabsFirstLine;
+	}
+	TFPASS(tabsFirstLine == 1);
+}
