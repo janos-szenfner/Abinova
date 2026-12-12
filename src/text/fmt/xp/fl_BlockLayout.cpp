@@ -334,7 +334,7 @@ static bool compare_tabs(const std::unique_ptr<fl_TabStop> & pTab1, const std::u
 	return pTab1->getPosition() < pTab2->getPosition();
 }
 
-static bool s_useWord2013TabBehavior(PD_Document * pDoc)
+bool fl_useWord2013Layout(PD_Document * pDoc)
 {
 	const PP_AttrProp * pAP = pDoc ? pDoc->getAttrProp() : nullptr;
 	const gchar * pszMode = nullptr;
@@ -351,7 +351,7 @@ static bool s_clampTabPastRightMargin(fl_TabStop * pTab, PD_Document * pDoc,
 									  UT_sint32 & iPosition, eTabType & iType,
 									  eTabLeader & iLeader)
 {
-	if(!s_useWord2013TabBehavior(pDoc) ||
+	if(!fl_useWord2013Layout(pDoc) ||
 	   (pTab->getType() != FL_TAB_RIGHT &&
 		pTab->getType() != FL_TAB_CENTER) ||
 	   pTab->getPosition() <= iColumnRight)

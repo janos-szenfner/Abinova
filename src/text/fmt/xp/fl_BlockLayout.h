@@ -110,6 +110,11 @@ class SpellChecker;
 class fl_TabStop;
 ABI_EXPORT void buildTabStops(const char* pszTabStops, std::vector<std::unique_ptr<fl_TabStop>> &m_vecTabs);
 
+/* Word 2013+ (compatibility mode 15) layout behavior switch: modern
+ * tab-stop resolution past the margin, justified space shrinking.
+ * Documents without an explicit mode get modern layout. */
+bool fl_useWord2013Layout(PD_Document * pDoc);
+
 class ABI_EXPORT fl_BlockLayout : public fl_ContainerLayout
 {
 	friend class fl_Squiggles;

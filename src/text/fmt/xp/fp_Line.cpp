@@ -4021,7 +4021,11 @@ void fp_Line::resetJustification(bool bPermanent)
 
 void fp_Line::justify(UT_sint32 iAmount)
 {
-	if(iAmount > 0)
+	/* Word 2013+ shrinks the spaces of an overfull justified line;
+	 * older compatibility modes never do — the line stays overfull */
+	if(iAmount < 0 && !fl_useWord2013Layout(getBlock() ? getBlock()->getDocument() : nullptr))
+		return;
+	if(iAmount != 0)
 	{
 		// because the justification means that the spaces are wider than the OS
 		// will draw them, we cannot have runs merged across the spaces

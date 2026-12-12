@@ -2005,3 +2005,85 @@ TFTEST_MAIN("left tab stop past the right indent wraps with its text")
 	TFPASS(first.find('b') == std::string::npos);
 	TFPASS(ar_lineText(lines[1]).find('b') != std::string::npos);
 }
+
+TFTEST_MAIN("negative justification shrinks a line's spaces")
+{
+	AlignView hv;
+	std::string text;
+	for (int i = 0; i < 40; ++i)
+		text += "the quick brown fox jumps over lazy dog " +
+			std::to_string(i) + " ";
+	TFPASS(hv.load(text));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+
+	hv.layout->formatAll();
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+
+	fp_Line * l = lines[0];
+	LineGeom nat = ar_measure(l);
+	TFPASS(l->countJustificationPoints() > 0);
+
+	/* shrink by a small negative amount: the line width must drop
+	 * by close to that amount (per-space distribution rounds) */
+	const UT_sint32 shrink = 120;
+	l->justify(-shrink);
+	LineGeom shrunk = ar_measure(l);
+	TFPASS(shrunk.w < nat.w);
+	TFPASS(std::abs((nat.w - shrunk.w) - shrink) <= 20);
+
+	/* reset must restore the natural width exactly */
+	l->resetJustification(false);
+	l->resetJustification(true);
+	LineGeom back = ar_measure(l);
+	TFPASS(std::abs(back.w - nat.w) <= AR_TOL);
+
+	/* expansion still works and is unchanged */
+	l->justify(150);
+	LineGeom wide = ar_measure(l);
+	TFPASS(wide.w > nat.w);
+	TFPASS(std::abs((wide.w - nat.w) - 150) <= 20);
+	l->resetJustification(true);
+}
+
+TFTEST_MAIN("legacy compatibility mode never shrinks spaces")
+{
+	AlignView hv;
+	std::string text;
+	for (int i = 0; i < 40; ++i)
+		text += "the quick brown fox jumps over lazy dog " +
+			std::to_string(i) + " ";
+	TFPASS(hv.load(text));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+
+	hv.doc->setProperties({"document-compatibility-mode", "14"});
+	hv.layout->formatAll();
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+
+	fp_Line * l = lines[0];
+	LineGeom nat = ar_measure(l);
+
+	/* mode 14: a negative amount is ignored entirely */
+	l->justify(-120);
+	LineGeom after = ar_measure(l);
+	TFPASS(std::abs(after.w - nat.w) <= AR_TOL);
+}

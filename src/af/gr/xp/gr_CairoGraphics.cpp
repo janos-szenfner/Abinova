@@ -2207,8 +2207,11 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 	UT_return_if_fail(RI.m_pJustify);
 	memset(RI.m_pJustify, 0, RI.m_pGlyphs->num_glyphs * sizeof(int));
 	
-	UT_uint32 iExtraSpace = RI.m_iJustificationAmount;
-	UT_uint32 iPoints     = RI.m_iJustificationPoints;
+	/* signed throughout: a negative amount shrinks the spaces of an
+	 * overfull justified line (Word 2013+ behavior) instead of
+	 * wrapping to a huge positive width */
+	UT_sint32 iExtraSpace = RI.m_iJustificationAmount;
+	UT_sint32 iPoints     = RI.m_iJustificationPoints;
 
 	xxx_UT_DEBUGMSG(("::Justify Extra justification space %d \n",iExtraSpace));
 	xxx_UT_DEBUGMSG(("::Justify Number of justification points %d \n",iPoints));
@@ -2227,7 +2230,7 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 	UT_sint32 i; // glyph index
 	UT_sint32 j; // text index
 
-	UT_uint32 iSpace = iExtraSpace/iPoints;
+	UT_sint32 iSpace = iExtraSpace/iPoints;
 	
 	if (iDir == UT_BIDI_LTR)
 	{
