@@ -46,6 +46,8 @@ public:
     static std::vector<std::string> odfChartObjectPaths(PD_Document* pDoc);
     static std::vector<std::pair<std::string, std::string>>
         odfChartObjectFiles(PD_Document* pDoc);
+    static bool isOdfChartInternalItem(const char* name,
+                                       const std::string& mimeType);
 };
 
 #endif //_ODE_PICTURESWRITER_H_

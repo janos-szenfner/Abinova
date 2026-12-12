@@ -290,7 +290,10 @@ bool chart_internal_item(const char* name, const std::string& mimeType)
 	static const char* prefixes[] = {
 		"chartpkg-obj-chart-",
 		"chartsub-obj-chart-",
-		"chartrels-obj-chart-"
+		"chartrels-obj-chart-",
+		/* import-time scalable posters are layout artifacts, not package parts */
+		"snapshot-svg-obj-chart-",
+		"snapshot-png-obj-chart-"
 	};
 	for (const char* prefix : prefixes)
 		if (!strncmp(name, prefix, strlen(prefix)))
@@ -300,6 +303,12 @@ bool chart_internal_item(const char* name, const std::string& mimeType)
 }
 
 } // namespace
+
+bool ODe_PicturesWriter::isOdfChartInternalItem(const char* name,
+												 const std::string& mimeType)
+{
+	return chart_internal_item(name, mimeType);
+}
 
 std::vector<std::string> ODe_PicturesWriter::odfChartObjectPaths(PD_Document* pDoc)
 {

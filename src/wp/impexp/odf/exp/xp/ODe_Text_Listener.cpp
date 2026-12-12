@@ -1301,14 +1301,40 @@ void ODe_Text_Listener::insertPositionedImage(const gchar* pImageName,
     if (ok && pValue != nullptr) {
         ODe_writeAttribute(output, "svg:height", pValue);
     }
-    
-    output += "><draw:image xlink:href=\"Pictures/";
-    // pImageName derives from a document-controlled data-item id -
-    // sanitize so it stays a flat member name and cannot break out of
-    // the xlink:href attribute
-    output += UT_sanitizeFileName(pImageName).c_str();
-    output += "\" xlink:type=\"simple\" xlink:show=\"embed\""
-              " xlink:actuate=\"onLoad\"/>";
+
+    const gchar* pChartFormat = nullptr;
+    const gchar* pObjectPath = nullptr;
+    pAP->getProperty("chart-format", pChartFormat);
+    pAP->getProperty("odf-object-path", pObjectPath);
+    const bool isOdfChart = pChartFormat && !strcmp(pChartFormat, "odf") &&
+        pObjectPath && *pObjectPath;
+    if (isOdfChart) {
+        std::string objectPath = pObjectPath;
+        while (objectPath.compare(0, 2, "./") == 0)
+            objectPath.erase(0, 2);
+        while (!objectPath.empty() && objectPath.back() == '/')
+            objectPath.pop_back();
+        gchar* uriEscaped = g_uri_escape_string(objectPath.c_str(), "/", TRUE);
+        std::string href = "./";
+        href += uriEscaped ? uriEscaped : objectPath;
+        if (uriEscaped)
+            g_free(uriEscaped);
+        href += "/";
+        UT_UTF8String hrefEscaped = href.c_str();
+        hrefEscaped.escapeXML();
+        output += "><draw:object xlink:href=\"";
+        output += hrefEscaped.utf8_str();
+        output += "\" xlink:type=\"simple\" xlink:show=\"embed\""
+                  " xlink:actuate=\"onLoad\"/>";
+    } else {
+        output += "><draw:image xlink:href=\"Pictures/";
+        // pImageName derives from a document-controlled data-item id -
+        // sanitize so it stays a flat member name and cannot break out of
+        // the xlink:href attribute
+        output += UT_sanitizeFileName(pImageName).c_str();
+        output += "\" xlink:type=\"simple\" xlink:show=\"embed\""
+                  " xlink:actuate=\"onLoad\"/>";
+    }
 
     ok = pAP->getAttribute("title", pValue);
     if (ok && pValue != nullptr) {

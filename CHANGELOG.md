@@ -77,9 +77,12 @@ responsibility** — see `README.md`.
   `styles.xml`), and restores the correct chart media-type entry in the
   ODF manifest. The complete ODT → ABWN → ODT chain preserves those
   bytes, and chart payload data items are not leaked as synthetic
-  `Pictures/` entries. ODF chart support currently uses the chart
-  object's local cached table; external spreadsheet links are preserved
-  verbatim but are not recalculated.
+  `Pictures/` entries. Positioned paragraph/page-style chart frames use
+  scalable rendered posters in the layout but export the authoritative
+  chart object directly rather than nesting a text-box or degrading to
+  the poster. ODF chart support currently uses the chart object's local
+  cached table; external spreadsheet links are preserved verbatim but
+  are not recalculated.
 
 ### Bug fixes
 

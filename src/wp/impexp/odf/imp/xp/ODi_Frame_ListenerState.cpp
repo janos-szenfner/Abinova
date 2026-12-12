@@ -39,6 +39,50 @@
 #include "ut_units.h"
 #include "ut_base64.h"
 #include "ie_math_convert.h"
+#include "gr_Chart.h"
+
+#include <cairo.h>
+#include <cairo-svg.h>
+
+static cairo_status_t s_odf_chart_svg_write(void * closure,
+											 const unsigned char * data,
+											 unsigned int length)
+{
+	UT_ByteBuf * buf = static_cast<UT_ByteBuf *>(closure);
+	return buf->append(data, length) ? CAIRO_STATUS_SUCCESS
+								   : CAIRO_STATUS_WRITE_ERROR;
+}
+
+/* Positioned chart frames are image frames in the piecetable. Render a
+ * scalable poster at import time; the chart XML remains the authoritative
+ * payload and is what round-trips. */
+static UT_ByteBufPtr s_render_odf_chart_svg(const UT_ConstByteBufPtr& chartBuf,
+											double widthIn, double heightIn)
+{
+	if (!chartBuf || !chartBuf->getLength())
+		return UT_ByteBufPtr();
+	GR_Chart chart;
+	chart.parse(reinterpret_cast<const char *>(chartBuf->getPointer(0)),
+				chartBuf->getLength());
+	if (widthIn <= 0.0)
+		widthIn = 5.0;
+	if (heightIn <= 0.0)
+		heightIn = 3.0;
+	const double w = widthIn * 72.0;
+	const double h = heightIn * 72.0;
+	UT_ByteBufPtr out(new UT_ByteBuf);
+	cairo_surface_t * surface = cairo_svg_surface_create_for_stream(
+		reinterpret_cast<cairo_write_func_t>(s_odf_chart_svg_write),
+		out.get(), w, h);
+	cairo_t * cr = cairo_create(surface);
+	chart.render(cr, w, h, "Sans", 9.0);
+	cairo_destroy(cr);
+	cairo_surface_finish(surface);
+	cairo_surface_destroy(surface);
+	if (!out->getLength())
+		return UT_ByteBufPtr();
+	return out;
+}
 
 /**
  * Constructor
@@ -567,7 +611,8 @@ void ODi_Frame_ListenerState::_drawObject (const gchar** ppAtts,
             return;
         }
 
-        std::string props = "frame-type:textbox";
+        std::string props = chartManifest.empty()
+            ? "frame-type:textbox" : "frame-type:image";
         if(!_getFrameProperties(props, ppAtts)) {
             return;
         }
@@ -575,6 +620,49 @@ void ODi_Frame_ListenerState::_drawObject (const gchar** ppAtts,
         // Avoid having frame border lines.
         props += "; bot-style:none; left-style:none;"
                  " right-style:none; top-style:none";
+
+        if (!chartManifest.empty())
+        {
+            props += "; embed-type:chart; chart-format:odf; chart-manifest:";
+            props += chartManifest;
+            props += "; odf-object-path:";
+            props += chartObjectPath;
+            props += "; chart-dataid:";
+            props += dataId.c_str();
+
+            const gchar* pFrameWidth = m_rElementStack.getStartTagAttribute(0, "svg:width");
+            const gchar* pFrameHeight = m_rElementStack.getStartTagAttribute(0, "svg:height");
+            UT_ConstByteBufPtr chartBuf;
+            UT_ByteBufPtr snapshot;
+            if (m_pAbiDocument->getDataItemDataByName(dataId.c_str(), chartBuf,
+                                                       nullptr, nullptr))
+                snapshot = s_render_odf_chart_svg(chartBuf,
+                    pFrameWidth ? UT_convertToInches(pFrameWidth) : 0.0,
+                    pFrameHeight ? UT_convertToInches(pFrameHeight) : 0.0);
+            if (!snapshot)
+                return;
+            std::string snapID = "snapshot-svg-" + std::string(dataId.c_str());
+            if (!m_pAbiDocument->createDataItem(snapID.c_str(), false, snapshot,
+                                                "image/svg+xml", nullptr))
+                return;
+
+            const PP_PropertyVector frameAtts = {
+                "strux-image-dataid", snapID,
+                "props", props
+            };
+            if(!m_pAbiDocument->appendStrux(PTX_SectionFrame, frameAtts)) {
+                UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);
+                return;
+            }
+            m_iFrameDepth++;
+            /* The frame has no text content; the draw:frame end handler
+             * closes this strux. Its replacement image is only a preview. */
+            m_bSkipObjectPreview = true;
+            m_bInlineImagePending = false;
+            m_bPositionedImagePending = false;
+            m_mPendingImgProps.clear();
+            return;
+        }
 
         const PP_PropertyVector frameAtts = {
             "props", props
@@ -597,15 +685,6 @@ void ODi_Frame_ListenerState::_drawObject (const gchar** ppAtts,
         {
             atts.push_back("latexid");
             atts.push_back(extraID);
-        }
-        if (!chartManifest.empty())
-        {
-            std::string chartProps = "embed-type:chart; chart-format:odf; chart-manifest:";
-            chartProps += chartManifest;
-            chartProps += "; odf-object-path:";
-            chartProps += chartObjectPath;
-            atts.push_back("props");
-            atts.push_back(chartProps);
         }
         if (!m_pAbiDocument->appendObject (static_cast<PTObjectType>(pto_Type), atts)) {
             UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);

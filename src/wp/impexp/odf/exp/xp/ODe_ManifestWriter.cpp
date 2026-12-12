@@ -159,16 +159,8 @@ bool ODe_ManifestWriter::writeManifest(PD_Document* pDoc, GsfOutfile* pODT)
                               pByteBuf,
                               &mimeType)); k++) {
                                 
-        bool chartInternal = false;
-        if (szName)
-        {
-            chartInternal =
-                !strncmp(szName, "chartpkg-obj-chart-", 19) ||
-                !strncmp(szName, "chartsub-obj-chart-", 19) ||
-                !strncmp(szName, "chartrels-obj-chart-", 20) ||
-                (!strncmp(szName, "obj-chart-", 10) &&
-                 mimeType.find("chart") != std::string::npos);
-        }
+        const bool chartInternal =
+            ODe_PicturesWriter::isOdfChartInternalItem(szName, mimeType);
         if (!mimeType.empty() &&
             mimeType != "application/vnd.abinova.chartpkg+xml" &&
             mimeType != "application/vnd.abinova.odfchart+xml" &&
