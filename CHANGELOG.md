@@ -145,6 +145,13 @@ responsibility** — see `README.md`.
   original DOCX scatter natively — a consumer-side limitation).
 ### Bug fixes
 
+- **Kinsoku non-starters pinned** — regression coverage now verifies
+  that no line starts with a small kana (including the katakana
+  phonetic extensions U+31F0–U+31FF) or the prolonged sound mark, per
+  JIS X 4051 line-breaking rules; the correct behavior was already
+  inherited from the platform shaper and is now pinned against
+  regression.
+
 - **ODT manifest now lists the thumbnail member** — LibreOffice 26.8
   strictly requires every zip member to appear in
   `META-INF/manifest.xml` and refused to load any Abinova-exported ODT

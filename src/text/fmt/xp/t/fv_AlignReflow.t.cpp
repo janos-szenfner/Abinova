@@ -1768,3 +1768,86 @@ TFTEST_MAIN("list labels stay inside the column under alignment")
 		}
 	}
 }
+
+TFTEST_MAIN("a line never starts with a small kana or the prolonged sound mark")
+{
+	/* JIS X 4051 kinsoku: small kana and the prolonged sound mark are
+	 * non-starters. Pango already vetoes the break before them — pin
+	 * the behavior so the platform contract cannot silently regress.
+	 * small kana ゃ sits at index 4, the prolonged mark ー at 10 */
+	AlignView hv;
+	TFPASS(hv.load("\xe3\x81\x82\xe3\x81\x84\xe3\x81\x86\xe3\x81\x88\xe3\x82\x83\xe3\x81\x8a\xe3\x81\x8b\xe3\x81\x8d\xe3\x81\x8f\xe3\x81\x91\xe3\x83\xbc\xe3\x81\x93\xe3\x81\x95\xe3\x81\x97\xe3\x81\x99"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.5in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	for (fp_Line * l : lines)
+	{
+		const std::string t = ar_lineText(l);
+		if (t.empty())
+			continue;
+		/* no line starts with the small kana or the prolonged mark:
+		 * the non-starter either joins the previous line or pulls its
+		 * predecessor down with it */
+		TFPASS(t.compare(0, 3, "\xe3\x82\x83") != 0);
+		TFPASS(t.compare(0, 3, "\xe3\x83\xbc") != 0);
+	}
+	/* and the small kana/prolonged mark must never be orphaned from
+	 * their predecessor across a line boundary: wherever ゃ sits at a
+	 * line start the test above fails, so the joining must show up as
+	 * a line ending in ゃ or carrying ゃ non-initially */
+	bool foundJoined = false;
+	for (fp_Line * l : lines)
+	{
+		const std::string t = ar_lineText(l);
+		size_t pos = t.find("\xe3\x82\x83");
+		if (pos != std::string::npos && pos > 0)
+			foundJoined = true;
+		if (!t.empty() && t.size() >= 3 &&
+			t.compare(t.size() - 3, 3, "\xe3\x82\x83") == 0)
+			foundJoined = true;
+	}
+	TFPASS(foundJoined);
+}
+
+TFTEST_MAIN("kinsoku non-starters cover the katakana phonetic extensions")
+{
+	/* U+31F0 KATAKANA LETTER SMALL KU at index 4 — the extensions
+	 * ㇰ…ㇿ are non-starters like the ordinary small kana */
+	AlignView hv;
+	TFPASS(hv.load("\xe3\x82\xa2\xe3\x82\xa4\xe3\x82\xa6\xe3\x82\xa8\xe3\x87\xb0\xe3\x82\xaa\xe3\x82\xab\xe3\x82\xad\xe3\x82\xaf\xe3\x82\xb1\xe3\x82\xb3\xe3\x82\xb5\xe3\x82\xb7\xe3\x82\xb9"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	TFPASS(v->setBlockFormat({
+		"margin-right", "5.5in",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	for (fp_Line * l : lines)
+	{
+		const std::string t = ar_lineText(l);
+		if (!t.empty())
+			TFPASS(t.compare(0, 3, "\xe3\x87\xb0") != 0);
+	}
+}
