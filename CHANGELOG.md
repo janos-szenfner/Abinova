@@ -102,8 +102,7 @@ responsibility** — see `README.md`.
   inserts a sample column chart when empty; the ribbon's Insert >
   Illustrations group gained a Chart dropdown offering the five
   supported kinds. The DOCX → ABWN → DOCX chain keeps native charts
-  editable end to end. ODT export of non-ODF charts still degrades to
-  the rendered poster image.
+  editable end to end.
 
 - **In-app chart editing** — charts are editable after insertion or
   import. `GR_Chart` gained a line-based source form
@@ -123,7 +122,38 @@ responsibility** — see `README.md`.
   chart stays editable and exportable through DOCX and the DOCX →
   ABWN → DOCX chain.
 
+- **Cross-format chart conversion to ODF** — DrawingML/native charts no
+  longer degrade to poster images on ODT export: `GR_Chart::serializeODF()`
+  synthesizes a real ODF chart subdocument from the live model — the
+  inverse of the ODF parser — with `chart:chart`/`plot-area`/`axis`/
+  `series` ranges over a cached `local-table` (shared category column
+  for bar/line/pie/area, per-series x/y domain columns for scatter,
+  numeric-category fallback for degenerate scatter sources, row-only
+  label semantics for scatter). The synthesized object is written at
+  `Object_obj-chart-N/content.xml` with the object directory and
+  content stream in the manifest, and both inline and positioned
+  frames emit `<draw:object>` references instead of the poster bitmap.
+  The cached table uses the sectioned
+  `table-header-columns`/`table-columns`/`table-header-rows`/
+  `table-rows` structure LibreOffice's own charts use — required for
+  LibreOffice's data provider to resolve series labels and to render
+  single-series charts at all — and the import parser now reads both
+  the sectioned and the legacy flat row layouts. LibreOffice 26.8
+  renders the converted bar, line, pie and area charts with correct
+  data; scatter data round-trips losslessly but LibreOffice does not
+  plot converted scatter points (it equally declines to plot the
+  original DOCX scatter natively — a consumer-side limitation).
 ### Bug fixes
+
+- **ODT manifest now lists the thumbnail member** — LibreOffice 26.8
+  strictly requires every zip member to appear in
+  `META-INF/manifest.xml` and refused to load any Abinova-exported ODT
+  ("the source file could not be loaded") because
+  `Thumbnails/thumbnail.png` was written to the package but never
+  declared. The unconditional member is now matched by an unconditional
+  manifest entry, and LibreOffice loads Abinova ODT exports again.
+  (The thumbnail payload itself renders zero-length in headless builds
+  — a separate pre-existing thumbnail-generation issue.)
 
 - **Positioned ODF frame export no longer nests invalid paragraphs** —
   a floating frame encountered inside an open paragraph is now written

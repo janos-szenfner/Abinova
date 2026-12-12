@@ -1366,6 +1366,134 @@ TFTEST_MAIN("ODF04 chart object import render and round-trip")
 }
 
 // ------------------------------------------------------------------
+// ODF05: cross-format conversion — a DOCX DrawingML chart exports as
+// a real synthesized ODF chart object rather than degrading to the
+// poster image, with correct series data, manifest entries and the
+// thumbnail member listed (LibreOffice 26.8 refuses packages whose
+// manifest omits any zip member)
+// ------------------------------------------------------------------
+TFTEST_MAIN("ODF05 docx charts convert to synthesized ODF chart objects")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o09_chartparts.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	std::vector<unsigned char> odt;
+	TFPASS(export_mem(doc, ".odt", odt));
+	doc->unref();
+	if (odt.empty())
+		return;
+	std::string tmp = std::string("/tmp/ie_fixtures_odf05_") +
+		std::to_string(::getpid()) + ".odt";
+	FILE * fp = fopen(tmp.c_str(), "wb");
+	TFPASS(fp != nullptr);
+	if (!fp)
+		return;
+	TFPASS(fwrite(odt.data(), 1, odt.size(), fp) == odt.size());
+	fclose(fp);
+
+	std::string content, manifest, obj;
+	TFPASS(zip_member(tmp.c_str(), "content.xml", content));
+	TFPASS(zip_member(tmp.c_str(), "META-INF/manifest.xml", manifest));
+	TFPASS(zip_member(tmp.c_str(), "Object_obj-chart-0/content.xml", obj));
+
+	/* the chart must export as a real embedded object, not a bitmap */
+	TFPASS(content.find("<draw:object") != std::string::npos);
+	TFPASS(content.find("./Object_obj-chart-0/") != std::string::npos);
+
+	/* the synthesized chart carries the source data and structure */
+	TFPASS(obj.find("chart:class=\"chart:bar\"") != std::string::npos);
+	TFPASS(obj.find("Quarterly sales") != std::string::npos);
+	TFPASS(obj.find("local-table") != std::string::npos);
+	TFPASS(obj.find("table:table-header-rows") != std::string::npos);
+	TFPASS(obj.find("table:table-rows") != std::string::npos);
+	TFPASS(obj.find(">North<") != std::string::npos);
+	TFPASS(obj.find("office:value=\"10\"") != std::string::npos);
+	TFPASS(obj.find("office:value=\"25\"") != std::string::npos);
+
+	/* the synthesized chart reparses to the same model */
+	GR_Chart back;
+	TFPASS(back.parse(obj.c_str(), obj.size()));
+	TFPASS(back.type == GR_ChartType::Bar);
+	TFPASS(back.title == "Quarterly sales");
+	TFPASSEQ(back.series.size(), 1u);
+	if (back.series.size() == 1)
+	{
+		TFPASS(back.series[0].name == "North");
+		TFPASSEQ(back.series[0].values.size(), 2u);
+		if (back.series[0].values.size() == 2)
+		{
+			TFPASS(back.series[0].values[0] == 10.0);
+			TFPASS(back.series[0].values[1] == 25.0);
+		}
+		TFPASSEQ(back.series[0].categories.size(), 2u);
+		if (back.series[0].categories.size() == 2)
+		{
+			TFPASS(back.series[0].categories[0] == "Q1");
+			TFPASS(back.series[0].categories[1] == "Q2");
+		}
+	}
+
+	/* manifest: the object directory, its content stream and the
+	 * thumbnail must all be listed — LibreOffice 26.8 refuses to load
+	 * packages whose manifest omits any zip member */
+	TFPASS(manifest.find("Object_obj-chart-0/") != std::string::npos);
+	TFPASS(manifest.find("application/vnd.oasis.opendocument.chart") !=
+		   std::string::npos);
+	TFPASS(manifest.find("Object_obj-chart-0/content.xml") != std::string::npos);
+	TFPASS(manifest.find("Thumbnails/thumbnail.png") != std::string::npos);
+
+	/* the thumbnail member itself must exist in the package (the
+	 * manifest entry must not dangle); zip member names are plaintext
+	 * in local file headers — gsf skips the entry here because its
+	 * payload is zero-length in headless builds, a separate
+	 * pre-existing thumbnail-generation issue */
+	std::string rawzip(reinterpret_cast<const char *>(odt.data()), odt.size());
+	TFPASS(rawzip.find("Thumbnails/thumbnail.png") != std::string::npos);
+
+	/* the converted ODT reimports as a live chart embed */
+	PD_Document * doc2 = new PD_Document;
+	bool ok2 = doc2->readFromFile(tmp.c_str(), IEFT_Unknown, nullptr) == UT_OK;
+	TFPASS(ok2);
+	if (ok2)
+	{
+		std::string abwn2;
+		TFPASS(export_abwn(doc2, abwn2));
+		TFPASS(abwn2.find("embed-type:chart") != std::string::npos);
+	}
+	doc2->unref();
+	unlink(tmp.c_str());
+
+	/* positioned DOCX charts convert through the same synthesis: the
+	 * floating frame must carry a draw:object reference rather than
+	 * degrading to the rendered poster image */
+	doc = import_file("/test/wp/tst04/o11_anchoredchart.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+	odt.clear();
+	TFPASS(export_mem(doc, ".odt", odt));
+	doc->unref();
+	if (odt.empty())
+		return;
+	fp = fopen(tmp.c_str(), "wb");
+	TFPASS(fp != nullptr);
+	if (!fp)
+		return;
+	TFPASS(fwrite(odt.data(), 1, odt.size(), fp) == odt.size());
+	fclose(fp);
+	TFPASS(zip_member(tmp.c_str(), "content.xml", content));
+	TFPASS(zip_member(tmp.c_str(), "Object_obj-chart-0/content.xml", obj));
+	TFPASS(content.find("<draw:object") != std::string::npos);
+	TFPASS(content.find("./Object_obj-chart-0/") != std::string::npos);
+	TFPASS(content.find("<draw:image") == std::string::npos);
+	TFPASS(obj.find("chart:class=\"chart:bar\"") != std::string::npos);
+	TFPASS(obj.find("table:table-rows") != std::string::npos);
+	unlink(tmp.c_str());
+}
+
+// ------------------------------------------------------------------
 // WP02: header/footer groups import as PTX_SectionHdrFtr struxes
 // instead of being swallowed; a footnote inside the header survives
 // ------------------------------------------------------------------

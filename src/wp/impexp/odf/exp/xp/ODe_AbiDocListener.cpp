@@ -28,6 +28,7 @@
 #include <string>
 #include <vector>
 #include "ODe_AbiDocListener.h"
+#include "gr_Chart.h"
 
 // Internal includes
 #include "ODe_AbiDocListenerImpl.h"
@@ -166,9 +167,11 @@ bool ODe_AbiDocListener::populate(fl_ContainerLayout* /*sfh*/,
                     _closeField();
                     const PP_AttrProp* pEmbedAP = nullptr;
                     const gchar* szChartFormat = nullptr;
-                    if (m_pDocument->getAttrProp(api, &pEmbedAP) && pEmbedAP &&
+                    const bool isOdfChart =
+                        m_pDocument->getAttrProp(api, &pEmbedAP) && pEmbedAP &&
                         pEmbedAP->getProperty("chart-format", szChartFormat) &&
-                        szChartFormat && !strcmp(szChartFormat, "odf"))
+                        szChartFormat && !strcmp(szChartFormat, "odf");
+                    if (isOdfChart || _convertsToOdfChart(api))
                         _insertOdfChart(api);
                     else
                         _insertEmbeddedImage(api);
@@ -1609,6 +1612,33 @@ void ODe_AbiDocListener::_insertEmbeddedImage(PT_AttrPropIndex api) {
     }
 }
 
+
+/*! A non-ODF chart embed (native or DOCX-imported DrawingML payload)
+ *  converts to an ODF chart object when its payload parses into a
+ *  supported chart model — the same conversion the package writer
+ *  performs, keyed on the same Object_<dataid> path fallback. */
+bool ODe_AbiDocListener::_convertsToOdfChart(PT_AttrPropIndex api) {
+    const PP_AttrProp* pAP = nullptr;
+    if (!m_pDocument->getAttrProp(api, &pAP) || !pAP)
+        return false;
+    const gchar* szEmbedType = nullptr;
+    if (!pAP->getProperty("embed-type", szEmbedType) ||
+        !szEmbedType || strcmp(szEmbedType, "chart"))
+        return false;
+    const gchar* szDataID =
+        _getObjectKey(api, static_cast<const gchar*>("dataid"));
+    if (!szDataID || !*szDataID)
+        return false;
+    UT_ConstByteBufPtr pByteBuf;
+    if (!m_pDocument->getDataItemDataByName(szDataID, pByteBuf,
+                                            nullptr, nullptr) || !pByteBuf)
+        return false;
+    GR_Chart chart;
+    if (!chart.parse(reinterpret_cast<const char*>(pByteBuf->getPointer(0)),
+                     pByteBuf->getLength()))
+        return false;
+    return !chart.serializeODF().empty();
+}
 
 void ODe_AbiDocListener::_insertOdfChart(PT_AttrPropIndex api) {
     const gchar* szDataID =

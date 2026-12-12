@@ -83,6 +83,8 @@ public:
     // content.xml, <office:automatic-styles> must appear *before* <office:text>.
     GsfOutput* m_pOfficeTextTemp;
 
+    PD_Document* abiDocument() const { return m_pAbiDoc; }
+
 private:
     void handleDefaultTabInterval(ODe_Style_Style* pStyle);
 

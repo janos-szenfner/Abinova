@@ -15,6 +15,7 @@
 #include <libxml/tree.h>
 
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -381,12 +382,16 @@ int repeat_count(xmlNodePtr n, int fallback = 1)
 	return std::max(1, std::min(r, 1024));
 }
 
-void read_odf_table(xmlNodePtr table, OdfTable & out)
+void read_odf_rows(xmlNodePtr container, OdfTable & out)
 {
-	if (!table)
-		return;
-	for (xmlNodePtr rowNode = table->children; rowNode; rowNode = rowNode->next)
+	for (xmlNodePtr rowNode = container->children; rowNode; rowNode = rowNode->next)
 	{
+		if (is_ns_elem(rowNode, "table-header-rows", kOdfTableNs) ||
+			is_ns_elem(rowNode, "table-rows", kOdfTableNs))
+		{
+			read_odf_rows(rowNode, out);
+			continue;
+		}
 		if (!is_ns_elem(rowNode, "table-row", kOdfTableNs))
 			continue;
 		std::vector<OdfCell> row;
@@ -422,6 +427,12 @@ void read_odf_table(xmlNodePtr table, OdfTable & out)
 		for (int i = 0; i < rowRep && out.size() < kMaxChartPoints; ++i)
 			out.push_back(row);
 	}
+}
+
+void read_odf_table(xmlNodePtr table, OdfTable & out)
+{
+	if (table)
+		read_odf_rows(table, out);
 }
 
 bool parse_cell_refs(const std::string & range, int & c0, int & r0,
@@ -1048,6 +1059,252 @@ void append_csv_nums(std::string & out, const std::vector<double> & vals)
 }
 
 } // anonymous namespace
+
+
+namespace {
+
+void append_odf_cell_string(std::string & out, const std::string & text)
+{
+	out += "<table:table-cell office:value-type=\"string\"><text:p>";
+	append_xml_escaped(out, text);
+	out += "</text:p></table:table-cell>";
+}
+
+void append_odf_cell_number(std::string & out, double value)
+{
+	out += "<table:table-cell office:value-type=\"float\" office:value=\"";
+	char numbuf[64];
+	g_ascii_formatd(numbuf, sizeof(numbuf), "%.10g", value);
+	out += numbuf;
+	out += "\"><text:p>";
+	out += numbuf;
+	out += "</text:p></table:table-cell>";
+}
+
+std::string odf_col_letters(int col)
+{
+	std::string out;
+	int c = col + 1;
+	while (c > 0)
+	{
+		out.insert(out.begin(), static_cast<char>('A' + (c - 1) % 26));
+		c = (c - 1) / 26;
+	}
+	return out;
+}
+
+std::string odf_range(int col, int row0, int row1)
+{
+	std::string colL = odf_col_letters(col);
+	return "local-table.$" + colL + "$" + std::to_string(row0 + 1) +
+		":.$" + colL + "$" + std::to_string(row1 + 1);
+}
+
+std::string odf_cell_ref(int col, int row)
+{
+	return "local-table.$" + odf_col_letters(col) + "$" +
+		std::to_string(row + 1);
+}
+
+} // namespace
+
+/*! ODF chart subdocument serialization — the inverse of the cached
+ *  table parser. Layout: row 0 holds series labels, column 0 holds
+ *  shared categories (or scatter x values), series values fill the
+ *  remaining columns. Scatter series get a per-series x column pair so
+ *  uneven x values survive; other types share the category column. */
+std::string GR_Chart::serializeODF() const
+{
+	const char * cls = nullptr;
+	switch (type)
+	{
+	case GR_ChartType::Bar: cls = "chart:bar"; break;
+	case GR_ChartType::Line: cls = "chart:line"; break;
+	case GR_ChartType::Pie: cls = "chart:circle"; break;
+	case GR_ChartType::Scatter: cls = "chart:scatter"; break;
+	case GR_ChartType::Area: cls = "chart:area"; break;
+	default: break;
+	}
+	if (!cls || series.empty())
+		return "";
+
+	const bool scatter = type == GR_ChartType::Scatter;
+	/* table geometry: non-scatter uses col0=categories then one column
+	 * per series; scatter uses x/y column pairs per series */
+	const int cols = scatter
+		? static_cast<int>(series.size()) * 2
+		: 1 + static_cast<int>(series.size());
+	size_t rows = 1;
+	if (!scatter)
+	{
+		for (const GR_ChartSeries & ser : series)
+		{
+			rows = std::max(rows, 1 + ser.values.size());
+			rows = std::max(rows, 1 + ser.categories.size());
+		}
+	}
+	else
+	{
+		for (const GR_ChartSeries & ser : series)
+		{
+			rows = std::max(rows, 1 + ser.values.size());
+			rows = std::max(rows, 1 + ser.xValues.size());
+		}
+	}
+
+	std::string out =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<office:document-content"
+		" xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""
+		" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\""
+		" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
+		" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+		" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\""
+		" xmlns:xlink=\"http://www.w3.org/1999/xlink\""
+		" office:version=\"1.2\">"
+		"<office:body><office:chart>"
+		"<chart:chart chart:class=\"";
+	out += cls;
+	out += "\">";
+	if (!title.empty())
+	{
+		out += "<chart:title><text:p>";
+		append_xml_escaped(out, title);
+		out += "</text:p></chart:title>";
+	}
+	if (hasLegend)
+	{
+		out += "<chart:legend chart:legend-position=\"";
+		if (legendPos == "l") out += "start";
+		else if (legendPos == "t") out += "top";
+		else if (legendPos == "b") out += "bottom";
+		else out += "end";
+		out += "\"/>";
+	}
+	/* non-scatter: column A holds category labels ("both"); scatter x
+	 * columns are numeric domains, so only the header row is labels */
+	out += "<chart:plot-area chart:data-source-has-labels=\"";
+	out += scatter ? "row" : "both";
+	out += "\">";
+	if (!scatter)
+	{
+		out += "<chart:axis chart:dimension=\"x\" chart:name=\"primary-x\">"
+			"<chart:categories table:cell-range-address=\"";
+		out += odf_range(0, 1, static_cast<int>(rows - 1));
+		out += "\"/></chart:axis>";
+		out += "<chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"/>";
+	}
+	else
+	{
+		out += "<chart:axis chart:dimension=\"x\" chart:name=\"primary-x\"/>"
+			"<chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"/>";
+	}
+
+	int si = 0;
+	for (const GR_ChartSeries & ser : series)
+	{
+		const int valCol = scatter ? si * 2 + 1 : 1 + si;
+		out += "<chart:series chart:class=\"";
+		out += cls;
+		out += "\" chart:values-cell-range-address=\"";
+		out += odf_range(valCol, 1, static_cast<int>(rows - 1));
+		out += "\" chart:label-cell-address=\"";
+		out += odf_cell_ref(valCol, 0);
+		out += "\">";
+		if (scatter)
+		{
+			out += "<chart:domain table:cell-range-address=\"";
+			out += odf_range(si * 2, 1, static_cast<int>(rows - 1));
+			out += "\"/>";
+		}
+		out += "</chart:series>";
+		++si;
+	}
+	out += "</chart:plot-area>";
+
+	/* LibreOffice's data provider only resolves series labels and
+	 * single-series ranges reliably when the local table uses the
+	 * sectioned row/column structure it writes itself. */
+	out += "<table:table table:name=\"local-table\">";
+	if (!scatter)
+	{
+		out += "<table:table-header-columns><table:table-column/>"
+			"</table:table-header-columns>";
+		out += "<table:table-columns><table:table-column table:number-columns-repeated=\"";
+		out += std::to_string(cols - 1);
+		out += "\"/></table:table-columns>";
+	}
+	else
+	{
+		out += "<table:table-columns><table:table-column table:number-columns-repeated=\"";
+		out += std::to_string(cols);
+		out += "\"/></table:table-columns>";
+	}
+
+	/* header row: labels */
+	out += "<table:table-header-rows><table:table-row>";
+	if (!scatter)
+		append_odf_cell_string(out, "");
+	si = 0;
+	for (const GR_ChartSeries & ser : series)
+	{
+		if (scatter)
+			append_odf_cell_string(out, "");
+		append_odf_cell_string(out, ser.name);
+		++si;
+	}
+	out += "</table:table-row></table:table-header-rows>";
+	out += "<table:table-rows>";
+
+	const std::vector<std::string> & cats = series[0].categories;
+	for (size_t r = 1; r < rows; ++r)
+	{
+		out += "<table:table-row>";
+		const size_t di = r - 1;
+		if (!scatter)
+		{
+			append_odf_cell_string(out,
+				di < cats.size() ? cats[di] : "");
+			for (const GR_ChartSeries & ser : series)
+			{
+				if (di < ser.values.size() && !std::isnan(ser.values[di]))
+					append_odf_cell_number(out, ser.values[di]);
+				else
+					append_odf_cell_string(out, "");
+			}
+		}
+		else
+		{
+			for (const GR_ChartSeries & ser : series)
+			{
+				double xv = std::numeric_limits<double>::quiet_NaN();
+				if (di < ser.xValues.size())
+					xv = ser.xValues[di];
+				else if (di < ser.categories.size())
+				{
+					/* degenerate sources put numeric x data in the
+					 * category slot instead of xVal */
+					char * end = nullptr;
+					double d = g_ascii_strtod(ser.categories[di].c_str(), &end);
+					if (end && end != ser.categories[di].c_str() && *end == '\0')
+						xv = d;
+				}
+				if (!std::isnan(xv))
+					append_odf_cell_number(out, xv);
+				else
+					append_odf_cell_string(out, "");
+				if (di < ser.values.size() && !std::isnan(ser.values[di]))
+					append_odf_cell_number(out, ser.values[di]);
+				else
+					append_odf_cell_string(out, "");
+			}
+		}
+		out += "</table:table-row>";
+	}
+	out += "</table:table-rows></table:table></chart:chart></office:chart></office:body>"
+		"</office:document-content>";
+	return out;
+}
 
 std::string GR_Chart::toSourceText() const
 {

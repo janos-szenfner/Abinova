@@ -871,6 +871,132 @@ TFTEST_MAIN("GR_Chart source text round-trips the model")
 	TFPASS(!back.parseSourceText(""));
 }
 
+TFTEST_MAIN("GR_Chart ODF serialize round-trips the model")
+{
+	GR_Chart chart;
+	chart.type = GR_ChartType::Bar;
+	chart.title = "Regional Sales";
+	chart.hasLegend = true;
+	chart.legendPos = "r";
+	GR_ChartSeries s1;
+	s1.name = "North";
+	s1.categories = {"Q1", "Q2", "Q3"};
+	s1.values = {10.0, 12.0, 16.0};
+	GR_ChartSeries s2;
+	s2.name = "South";
+	s2.categories = {"Q1", "Q2", "Q3"};
+	s2.values = {14.0, 11.0, 18.0};
+	chart.series = {s1, s2};
+
+	std::string xml = chart.serializeODF();
+	TFPASS(!xml.empty());
+	TFPASS(xml.find("chart:class=\"chart:bar\"") != std::string::npos);
+	TFPASS(xml.find("local-table") != std::string::npos);
+	/* the sectioned table structure LibreOffice's data provider needs */
+	TFPASS(xml.find("table:table-header-columns") != std::string::npos);
+	TFPASS(xml.find("table:table-header-rows") != std::string::npos);
+	TFPASS(xml.find("table:table-rows") != std::string::npos);
+	TFPASS(xml.find("chart:data-source-has-labels=\"both\"") != std::string::npos);
+	TFPASS(xml.find("$B$2:.$B$4") != std::string::npos);
+	TFPASS(xml.find("$C$2:.$C$4") != std::string::npos);
+
+	/* the XML must be well-formed and reparse to the same model */
+	GR_Chart back;
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.type == GR_ChartType::Bar);
+	TFPASS(back.title == "Regional Sales");
+	TFPASSEQ(back.series.size(), 2u);
+	TFPASS(back.series[0].name == "North");
+	TFPASSEQ(back.series[0].values.size(), 3u);
+	TFPASS(back.series[0].values[0] == 10.0);
+	TFPASS(back.series[0].values[2] == 16.0);
+	TFPASS(back.series[1].name == "South");
+	TFPASS(back.series[1].values[1] == 11.0);
+	TFPASSEQ(back.series[0].categories.size(), 3u);
+	TFPASS(back.series[0].categories[0] == "Q1");
+	TFPASS(back.series[0].categories[2] == "Q3");
+
+	/* scatter uses row-only labels and per-series domain columns */
+	GR_Chart sc;
+	sc.type = GR_ChartType::Scatter;
+	GR_ChartSeries ss;
+	ss.name = "xy";
+	ss.xValues = {1.0, 2.0, 3.0};
+	ss.values = {4.0, 5.5, 6.0};
+	sc.series = {ss};
+	xml = sc.serializeODF();
+	TFPASS(!xml.empty());
+	TFPASS(xml.find("chart:data-source-has-labels=\"row\"") != std::string::npos);
+	TFPASS(xml.find("chart:domain") != std::string::npos);
+	back.clear();
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.type == GR_ChartType::Scatter);
+	TFPASSEQ(back.series[0].xValues.size(), 3u);
+	TFPASS(back.series[0].xValues[1] == 2.0);
+	TFPASS(back.series[0].values[2] == 6.0);
+
+	/* unsupported and empty types do not serialize */
+	GR_Chart none;
+	TFPASS(none.serializeODF().empty());
+}
+
+TFTEST_MAIN("GR_Chart parses sectioned ODF tables")
+{
+	/* LibreOffice-written chart objects nest rows inside
+	 * table:table-header-rows/table:table-rows sections rather than
+	 * as direct table children — the parser must see through both */
+	const char * const sectioned =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+		"<office:document-content"
+		" xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""
+		" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\""
+		" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
+		" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+		" office:version=\"1.2\"><office:body><office:chart>"
+		"<chart:chart chart:class=\"chart:bar\">"
+		"<chart:title><text:p>Sectioned</text:p></chart:title>"
+		"<chart:plot-area chart:data-source-has-labels=\"both\">"
+		"<chart:axis chart:dimension=\"x\" chart:name=\"primary-x\">"
+		"<chart:categories table:cell-range-address=\"local-table.$A$2:.$A$3\"/>"
+		"</chart:axis>"
+		"<chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"/>"
+		"<chart:series chart:class=\"chart:bar\""
+		" chart:values-cell-range-address=\"local-table.$B$2:.$B$3\""
+		" chart:label-cell-address=\"local-table.$B$1\"/>"
+		"</chart:plot-area>"
+		"<table:table table:name=\"local-table\">"
+		"<table:table-header-columns><table:table-column/></table:table-header-columns>"
+		"<table:table-columns><table:table-column/></table:table-columns>"
+		"<table:table-header-rows><table:table-row>"
+		"<table:table-cell office:value-type=\"string\"><text:p></text:p></table:table-cell>"
+		"<table:table-cell office:value-type=\"string\"><text:p>North</text:p></table:table-cell>"
+		"</table:table-row></table:table-header-rows>"
+		"<table:table-rows>"
+		"<table:table-row>"
+		"<table:table-cell office:value-type=\"string\"><text:p>Q1</text:p></table:table-cell>"
+		"<table:table-cell office:value-type=\"float\" office:value=\"10\"><text:p>10</text:p></table:table-cell>"
+		"</table:table-row>"
+		"<table:table-row>"
+		"<table:table-cell office:value-type=\"string\"><text:p>Q2</text:p></table:table-cell>"
+		"<table:table-cell office:value-type=\"float\" office:value=\"25\"><text:p>25</text:p></table:table-cell>"
+		"</table:table-row>"
+		"</table:table-rows>"
+		"</table:table></chart:chart></office:chart></office:body>"
+		"</office:document-content>";
+	GR_Chart chart;
+	TFPASS(chart.parse(sectioned, strlen(sectioned)));
+	TFPASS(chart.type == GR_ChartType::Bar);
+	TFPASS(chart.title == "Sectioned");
+	TFPASSEQ(chart.series.size(), 1u);
+	TFPASS(chart.series[0].name == "North");
+	TFPASSEQ(chart.series[0].values.size(), 2u);
+	TFPASS(chart.series[0].values[0] == 10.0);
+	TFPASS(chart.series[0].values[1] == 25.0);
+	TFPASSEQ(chart.series[0].categories.size(), 2u);
+	TFPASS(chart.series[0].categories[0] == "Q1");
+	TFPASS(chart.series[0].categories[1] == "Q2");
+}
+
 TFTEST_MAIN("GR_Chart renders cached bar data")
 {
 	GR_Chart chart;

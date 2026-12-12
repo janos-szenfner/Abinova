@@ -22,6 +22,8 @@
  
 // Class definition include
 #include "ODe_Text_Listener.h"
+#include "gr_Chart.h"
+#include "pd_Document.h"
 
 // Internal includes
 #include "ODe_AutomaticStyles.h"
@@ -62,7 +64,8 @@ ODe_Text_Listener::ODe_Text_Listener(ODe_Styles& rStyles,
                                      GsfOutput* pTextOutput,
                                      ODe_AuxiliaryData& rAuxiliaryData,
                                      UT_uint8 zIndex,
-                                     UT_uint8 spacesOffset) :
+                                     UT_uint8 spacesOffset,
+                                     PD_Document* pDocument) :
                         ODe_AbiDocListenerImpl(spacesOffset),
                         m_openedODParagraph(false),
                         m_openedODSpan(false),
@@ -77,6 +80,7 @@ ODe_Text_Listener::ODe_Text_Listener(ODe_Styles& rStyles,
                         m_pCurrentListStyle(nullptr),
                         m_pendingColumnBreak(false),
                         m_pendingPageBreak(false),
+                        m_pDocument(pDocument),
                         m_bAfter(false),
                         m_pendingMasterPageStyleChange(false),
                         m_delayedAP(nullptr),
@@ -108,7 +112,8 @@ ODe_Text_Listener::ODe_Text_Listener(ODe_Styles& rStyles,
                              ODe_AuxiliaryData& rAuxiliaryData,
                              UT_uint8 zIndex,
                              UT_uint8 spacesOffset,
-                             const UT_UTF8String& rPendingMasterPageStyleName) :
+                             const UT_UTF8String& rPendingMasterPageStyleName,
+                                     PD_Document* pDocument) :
                         ODe_AbiDocListenerImpl(spacesOffset),
                         m_openedODParagraph(false),
                         m_openedODSpan(false),
@@ -123,6 +128,7 @@ ODe_Text_Listener::ODe_Text_Listener(ODe_Styles& rStyles,
                         m_pCurrentListStyle(nullptr),
                         m_pendingColumnBreak(false),
                         m_pendingPageBreak(false),
+                        m_pDocument(pDocument),
                         m_bAfter(false),
                         m_pendingMasterPageStyleChange(true),
                         m_masterPageStyleName(rPendingMasterPageStyleName),
@@ -1313,8 +1319,43 @@ void ODe_Text_Listener::insertPositionedImage(const gchar* pImageName,
     pAP->getProperty("odf-object-path", pObjectPath);
     const bool isOdfChart = pChartFormat && !strcmp(pChartFormat, "odf") &&
         pObjectPath && *pObjectPath;
-    if (isOdfChart) {
-        std::string objectPath = pObjectPath;
+    /* non-ODF positioned charts (native or DOCX-imported) convert to a
+     * synthesized ODF object under the same Object_<dataid> path the
+     * package writer uses — the payload id rides in chart-dataid for
+     * DOCX frames and in the image dataid for native ones */
+    std::string convertedPath;
+    if (!isOdfChart) {
+        const gchar* pEmbedType = nullptr;
+        pAP->getProperty("embed-type", pEmbedType);
+        if (pEmbedType && !strcmp(pEmbedType, "chart")) {
+            const gchar* pChartDataID = nullptr;
+            pAP->getProperty("chart-dataid", pChartDataID);
+            /* native positioned charts carry no chart-dataid; the
+             * payload id is recoverable from the poster's snapshot
+             * name, which is snapshot-{png,svg}-<dataid> */
+            if ((!pChartDataID || !*pChartDataID) && pImageName &&
+                !strncmp(pImageName, "snapshot-png-", 13))
+                pChartDataID = pImageName + 13;
+            if ((!pChartDataID || !*pChartDataID) && pImageName &&
+                !strncmp(pImageName, "snapshot-svg-", 13))
+                pChartDataID = pImageName + 13;
+            if (pChartDataID && *pChartDataID && m_pDocument) {
+                UT_ConstByteBufPtr pChartBuf;
+                if (m_pDocument->getDataItemDataByName(pChartDataID,
+                        pChartBuf, nullptr, nullptr) && pChartBuf) {
+                    GR_Chart chart;
+                    if (chart.parse(reinterpret_cast<const char*>(
+                            pChartBuf->getPointer(0)), pChartBuf->getLength()) &&
+                        !chart.serializeODF().empty()) {
+                        convertedPath = std::string("Object_") +
+                            UT_sanitizeFileName(pChartDataID);
+                    }
+                }
+            }
+        }
+    }
+    if (isOdfChart || !convertedPath.empty()) {
+        std::string objectPath = isOdfChart ? pObjectPath : convertedPath;
         while (objectPath.compare(0, 2, "./") == 0)
             objectPath.erase(0, 2);
         while (!objectPath.empty() && objectPath.back() == '/')

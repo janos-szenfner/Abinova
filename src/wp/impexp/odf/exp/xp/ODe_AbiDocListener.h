@@ -136,6 +136,7 @@ private:
     void _insertEmbeddedImage(PT_AttrPropIndex api);
 
     void _insertOdfChart(PT_AttrPropIndex api);
+    bool _convertsToOdfChart(PT_AttrPropIndex api);
 
     void _insertMath(PT_AttrPropIndex api);
 

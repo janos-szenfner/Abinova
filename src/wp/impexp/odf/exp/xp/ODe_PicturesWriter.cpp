@@ -35,6 +35,7 @@
 // Internal includes
 #include "ODe_Common.h"
 #include "ut_xml.h"
+#include "gr_Chart.h"
 
 #include <libxml/parser.h>
 #include <libxml/tree.h>
@@ -156,6 +157,57 @@ std::vector<OdfChartPackage> collect_chart_packages(PD_Document* pDoc)
 	return out;
 }
 
+/*! A non-ODF chart payload (DrawingML chart XML, native or
+ *  DOCX-imported) converts to an ODF chart subdocument at export: the
+ *  model parses out of the payload and re-serializes through
+ *  GR_Chart::serializeODF. The object path derives from the dataid
+ *  exactly like the inline fallback in the content listener, so both
+ *  sides agree without coordination. Returns an empty string when the
+ *  payload is missing or does not convert. */
+std::string convert_chart_payload(const UT_ConstByteBufPtr& buf)
+{
+	if (!buf || !buf->getLength())
+		return "";
+	GR_Chart chart;
+	if (!chart.parse(reinterpret_cast<const char*>(buf->getPointer(0)),
+					 buf->getLength()))
+		return "";
+	return chart.serializeODF();
+}
+
+bool chart_payload_mime(const std::string& mimeType)
+{
+	return mimeType.find("drawingml.chart") != std::string::npos;
+}
+
+std::string converted_object_path(const char* szName)
+{
+	if (!szName || !*szName)
+		return "";
+	return std::string("Object_") + UT_sanitizeFileName(szName);
+}
+
+std::vector<std::pair<std::string, std::string>>
+collect_converted_charts(PD_Document* pDoc)
+{
+	/* dataid -> ODF content.xml for every convertible non-ODF chart
+	 * payload in the document */
+	std::vector<std::pair<std::string, std::string>> out;
+	const char* szName = nullptr;
+	std::string mimeType;
+	UT_ConstByteBufPtr buf;
+	for (UT_uint32 k = 0;
+		 pDoc->enumDataItems(k, nullptr, &szName, buf, &mimeType); ++k)
+	{
+		if (!chart_payload_mime(mimeType))
+			continue;
+		std::string xml = convert_chart_payload(buf);
+		if (!xml.empty())
+			out.push_back({szName, xml});
+	}
+	return out;
+}
+
 GsfOutput* chart_directory(GsfOutfile* root,
 						   std::map<std::string, GsfOutput*>& dirs,
 						   const std::string& dirPath)
@@ -269,6 +321,24 @@ bool write_odf_chart_objects(PD_Document* pDoc, GsfOutfile* pODT)
 		}
 		close_chart_directories(dirs);
 	}
+
+	/* non-ODF chart payloads (native or DOCX-imported DrawingML)
+	 * convert to synthesized ODF chart subdocuments */
+	for (const auto& conv : collect_converted_charts(pDoc))
+	{
+		std::string objectPath = converted_object_path(conv.first.c_str());
+		if (objectPath.empty())
+			continue;
+		if (!written.insert(objectPath + "/content.xml").second)
+			continue;
+		UT_ByteBufPtr content(new UT_ByteBuf);
+		content->append(reinterpret_cast<const UT_Byte*>(conv.second.c_str()),
+						static_cast<UT_uint32>(conv.second.size()));
+		std::map<std::string, GsfOutput*> dirs;
+		ok = write_chart_file(pODT, dirs, objectPath, "content.xml",
+							  UT_ConstByteBufPtr(content)) && ok;
+		close_chart_directories(dirs);
+	}
 	return ok;
 }
 
@@ -315,6 +385,12 @@ std::vector<std::string> ODe_PicturesWriter::odfChartObjectPaths(PD_Document* pD
 	std::vector<std::string> out;
 	for (const OdfChartPackage& pkg : collect_chart_packages(pDoc))
 		out.push_back(pkg.objectPath + "/");
+	for (const auto& conv : collect_converted_charts(pDoc))
+	{
+		std::string objectPath = converted_object_path(conv.first.c_str());
+		if (!objectPath.empty())
+			out.push_back(objectPath + "/");
+	}
 	return out;
 }
 
@@ -329,6 +405,12 @@ ODe_PicturesWriter::odfChartObjectFiles(PD_Document* pDoc)
 			if (part.first != "content.xml")
 				out.push_back({pkg.objectPath + "/" + part.first,
 							   chart_part_mime(part.first)});
+	}
+	for (const auto& conv : collect_converted_charts(pDoc))
+	{
+		std::string objectPath = converted_object_path(conv.first.c_str());
+		if (!objectPath.empty())
+			out.push_back({objectPath + "/content.xml", "text/xml"});
 	}
 	return out;
 }

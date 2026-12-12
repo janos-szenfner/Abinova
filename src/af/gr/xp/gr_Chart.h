@@ -54,6 +54,14 @@ public:
 	 *  empty string for unsupported or empty chart types. */
 	std::string serialize() const;
 
+	/*! Serialize the model as an ODF chart subdocument (the inverse of
+	 *  the ODF parser): office:document-content with chart:chart, the
+	 *  plot-area series ranges and the cached local-table. Scatter x
+	 *  values become per-series domain columns; bar/line/pie/area use a
+	 *  shared category column. Returns an empty string for unsupported
+	 *  or empty chart types. */
+	std::string serializeODF() const;
+
 	/*! Human-editable line-based source form of the chart model — the
 	 *  chart equivalent of editing an equation as its LaTeX source.
 	 *  One key per line: type/horizontal/title/grouping/legend/

@@ -47,6 +47,8 @@ class PP_AttrProp;
 /**
  * Writes basic stuff like paragraphs, inlined images, etc.
  */
+class PD_Document;
+
 class ODe_Text_Listener : public ODe_AbiDocListenerImpl {
 public:
 
@@ -55,7 +57,8 @@ public:
                       GsfOutput* pTextOutput,
                       ODe_AuxiliaryData& rAuxiliaryData,
                       UT_uint8 zIndex,
-                      UT_uint8 spacesOffset);
+                      UT_uint8 spacesOffset,
+                      PD_Document* pDocument = nullptr);
 
     ODe_Text_Listener(ODe_Styles& rStyles,
                       ODe_AutomaticStyles& rAutomatiStyles,
@@ -63,7 +66,8 @@ public:
                       ODe_AuxiliaryData& rAuxiliaryData,
                       UT_uint8 zIndex,
                       UT_uint8 spacesOffset,
-                      const UT_UTF8String& rPendingMasterPageStyleName);
+                      const UT_UTF8String& rPendingMasterPageStyleName,
+                      PD_Document* pDocument = nullptr);
 
     ~ODe_Text_Listener();
 
@@ -178,6 +182,7 @@ private:
 
     bool m_pendingColumnBreak;
     bool m_pendingPageBreak;
+    PD_Document* m_pDocument = nullptr;
     bool m_bAfter;
 
     bool m_pendingMasterPageStyleChange;

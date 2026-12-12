@@ -164,14 +164,16 @@ void ODe_Main_Listener::openSection(const PP_AttrProp* pAP,
                                           m_rDocumentData.m_pOfficeTextTemp,
                                           m_rAuxiliaryData,
                                           0, 3,
-                                          masterPageStyleName);
+                                          masterPageStyleName,
+                                          m_rDocumentData.abiDocument());
     } else {
         pTextListener = new ODe_Text_Listener(
 			                              m_rDocumentData.m_styles,
                                           m_rDocumentData.m_contentAutoStyles,
                                           m_rDocumentData.m_pOfficeTextTemp,
                                           m_rAuxiliaryData,
-                                          0, 3);
+                                          0, 3,
+                                          m_rDocumentData.abiDocument());
     }
     rAction.pushListenerImpl(pTextListener, true);
 }
@@ -303,6 +305,7 @@ void ODe_Main_Listener::_openHeaderFooterSection(
                                      m_rDocumentData.m_stylesAutoStyles,
                                      pTextOutput,
                                      m_rAuxiliaryData,
-                                     0, 4),
+                                     0, 4,
+                                     m_rDocumentData.abiDocument()),
                              true);
 }
