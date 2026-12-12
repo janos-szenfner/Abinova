@@ -1955,3 +1955,53 @@ TFTEST_MAIN("a non-first tab in a hanging indent still moves with its text")
 	}
 	TFPASS(tabsFirstLine == 1);
 }
+
+TFTEST_MAIN("left tab stop past the right indent wraps with its text")
+{
+	AlignView hv;
+	std::string text(6, 'a');
+	text += '\t';
+	text += std::string(30, 'b');
+	TFPASS(hv.load(text));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	TFPASS(bl != nullptr);
+	if (!bl)
+		return;
+	/* Narrow column, tab stop at 4in — past the right indent. Word
+	 * sends such a tab to the next line together with its text even
+	 * though the label before it is short. */
+	TFPASS(v->setBlockFormat({
+		"margin-right", "4in",
+		"tabstops", "4in/L",
+		"text-align", "left",
+	}));
+	hv.layout->formatAll();
+
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	TFPASS(lines.size() >= 2);
+	if (lines.size() < 2)
+		return;
+
+	/* The first line carries only the label. */
+	int tabLine = -1;
+	for (size_t l = 0; l < lines.size(); ++l)
+		for (UT_sint32 i = 0; i < lines[l]->countRuns(); ++i)
+		{
+			fp_Run * r = lines[l]->getRunAtVisPos(i);
+			if (r && !r->isHidden() && r->getType() == FPRUN_TAB)
+			{
+				tabLine = static_cast<int>(l);
+				break;
+			}
+		}
+	TFPASS(tabLine == 1);
+
+	/* The tab text starts on the tab's line, not on the label line. */
+	std::string first = ar_lineText(lines[0]);
+	TFPASS(first.find('b') == std::string::npos);
+	TFPASS(ar_lineText(lines[1]).find('b') != std::string::npos);
+}

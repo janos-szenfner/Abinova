@@ -145,6 +145,11 @@ responsibility** — see `README.md`.
   original DOCX scatter natively — a consumer-side limitation).
 ### Bug fixes
 
+- **Left tab stops past the right indent pinned** — regression coverage
+  for the rule that a tab whose stop lies beyond the right indent wraps
+  to the next line together with its text even when the label before it
+  is short, matching Word.
+
 - **Hanging-indent first-line tabs stay on their line** — the
   break-before-tab rule no longer applies to the structural first tab
   of a hanging-indent paragraph: when the label before it overruns the
