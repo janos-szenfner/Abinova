@@ -1444,13 +1444,15 @@ TFTEST_MAIN("ODF05 docx charts convert to synthesized ODF chart objects")
 	TFPASS(manifest.find("Object_obj-chart-0/content.xml") != std::string::npos);
 	TFPASS(manifest.find("Thumbnails/thumbnail.png") != std::string::npos);
 
-	/* the thumbnail member itself must exist in the package (the
-	 * manifest entry must not dangle); zip member names are plaintext
-	 * in local file headers — gsf skips the entry here because its
-	 * payload is zero-length in headless builds, a separate
-	 * pre-existing thumbnail-generation issue */
-	std::string rawzip(reinterpret_cast<const char *>(odt.data()), odt.size());
-	TFPASS(rawzip.find("Thumbnails/thumbnail.png") != std::string::npos);
+	/* the thumbnail member itself must exist and be a real rendered
+	 * PNG of the first page — export renders a parallel print layout
+	 * headless, so even CLI conversions produce one */
+	std::string thumbpng;
+	TFPASS(zip_member(tmp.c_str(), "Thumbnails/thumbnail.png", thumbpng));
+	TFPASS(thumbpng.size() > 100);
+	static const char pngMagic[8] = {'\x89', 'P', 'N', 'G', '\r', '\n', '\x1a', '\n'};
+	TFPASS(thumbpng.size() > 8 &&
+		   thumbpng.compare(0, 8, pngMagic, 8) == 0);
 
 	/* the converted ODT reimports as a live chart embed */
 	PD_Document * doc2 = new PD_Document;

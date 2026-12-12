@@ -145,6 +145,13 @@ responsibility** — see `README.md`.
   original DOCX scatter natively — a consumer-side limitation).
 ### Bug fixes
 
+- **ODT thumbnails are real first-page renders** — export now builds a
+  parallel print layout over a cairo image surface (the same path PDF
+  export uses) and writes a downscaled PNG of the first page, so
+  interactive saves *and* headless conversions produce a real
+  `Thumbnails/thumbnail.png` instead of the zero-length member (or a
+  screenshot of whatever the window happened to show) written before.
+
 - **Left tab stops past the right indent pinned** — regression coverage
   for the rule that a tab whose stop lies beyond the right indent wraps
   to the next line together with its text even when the label before it
