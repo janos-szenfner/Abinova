@@ -2395,6 +2395,97 @@ UT_Error IE_Exp_OpenXML::setChartRelation(const char* filename, const char* id)
 	return writeTargetStream(TARGET_DOCUMENT_RELATION, str.c_str());
 }
 
+
+/** SmartArt diagram parts are written at their original package paths;
+ * the document relationships therefore use package-relative targets and
+ * the standard diagramData/Layout/QuickStyle/Colors relationship types. */
+UT_Error IE_Exp_OpenXML::setDiagramRelation(const char* target, const char* id,
+											const char* relType)
+{
+	if (!target || !id || !relType)
+		return UT_SAVE_EXPORTERROR;
+	std::string str("<Relationship Id=\"");
+	str += id;
+	str += "\" Type=\"";
+	str += relType;
+	str += "\" Target=\"";
+	str += _escape(target);
+	str += "\"/>";
+	return writeTargetStream(TARGET_DOCUMENT_RELATION, str.c_str());
+}
+
+/** Writes an inline SmartArt graphicFrame.  relAttrs is the already
+ * assembled set of r:dm/r:lo/r:qs/r:cs attributes. */
+UT_Error IE_Exp_OpenXML::setDiagram(const char* id, const char* relAttrs,
+									const char* width, const char* height)
+{
+	std::string h(convertToPositiveEmus(height));
+	std::string w(convertToPositiveEmus(width));
+	std::string str;
+	str += "<w:drawing>";
+	str += "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">";
+	str += "<wp:extent cx=\"" + w + "\" cy=\"" + h + "\"/>";
+	str += "<wp:docPr id=\"";
+	str += id;
+	str += "\" name=\"SmartArt ";
+	str += id;
+	str += "\"/>";
+	str += "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>";
+	str += "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\">";
+	str += "<dgm:relIds";
+	if (relAttrs)
+		str += relAttrs;
+	str += "/></a:graphicData></a:graphic>";
+	str += "</wp:inline></w:drawing>";
+	return writeTargetStream(TARGET_DOCUMENT, str.c_str());
+}
+
+/** Writes the positioned (wp:anchor) SmartArt graphicFrame. */
+UT_Error IE_Exp_OpenXML::setPositionedDiagram(const char* id, const char* relAttrs,
+											  const char* width, const char* height,
+											  const char* xpos, const char* ypos,
+											  const char* wrapMode,
+											  const char* hposFrom, const char* vposFrom)
+{
+	std::string h(convertToPositiveEmus(height));
+	std::string w(convertToPositiveEmus(width));
+	std::string x(convertToPositiveEmus(xpos));
+	std::string y(convertToPositiveEmus(ypos));
+	std::string wm("bothSides");
+	if (wrapMode && !strcmp(wrapMode, "wrapped-to-right"))
+		wm = "right";
+	else if (wrapMode && !strcmp(wrapMode, "wrapped-to-left"))
+		wm = "left";
+	bool belowText = wrapMode && !strcmp(wrapMode, "below-text");
+	std::string hf = hposFrom && *hposFrom ? hposFrom : "page";
+	std::string vf = vposFrom && *vposFrom ? vposFrom : "page";
+
+	std::string str;
+	str += "<w:drawing>";
+	str += "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" allowOverlap=\"0\" layoutInCell=\"1\" locked=\"0\" behindDoc=\"";
+	str += belowText ? "1" : "0";
+	str += "\" relativeHeight=\"0\">";
+	str += "<wp:simplePos x=\"0\" y=\"0\"/>";
+	str += "<wp:positionH relativeFrom=\"" + hf + "\"><wp:posOffset>" + x + "</wp:posOffset></wp:positionH>";
+	str += "<wp:positionV relativeFrom=\"" + vf + "\"><wp:posOffset>" + y + "</wp:posOffset></wp:positionV>";
+	str += "<wp:extent cx=\"" + w + "\" cy=\"" + h + "\"/>";
+	str += "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>";
+	str += "<wp:wrapSquare wrapText=\"" + wm + "\"/>";
+	str += "<wp:docPr id=\"";
+	str += id;
+	str += "\" name=\"SmartArt ";
+	str += id;
+	str += "\"/>";
+	str += "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>";
+	str += "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\">";
+	str += "<dgm:relIds";
+	if (relAttrs)
+		str += relAttrs;
+	str += "/></a:graphicData></a:graphic>";
+	str += "</wp:anchor></w:drawing>";
+	return writeTargetStream(TARGET_DOCUMENT, str.c_str());
+}
+
 /**
  * Sets the simple field
  */
@@ -3393,6 +3484,7 @@ UT_Error IE_Exp_OpenXML::startMainPart()
 	str += "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" ";
 	str += "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" ";
 	str += "xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" ";
+	str += "xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" ";
 	str += "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" ";
 	str += "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>";
 	

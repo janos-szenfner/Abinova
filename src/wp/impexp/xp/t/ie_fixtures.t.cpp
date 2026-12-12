@@ -572,6 +572,158 @@ TFTEST_MAIN("OXML10 literal charts parse render and round-trip")
 }
 
 // ------------------------------------------------------------------
+// OXML12: SmartArt with a pre-computed dsp:drawing cache renders as an
+// image object/frame instead of a [diagram] marker.  The diagram data,
+// layout, quick-style, colors, drawing and data-rels parts all survive
+// DOCX and ABWN round-trips byte-for-byte at their package paths.
+// ------------------------------------------------------------------
+TFTEST_MAIN("OXML12 SmartArt dsp drawing import and verbatim round-trip")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o12_smartart.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	std::string abwn;
+	TFPASS(export_abwn(doc, abwn));
+	TFPASS(abwn.find("[diagram]") == std::string::npos);
+	TFPASS(abwn.find("embed-type:smartart") != std::string::npos);
+	TFPASS(abwn.find("smartart-manifest") != std::string::npos);
+	/* the inline diagram becomes a scalable image object; the anchored
+	 * one becomes a positioned frame carrying the same SmartArt payload */
+	TFPASS(abwn.find("<image") != std::string::npos);
+	TFPASS(abwn.find("<frame") != std::string::npos);
+	/* the SVG posters contain the cached shapes rather than blank boxes;
+	 * Beta deliberately relies on dsp:style/a:fontRef for its white text */
+	TFPASS(abwn.find("#4472C4") != std::string::npos);
+	TFPASS(abwn.find(">Alpha</text>") != std::string::npos);
+	TFPASS(abwn.find(">Beta</text>") != std::string::npos);
+	TFPASS(abwn.find("#5B9BD5") != std::string::npos);
+	TFPASS(abwn.find(">North</text>") != std::string::npos);
+	TFPASS(abwn.find("<line") != std::string::npos);
+
+	std::string tmp = std::string("/tmp/ie_fixtures_o12_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	TFPASS(ok);
+	doc->unref();
+	if (!ok) {
+		unlink(tmp.c_str());
+		return;
+	}
+
+	std::string document, rels, ctypes;
+	TFPASS(zip_member(tmp.c_str(), "word/document.xml", document));
+	TFPASS(zip_member(tmp.c_str(), "word/_rels/document.xml.rels", rels));
+	TFPASS(zip_member(tmp.c_str(), "[Content_Types].xml", ctypes));
+	TFPASS(count_of(document, "<dgm:relIds") == 2);
+	TFPASS(document.find("drawingml/2006/diagram") != std::string::npos);
+	TFPASS(document.find("<wp:anchor") != std::string::npos);
+	TFPASS(document.find("<wp:inline") != std::string::npos);
+	TFPASS(document.find("relativeFrom=\"column\"><wp:posOffset>914400</wp:posOffset>") != std::string::npos);
+	TFPASS(document.find("relativeFrom=\"paragraph\"><wp:posOffset>1828800</wp:posOffset>") != std::string::npos);
+	TFPASS(count_of(rels, "/relationships/diagramData") == 2);
+	TFPASS(count_of(rels, "/relationships/diagramLayout") == 2);
+	TFPASS(count_of(rels, "/relationships/diagramQuickStyle") == 2);
+	TFPASS(count_of(rels, "/relationships/diagramColors") == 2);
+	TFPASS(ctypes.find("drawingml.diagramData+xml") != std::string::npos);
+	TFPASS(ctypes.find("drawingml.diagramLayout+xml") != std::string::npos);
+	TFPASS(ctypes.find("drawingml.diagramStyle+xml") != std::string::npos);
+	TFPASS(ctypes.find("drawingml.diagramColors+xml") != std::string::npos);
+	TFPASS(ctypes.find("drawingml.diagramDrawing+xml") != std::string::npos);
+	bool leakedSmartartPoster = false;
+	for (const std::string & n : zip_members(tmp.c_str()))
+		if (n.find("word/media/snapshot-") == 0 &&
+			n.find("obj-diagram-") != std::string::npos)
+			leakedSmartartPoster = true;
+	TFPASS(!leakedSmartartPoster);
+
+	std::string srcdoc;
+	TFPASS(TF_Test::ensure_test_data("/test/wp/tst04/o12_smartart.docx", srcdoc));
+	const char * verbatim[] = {
+		"word/diagrams/data1.xml",
+		"word/diagrams/data2.xml",
+		"word/diagrams/layout1.xml",
+		"word/diagrams/qs1.xml",
+		"word/diagrams/cs1.xml",
+		"word/diagrams/drawing1.xml",
+		"word/diagrams/drawing2.xml",
+		"word/diagrams/_rels/data1.xml.rels",
+		"word/diagrams/_rels/data2.xml.rels" };
+	for (const char * part : verbatim)
+	{
+		std::string want, got;
+		TFPASS(zip_member(srcdoc.c_str() + 7, part, want));
+		TFPASS(zip_member(tmp.c_str(), part, got));
+		TFPASS(want == got);
+	}
+
+	/* native-format chain: DOCX -> ABWN -> DOCX must retain the manifest,
+	 * snapshot, and every verbatim diagram part as well */
+	std::string abwtmp = std::string("/tmp/ie_fixtures_o12_") +
+		std::to_string(::getpid()) + ".abwn";
+	bool abwok = false;
+	PD_Document *doc2 = import_file("/test/wp/tst04/o12_smartart.docx");
+	TFPASS(doc2);
+	if (doc2)
+	{
+		GsfOutput * abwfile = gsf_output_stdio_new(abwtmp.c_str(), &err);
+		abwok = abwfile &&
+			doc2->saveAs(abwfile, static_cast<int>(IE_Exp::fileTypeForSuffix(".abwn")),
+						 false, nullptr) == UT_OK;
+		if (abwfile)
+			g_object_unref(abwfile);
+		TFPASS(abwok);
+		doc2->unref();
+	}
+	PD_Document *doc3 = nullptr;
+	if (abwok)
+	{
+		doc3 = new PD_Document;
+		if (doc3->readFromFile(abwtmp.c_str(), IEFT_Unknown, nullptr) != UT_OK)
+		{
+			doc3->unref();
+			doc3 = nullptr;
+		}
+	}
+	TFPASS(doc3);
+	if (doc3)
+	{
+		std::string tmp2 = std::string("/tmp/ie_fixtures_o12_chain_") +
+			std::to_string(::getpid()) + ".docx";
+		GsfOutput * file2 = gsf_output_stdio_new(tmp2.c_str(), &err);
+		bool ok2 = file2 &&
+			doc3->saveAs(file2, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+						 false, nullptr) == UT_OK;
+		if (file2)
+			g_object_unref(file2);
+		TFPASS(ok2);
+		if (ok2)
+		{
+			std::string document2, data1, want1, drawing2, want2drawing;
+			TFPASS(zip_member(tmp2.c_str(), "word/document.xml", document2));
+			TFPASS(count_of(document2, "<dgm:relIds") == 2);
+			TFPASS(zip_member(tmp2.c_str(), "word/diagrams/data1.xml", data1));
+			TFPASS(zip_member(srcdoc.c_str() + 7, "word/diagrams/data1.xml", want1));
+			TFPASS(data1 == want1);
+			TFPASS(zip_member(tmp2.c_str(), "word/diagrams/drawing2.xml", drawing2));
+			TFPASS(zip_member(srcdoc.c_str() + 7, "word/diagrams/drawing2.xml", want2drawing));
+			TFPASS(drawing2 == want2drawing);
+		}
+		unlink(tmp2.c_str());
+		doc3->unref();
+	}
+	unlink(abwtmp.c_str());
+	unlink(tmp.c_str());
+}
+
+// ------------------------------------------------------------------
 // OXML11: a floating c:chart imports as a positioned image frame whose
 // strux carries the chart payload, then exports back as one wp:anchor
 // graphicFrame with the original geometry and chart bytes

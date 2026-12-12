@@ -1531,6 +1531,33 @@ static bool s_is_chart_snapshot(PD_Document * pdoc, const char * szName)
 	return false;
 }
 
+/* SmartArt posters have no preserving payload data item under their
+ * bare object id (unlike charts), so key the check on the smartart
+ * manifest instead. */
+static bool s_is_smartart_snapshot(PD_Document * pdoc, const char * szName)
+{
+	static const char * prefixes[] = {
+		"snapshot-svg-",
+		"snapshot-png-",
+	};
+	for (const char * prefix : prefixes)
+	{
+		size_t len = strlen(prefix);
+		if (strncmp(szName, prefix, len))
+			continue;
+		std::string base = szName + len;
+		if (base.find("obj-diagram-") != 0)
+			continue;
+		std::string manifest = "smartartpkg-" + base;
+		UT_ConstByteBufPtr bb;
+		std::string mime;
+		if (pdoc->getDataItemDataByName(manifest.c_str(), bb, &mime, nullptr) &&
+			mime == "application/vnd.abinova.smartartpkg+xml")
+			return true;
+	}
+	return false;
+}
+
 UT_Error IE_Exp_OpenXML_Listener::addImages()
 {
 	UT_Error err = UT_OK;
@@ -1565,7 +1592,8 @@ UT_Error IE_Exp_OpenXML_Listener::addImages()
 			continue;
 		}
 
-		if (s_is_chart_snapshot(pdoc, szName))
+		if (s_is_chart_snapshot(pdoc, szName) ||
+			s_is_smartart_snapshot(pdoc, szName))
 		{
 			szName = nullptr;
 			mimeType.clear();

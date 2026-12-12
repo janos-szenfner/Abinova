@@ -65,6 +65,8 @@ private:
 	                            const gchar * szMediaRid);
 	UT_Error _addChartEmbedToPT(PD_Document * pDocument,
 	                            const OXML_SharedImage & poster);
+	UT_Error _addDiagramEmbedToPT(PD_Document * pDocument);
+	UT_Error _serializeSmartart(IE_Exp_OpenXML * exporter);
 };
 
 #endif //_OXML_ELEMENT_IMAGE_H_

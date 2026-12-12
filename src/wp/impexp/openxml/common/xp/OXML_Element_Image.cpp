@@ -32,10 +32,19 @@
 #include "pd_Document.h"
 #include "pp_AttrProp.h"
 #include "OXMLi_PackageManager.h"
+#include "OXML_Document.h"
 #include "gr_Chart.h"
 
 #include <gsf/gsf.h>
 #include <cairo-svg.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <utility>
+#include <vector>
 
 #include "ut_xml.h"
 /**/ #include <libxml/parser.h>
@@ -49,6 +58,122 @@ OXML_Element_Image::OXML_Element_Image(const std::string & id) :
 OXML_Element_Image::~OXML_Element_Image()
 {
 
+}
+
+struct SmartartManifestPart
+{
+	bool rels = false;
+	std::string role;
+	std::string path;
+	std::string dataid;
+};
+
+/* parse the tiny smartartpkg manifest written at import time */
+static std::vector<SmartartManifestPart> s_read_smartart_manifest(
+	PD_Document * pDoc, const gchar * szManifest)
+{
+	std::vector<SmartartManifestPart> out;
+	UT_ConstByteBufPtr manBuf;
+	if (!szManifest || !*szManifest || !pDoc ||
+		!pDoc->getDataItemDataByName(szManifest, manBuf, nullptr, nullptr) ||
+		!manBuf)
+		return out;
+	UT_XML_UntrustedParseScope scope;
+	xmlDoc * doc = xmlReadMemory(
+		reinterpret_cast<const char *>(manBuf->getPointer(0)),
+		static_cast<int>(manBuf->getLength()), "smartartpkg.xml", nullptr,
+		XML_PARSE_NONET | XML_PARSE_NOENT);
+	if (!doc)
+		return out;
+	for (xmlNode * n = xmlDocGetRootElement(doc); n; n = n->next)
+	{
+		if (n->type != XML_ELEMENT_NODE)
+			continue;
+		for (xmlNode * c = n->children; c; c = c->next)
+		{
+			if (c->type != XML_ELEMENT_NODE)
+				continue;
+			SmartartManifestPart part;
+			const char * nm = reinterpret_cast<const char *>(c->name);
+			if (!strcmp(nm, "part"))
+				part.rels = false;
+			else if (!strcmp(nm, "rels"))
+				part.rels = true;
+			else
+				continue;
+			auto attr = [&](const char * a) -> std::string {
+				xmlChar * v = xmlGetProp(c,
+					reinterpret_cast<const xmlChar *>(a));
+				std::string r = v ? reinterpret_cast<const char *>(v) : "";
+				if (v)
+					xmlFree(v);
+				return r;
+			};
+			part.role = attr("role");
+			part.path = attr("path");
+			part.dataid = attr("dataid");
+			if (!part.path.empty() && !part.dataid.empty() &&
+				part.path[0] != '/' &&
+				part.path.find("..") == std::string::npos)
+				out.push_back(part);
+		}
+	}
+	xmlFreeDoc(doc);
+	return out;
+}
+
+static const char * s_smartart_role_ctype(const std::string & role)
+{
+	if (role == "dm")
+		return "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml";
+	if (role == "lo")
+		return "application/vnd.openxmlformats-officedocument.drawingml.diagramLayout+xml";
+	if (role == "qs")
+		return "application/vnd.openxmlformats-officedocument.drawingml.diagramStyle+xml";
+	if (role == "cs")
+		return "application/vnd.openxmlformats-officedocument.drawingml.diagramColors+xml";
+	return nullptr;
+}
+
+static const char * s_smartart_role_reltype(const std::string & role)
+{
+	if (role == "dm")
+		return "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData";
+	if (role == "lo")
+		return "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout";
+	if (role == "qs")
+		return "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramQuickStyle";
+	if (role == "cs")
+		return "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramColors";
+	return nullptr;
+}
+
+/* write every harvested SmartArt part back at its original in-package
+ * path.  writePackagePart dedupes shared layout/style/color parts. */
+static void s_write_smartart_parts(IE_Exp_OpenXML * exporter,
+								   PD_Document * pDoc,
+								   const std::vector<SmartartManifestPart> & parts)
+{
+	for (const SmartartManifestPart & part : parts)
+	{
+		UT_ConstByteBufPtr bytes;
+		std::string mime;
+		if (!pDoc->getDataItemDataByName(part.dataid.c_str(), bytes, &mime,
+										 nullptr) || !bytes)
+			continue;
+		if (exporter->writePackagePart(part.path.c_str(), bytes) != UT_OK)
+			continue;
+		if (!part.rels)
+		{
+			const char * roleType = s_smartart_role_ctype(part.role);
+			if (mime.empty() && roleType)
+				mime = roleType;
+			if (mime.empty() && part.path.find("/drawing") != std::string::npos)
+				mime = "application/vnd.ms-office.drawingml.diagramDrawing+xml";
+			if (!mime.empty())
+				exporter->addContentTypeOverride(part.path.c_str(), mime.c_str());
+		}
+	}
 }
 
 /* write the harvested chart sub-parts back to the package: the .rels
@@ -120,6 +245,117 @@ static void s_write_chart_parts(IE_Exp_OpenXML * exporter,
 	xmlFreeDoc(doc);
 }
 
+/*! Serialize a displayed SmartArt snapshot back as the original
+ * dgm:relIds object.  The snapshot is only a display proxy: it is not
+ * written as a media part, while every harvested diagram part is written
+ * verbatim through the manifest. */
+UT_Error OXML_Element_Image::_serializeSmartart(IE_Exp_OpenXML * exporter)
+{
+	const gchar * szManifest = nullptr;
+	if (getProperty("smartart-manifest", szManifest) != UT_OK ||
+		!szManifest || !*szManifest)
+		return UT_ERROR;
+	PD_Document * pDoc = exporter->getDoc();
+	std::vector<SmartartManifestPart> parts =
+		s_read_smartart_manifest(pDoc, szManifest);
+	if (parts.empty())
+		return UT_ERROR;
+
+	/* Re-create the four document relationships.  Even when several
+	 * diagrams share a layout/style/colors part, each graphicFrame gets
+	 * its own relationship id, exactly as Word writes them. */
+	static const char * order[] = { "dm", "lo", "qs", "cs" };
+	std::string relAttrs;
+	for (const char * role : order)
+	{
+		const SmartartManifestPart * hit = nullptr;
+		for (const SmartartManifestPart & part : parts)
+			if (!part.rels && part.role == role)
+			{
+				hit = &part;
+				break;
+			}
+		if (!hit)
+			continue;
+		const char * relType = s_smartart_role_reltype(role);
+		if (!relType)
+			continue;
+		std::string target = hit->path;
+		if (target.compare(0, 5, "word/") == 0)
+			target.erase(0, 5);
+		std::string rid = "rId" + getId() + role;
+		UT_Error err = exporter->setDiagramRelation(target.c_str(), rid.c_str(), relType);
+		if (err != UT_OK)
+			return err;
+		relAttrs += " r:";
+		relAttrs += role;
+		relAttrs += "=\"";
+		relAttrs += rid;
+		relAttrs += "\"";
+	}
+	if (relAttrs.find("r:dm=") == std::string::npos)
+		return UT_ERROR;
+
+	const gchar * szValue = nullptr;
+	bool bPositionedImage =
+		(getAttribute("strux-image-dataid", szValue) == UT_OK);
+	const gchar * width = "3.0in";
+	const gchar * height = "2.0in";
+	const gchar * wrapMode = nullptr;
+	UT_Error err = UT_OK;
+	if (bPositionedImage)
+	{
+		getProperty("wrap-mode", wrapMode);
+		getProperty("frame-height", height);
+		getProperty("frame-width", width);
+
+		const gchar * curX = nullptr, * curY = nullptr;
+		const gchar * baseX = nullptr, * baseY = nullptr;
+		const gchar * rawX = nullptr, * rawY = nullptr;
+		const gchar * hFrom = nullptr, * vFrom = nullptr;
+		if (getProperty("frame-page-xpos", curX) != UT_OK || !curX)
+			getProperty("xpos", curX);
+		if (getProperty("frame-page-ypos", curY) != UT_OK || !curY)
+			getProperty("ypos", curY);
+		getProperty("smartart-anchor-page-xpos", baseX);
+		getProperty("smartart-anchor-page-ypos", baseY);
+		getProperty("smartart-anchor-xpos", rawX);
+		getProperty("smartart-anchor-ypos", rawY);
+		bool importX = rawX && baseX && curX && !strcmp(baseX, curX);
+		bool importY = rawY && baseY && curY && !strcmp(baseY, curY);
+		std::string outX = importX ? rawX : (curX ? curX : "0.0in");
+		std::string outY = importY ? rawY : (curY ? curY : "0.0in");
+		if (importX)
+		{
+			getProperty("hpos-from", hFrom);
+			if (!hFrom || !*hFrom)
+				hFrom = "column";
+		}
+		else
+			hFrom = "page";
+		if (importY)
+		{
+			getProperty("vpos-from", vFrom);
+			if (!vFrom || !*vFrom)
+				vFrom = "paragraph";
+		}
+		else
+			vFrom = "page";
+		err = exporter->setPositionedDiagram(getId().c_str(), relAttrs.c_str(),
+			width, height, outX.c_str(), outY.c_str(), wrapMode, hFrom, vFrom);
+	}
+	else
+	{
+		getProperty("height", height);
+		getProperty("width", width);
+		err = exporter->setDiagram(getId().c_str(), relAttrs.c_str(), width, height);
+	}
+	if (err != UT_OK)
+		return err;
+	s_write_smartart_parts(exporter, pDoc, parts);
+	return UT_OK;
+}
+
 UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 {
 	UT_Error err = UT_OK;
@@ -138,10 +374,17 @@ UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 		getAttribute("dataid", szValue);
 	}
 
+	/* SmartArt snapshots are display proxies only: export the preserved
+	 * diagram package as dgm:relIds instead of the rendered SVG image */
+	const gchar * szEmbedType = nullptr;
+	if (getProperty("embed-type", szEmbedType) == UT_OK &&
+		szEmbedType && !strcmp(szEmbedType, "smartart") &&
+		_serializeSmartart(exporter) == UT_OK)
+		return UT_OK;
+
 	/* chart embeds write their preserved chart XML part and a c:chart
 	 * graphicFrame instead of the snapshot picture used by other embed
 	 * kinds */
-	const gchar * szEmbedType = nullptr;
 	if (getProperty("embed-type", szEmbedType) == UT_OK &&
 		szEmbedType && !strcmp(szEmbedType, "chart"))
 	{
@@ -468,11 +711,13 @@ UT_Error OXML_Element_Image::_emitToPT(PD_Document * pDocument)
 		bInline = true;
 	}
 
-	/* a chart payload is no longer a placeholder: import its chart part
-	 * as a chart embedded object in the flow, or as a chart-carrying
-	 * positioned image frame when it was anchored */
+	/* chart and SmartArt payloads are no longer placeholders when their
+	 * cached renderable payload is present */
 	if (szKind && !strcmp(szKind, "chart") &&
 		_addChartEmbedToPT(pDocument, sImage) == UT_OK)
+		return UT_OK;
+	if (szKind && !strcmp(szKind, "diagram") &&
+		_addDiagramEmbedToPT(pDocument) == UT_OK)
 		return UT_OK;
 
 	if(!bInline)
@@ -891,6 +1136,926 @@ static void s_harvest_chart_parts(PD_Document * pDocument,
 		PP_addOrSetAttribute("chart-manifest", manID.c_str(), keep);
 }
 
+/* look up one key in the compact "dm=rId lo=rId ..." altcontent-rels
+ * property harvested from dgm:relIds */
+static std::string s_rel_spec_value(const std::string & spec, const char * key)
+{
+	if (!key || !*key)
+		return "";
+	std::string want(key);
+	want += "=";
+	size_t pos = 0;
+	while (pos <= spec.size())
+	{
+		size_t end = spec.find(' ', pos);
+		std::string tok = spec.substr(pos, end == std::string::npos ?
+									   std::string::npos : end - pos);
+		if (tok.compare(0, want.size(), want) == 0)
+			return tok.substr(want.size());
+		if (end == std::string::npos)
+			break;
+		pos = end + 1;
+	}
+	return "";
+}
+
+/* Harvest every part needed for a verbatim SmartArt round-trip.  The
+ * four dgm:relIds parts are main-document relationships; the cached
+ * dsp:drawing (and any pictures embedded in the data model) hangs off
+ * the data part's own .rels.  The manifest records package paths and
+ * deterministic data-item names, mirroring the chartpkg mechanism. */
+static void s_harvest_smartart_parts(PD_Document * pDocument,
+									 OXMLi_PackageManager * mgr,
+									 const std::string & dataPath,
+									 const std::string & dataID,
+									 const std::string & relSpec,
+									 PP_PropertyVector & keep)
+{
+	if (!pDocument || !mgr || dataPath.empty())
+		return;
+
+	struct Role { const char * key; const char * ctype; };
+	static const Role roles[] = {
+		{ "dm", "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml" },
+		{ "lo", "application/vnd.openxmlformats-officedocument.drawingml.diagramLayout+xml" },
+		{ "qs", "application/vnd.openxmlformats-officedocument.drawingml.diagramStyle+xml" },
+		{ "cs", "application/vnd.openxmlformats-officedocument.drawingml.diagramColors+xml" }
+	};
+
+	std::string manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<smartartpkg>";
+	bool haveMain = false;
+	for (const Role & role : roles)
+	{
+		std::string rid = s_rel_spec_value(relSpec, role.key);
+		if (rid.empty())
+			continue;
+		std::string path = mgr->getPartPath(rid.c_str());
+		if (path.empty())
+			continue;
+		UT_ByteBufPtr bytes = s_read_part_bytes(mgr->openPartByPath(path));
+		if (!bytes)
+			continue;
+		std::string itemID = std::string("smartartpart-") + dataID + "-" + role.key;
+		if (!pDocument->createDataItem(itemID.c_str(), false, bytes,
+									   role.ctype, nullptr))
+			continue;
+		manifest += "<part role=\"";
+		manifest += role.key;
+		manifest += "\" path=\"";
+		s_xml_escape_attr(path, manifest);
+		manifest += "\" dataid=\"";
+		manifest += itemID;
+		manifest += "\"/>";
+		if (!strcmp(role.key, "dm"))
+			haveMain = true;
+	}
+	if (!haveMain)
+		return;
+
+	/* The drawing is not a document relationship: dataN.xml points at it
+	 * through dsp:dataModelExt and dataN.xml.rels.  Keep that rels part
+	 * verbatim too, then harvest every internal target it names. */
+	std::string relsPath = s_dirname(dataPath) + "/_rels/" +
+		s_basename(dataPath) + ".rels";
+	UT_ByteBufPtr relsBuf = s_read_part_bytes(mgr->openPartByPath(relsPath));
+	if (relsBuf)
+	{
+		std::string relsID = "smartartrels-" + dataID;
+		if (pDocument->createDataItem(relsID.c_str(), false, relsBuf,
+									  "application/vnd.openxmlformats-package.relationships+xml",
+									  nullptr))
+		{
+			manifest += "<rels path=\"";
+			s_xml_escape_attr(relsPath, manifest);
+			manifest += "\" dataid=\"";
+			manifest += relsID;
+			manifest += "\"/>";
+		}
+		std::vector<ChartRel> rels = s_parse_rels_xml(relsBuf);
+		std::string dataDir = s_dirname(dataPath);
+		size_t count = 0;
+		for (const ChartRel & rel : rels)
+		{
+			if (rel.external)
+				continue;
+			std::string sub = s_normalize_part_path(dataDir, rel.target);
+			if (sub.empty() || sub == dataPath)
+				continue;
+			UT_ByteBufPtr subBuf = s_read_part_bytes(mgr->openPartByPath(sub));
+			if (!subBuf)
+				continue;
+			std::string ctype = s_content_type_for_part(mgr, sub);
+			if ((ctype == "application/xml" || ctype == "application/octet-stream") &&
+				sub.find("/drawing") != std::string::npos)
+				ctype = "application/vnd.ms-office.drawingml.diagramDrawing+xml";
+			std::string subID = "smartartsub-" + dataID + "-" + std::to_string(count);
+			if (!pDocument->createDataItem(subID.c_str(), false, subBuf,
+										   ctype, nullptr))
+				continue;
+			manifest += "<part path=\"";
+			s_xml_escape_attr(sub, manifest);
+			manifest += "\" dataid=\"";
+			manifest += subID;
+			manifest += "\"/>";
+			++count;
+		}
+	}
+	manifest += "</smartartpkg>";
+
+	UT_ByteBufPtr manBuf(new UT_ByteBuf);
+	manBuf->append(reinterpret_cast<const UT_Byte *>(manifest.c_str()),
+				   static_cast<UT_uint32>(manifest.size()));
+	std::string manID = "smartartpkg-" + dataID;
+	if (pDocument->createDataItem(manID.c_str(), false, manBuf,
+								  "application/vnd.abinova.smartartpkg+xml",
+								  nullptr))
+	{
+		PP_addOrSetAttribute("smartart-manifest", manID.c_str(), keep);
+		PP_addOrSetAttribute("smartart-dataid", dataID.c_str(), keep);
+	}
+}
+
+/* ---- SmartArt dsp:drawing snapshot renderer ---------------------------
+ * dsp:drawing is already laid out by the producing application.  The
+ * renderer below only replays those cached shapes into an SVG poster:
+ * no SmartArt layout algorithm is involved.  It intentionally covers
+ * the common DrawingML shape vocabulary used by diagram caches and
+ * falls back to rectangles for exotic presets. */
+
+static xmlNode * s_dgm_child(xmlNode * n, const char * name)
+{
+	if (!n)
+		return nullptr;
+	for (xmlNode * c = n->children; c; c = c->next)
+		if (c->type == XML_ELEMENT_NODE &&
+			!strcmp(reinterpret_cast<const char *>(c->name), name))
+			return c;
+	return nullptr;
+}
+
+static std::string s_dgm_prop(xmlNode * n, const char * name)
+{
+	if (!n)
+		return "";
+	xmlChar * v = xmlGetProp(n, reinterpret_cast<const xmlChar *>(name));
+	std::string out = v ? reinterpret_cast<const char *>(v) : "";
+	if (v)
+		xmlFree(v);
+	return out;
+}
+
+static double s_dgm_num(const std::string & v, double fallback = 0.0)
+{
+	if (v.empty())
+		return fallback;
+	char * end = nullptr;
+	double d = strtod(v.c_str(), &end);
+	return end != v.c_str() ? d : fallback;
+}
+
+static std::string s_dgm_escape_text(const std::string & in)
+{
+	std::string out;
+	for (char ch : in)
+	{
+		switch (ch)
+		{
+		case '&': out += "&amp;"; break;
+		case '<': out += "&lt;"; break;
+		case '>': out += "&gt;"; break;
+		default: out += ch;
+		}
+	}
+	return out;
+}
+
+struct DgmPaint
+{
+	int r = 0;
+	int g = 0;
+	int b = 0;
+	double a = 1.0;
+	bool valid = false;
+};
+
+static DgmPaint s_dgm_scheme_color(const std::string & val)
+{
+	DgmPaint out;
+	OXML_Document * doc = OXML_Document::getInstance();
+	if (!doc || !doc->getTheme())
+		return out;
+	OXML_ColorName cn = LIGHT1;
+	if (val == "lt1" || val == "bg1")      cn = LIGHT1;
+	else if (val == "lt2" || val == "bg2") cn = LIGHT2;
+	else if (val == "dk1" || val == "tx1") cn = DARK1;
+	else if (val == "dk2" || val == "tx2") cn = DARK2;
+	else if (val == "accent1") cn = ACCENT1;
+	else if (val == "accent2") cn = ACCENT2;
+	else if (val == "accent3") cn = ACCENT3;
+	else if (val == "accent4") cn = ACCENT4;
+	else if (val == "accent5") cn = ACCENT5;
+	else if (val == "accent6") cn = ACCENT6;
+	else if (val == "hlink")   cn = HYPERLINK;
+	else if (val == "folHlink") cn = FOLLOWED_HYPERLINK;
+	else return out;
+	std::string hex = doc->getTheme()->getColor(cn);
+	if (hex.size() >= 6)
+	{
+		if (hex[0] == '#')
+			hex.erase(0, 1);
+		unsigned int r = 0, g = 0, b = 0;
+		if (sscanf(hex.c_str(), "%02x%02x%02x", &r, &g, &b) == 3)
+		{
+			out.r = static_cast<int>(r);
+			out.g = static_cast<int>(g);
+			out.b = static_cast<int>(b);
+			out.valid = true;
+		}
+	}
+	return out;
+}
+
+/* Parse a DrawingML color element plus the common lum/tint/shade/alpha
+ * transforms.  This intentionally mirrors the subset the shape importer
+ * resolves, but produces RGBA for SVG output. */
+static DgmPaint s_dgm_color(xmlNode * colorNode)
+{
+	DgmPaint out;
+	if (!colorNode)
+		return out;
+	std::string nm = reinterpret_cast<const char *>(colorNode->name);
+	if (nm == "srgbClr")
+	{
+		std::string v = s_dgm_prop(colorNode, "val");
+		if (!v.empty() && v[0] == '#')
+			v.erase(0, 1);
+		unsigned int r = 0, g = 0, b = 0;
+		if (v.size() >= 6 && sscanf(v.c_str(), "%02x%02x%02x", &r, &g, &b) == 3)
+		{
+			out.r = static_cast<int>(r);
+			out.g = static_cast<int>(g);
+			out.b = static_cast<int>(b);
+			out.valid = true;
+		}
+	}
+	else if (nm == "schemeClr")
+		out = s_dgm_scheme_color(s_dgm_prop(colorNode, "val"));
+	else if (nm == "scrgbClr")
+	{
+		auto chan = [](const std::string & s) {
+			double v = s_dgm_num(s) * 255.0 / 100000.0 + 0.5;
+			if (v < 0.0) return 0;
+			if (v > 255.0) return 255;
+			return static_cast<int>(v);
+		};
+		out.r = chan(s_dgm_prop(colorNode, "r"));
+		out.g = chan(s_dgm_prop(colorNode, "g"));
+		out.b = chan(s_dgm_prop(colorNode, "b"));
+		out.valid = true;
+	}
+	else if (nm == "sysClr")
+	{
+		std::string v = s_dgm_prop(colorNode, "lastClr");
+		if (v.empty())
+			v = s_dgm_prop(colorNode, "val") == "windowText" ? "000000" : "FFFFFF";
+		unsigned int r = 0, g = 0, b = 0;
+		if (sscanf(v.c_str(), "%02x%02x%02x", &r, &g, &b) == 3)
+		{
+			out.r = static_cast<int>(r);
+			out.g = static_cast<int>(g);
+			out.b = static_cast<int>(b);
+			out.valid = true;
+		}
+	}
+	else if (nm == "prstClr")
+	{
+		static const std::map<std::string, const char *> prst = {
+			{"black","000000"},{"white","FFFFFF"},{"red","FF0000"},
+			{"green","008000"},{"blue","0000FF"},{"yellow","FFFF00"},
+			{"gray","808080"},{"dkGray","A9A9A9"},{"ltGray","D3D3D3"},
+			{"orange","FFA500"},{"purple","800080"},{"cyan","00FFFF"},
+			{"magenta","FF00FF"},{"brown","A52A2A"},{"navy","000080"},
+			{"silver","C0C0C0"},{"maroon","800000"},{"olive","808000"},
+			{"teal","008080"},{"lime","00FF00"},{"pink","FFC0CB"},
+			{"gold","FFD700"},{"violet","EE82EE"},{"indigo","4B0082"}
+		};
+		auto it = prst.find(s_dgm_prop(colorNode, "val"));
+		if (it != prst.end())
+		{
+			unsigned int r = 0, g = 0, b = 0;
+			if (sscanf(it->second, "%02x%02x%02x", &r, &g, &b) == 3)
+			{
+				out.r = static_cast<int>(r);
+				out.g = static_cast<int>(g);
+				out.b = static_cast<int>(b);
+				out.valid = true;
+			}
+		}
+	}
+	if (!out.valid)
+		return out;
+
+	double lumMod = 1.0, lumOff = 0.0, tint = -1.0, shade = -1.0;
+	for (xmlNode * c = colorNode->children; c; c = c->next)
+	{
+		if (c->type != XML_ELEMENT_NODE)
+			continue;
+		std::string tn = reinterpret_cast<const char *>(c->name);
+		double v = s_dgm_num(s_dgm_prop(c, "val")) / 100000.0;
+		if (tn == "lumMod")      lumMod = v;
+		else if (tn == "lumOff") lumOff = v;
+		else if (tn == "tint")   tint = v;
+		else if (tn == "shade")  shade = v;
+		else if (tn == "alpha")  out.a = v;
+	}
+	auto xf = [&](int c) {
+		double v = c;
+		if (shade >= 0.0)
+			v *= shade;
+		if (tint >= 0.0)
+			v = v * tint + 255.0 * (1.0 - tint);
+		v = v * lumMod + 255.0 * lumOff;
+		if (v < 0.0) v = 0.0;
+		if (v > 255.0) v = 255.0;
+		return static_cast<int>(v + 0.5);
+	};
+	out.r = xf(out.r);
+	out.g = xf(out.g);
+	out.b = xf(out.b);
+	return out;
+}
+
+static xmlNode * s_dgm_first_color(xmlNode * parent)
+{
+	if (!parent)
+		return nullptr;
+	static const char * names[] = {
+		"srgbClr", "schemeClr", "scrgbClr", "sysClr", "prstClr" };
+	for (xmlNode * c = parent->children; c; c = c->next)
+	{
+		if (c->type != XML_ELEMENT_NODE)
+			continue;
+		for (const char * nm : names)
+			if (!strcmp(reinterpret_cast<const char *>(c->name), nm))
+				return c;
+	}
+	return nullptr;
+}
+
+static std::string s_dgm_paint_attrs(const DgmPaint & p, const char * base)
+{
+	std::string out;
+	if (!p.valid)
+		return out;
+	char buf[128];
+	g_snprintf(buf, sizeof(buf), " %s=\"#%02X%02X%02X\"", base, p.r, p.g, p.b);
+	out = buf;
+	if (p.a < 0.999)
+	{
+		g_snprintf(buf, sizeof(buf), " %s-opacity=\"%.3f\"", base, p.a);
+		out += buf;
+	}
+	return out;
+}
+
+struct DgmXform
+{
+	double sx = 1.0;
+	double sy = 1.0;
+	double tx = 0.0;
+	double ty = 0.0;
+};
+
+static double s_dgm_x(const DgmXform & t, double x) { return x * t.sx + t.tx; }
+static double s_dgm_y(const DgmXform & t, double y) { return y * t.sy + t.ty; }
+
+/* Compose the group child coordinate space into the transform that
+ * maps to output coordinates.  Rotated/flipped groups are extremely
+ * rare in diagram caches; shape-level rotation is handled separately. */
+static DgmXform s_dgm_compose_group(const DgmXform & parent, xmlNode * grpSpPr)
+{
+	DgmXform out = parent;
+	xmlNode * xfrm = grpSpPr ? s_dgm_child(grpSpPr, "xfrm") : nullptr;
+	if (!xfrm)
+		return out;
+	xmlNode * off = s_dgm_child(xfrm, "off");
+	xmlNode * ext = s_dgm_child(xfrm, "ext");
+	xmlNode * chOff = s_dgm_child(xfrm, "chOff");
+	xmlNode * chExt = s_dgm_child(xfrm, "chExt");
+	if (!off || !ext || !chOff || !chExt)
+		return out;
+	double ox = s_dgm_num(s_dgm_prop(off, "x"));
+	double oy = s_dgm_num(s_dgm_prop(off, "y"));
+	double cx = s_dgm_num(s_dgm_prop(ext, "cx"));
+	double cy = s_dgm_num(s_dgm_prop(ext, "cy"));
+	double cox = s_dgm_num(s_dgm_prop(chOff, "x"));
+	double coy = s_dgm_num(s_dgm_prop(chOff, "y"));
+	double ccx = s_dgm_num(s_dgm_prop(chExt, "cx"));
+	double ccy = s_dgm_num(s_dgm_prop(chExt, "cy"));
+	if (ccx == 0.0 || ccy == 0.0)
+		return out;
+	double rx = cx / ccx;
+	double ry = cy / ccy;
+	out.tx = parent.sx * (ox - cox * rx) + parent.tx;
+	out.ty = parent.sy * (oy - coy * ry) + parent.ty;
+	out.sx = parent.sx * rx;
+	out.sy = parent.sy * ry;
+	return out;
+}
+
+static void s_dgm_fmt_num(std::string & out, double v)
+{
+	char buf[64];
+	g_snprintf(buf, sizeof(buf), "%.2f", v);
+	out += buf;
+}
+
+/* Approximate common preset geometries with SVG primitives/polygons.
+ * Coordinates are points by the time this helper is called. */
+static void s_dgm_geometry(std::string & svg, const std::string & prst,
+						   double x, double y, double w, double h,
+						   const std::string & attrs, bool flipH)
+{
+	char numbuf[64];
+	auto num = [&](double v) {
+		g_snprintf(numbuf, sizeof(numbuf), "%.2f", v);
+		return std::string(numbuf);
+	};
+	if (prst == "ellipse" || prst == "ellipseRibbon" ||
+		prst == "donut" || prst == "pie")
+	{
+		svg += "<ellipse cx=\"" + num(x + w / 2.0) + "\" cy=\"" +
+			num(y + h / 2.0) + "\" rx=\"" + num(w / 2.0) + "\" ry=\"" +
+			num(h / 2.0) + "\"" + attrs + "/>";
+		return;
+	}
+	if (prst == "line" || prst == "straightConnector1")
+	{
+		double x2 = x + w, y2 = y + h;
+		if (flipH)
+			std::swap(x, x2);
+		svg += "<line x1=\"" + num(x) + "\" y1=\"" + num(y) +
+			"\" x2=\"" + num(x2) + "\" y2=\"" + num(y2) + "\"" + attrs + "/>";
+		return;
+	}
+
+	std::vector<std::pair<double, double>> pts;
+	bool polygon = true;
+	if (prst == "triangle")
+		pts = {{x + w/2, y}, {x + w, y + h}, {x, y + h}};
+	else if (prst == "rtTriangle")
+		pts = {{x, y}, {x, y + h}, {x + w, y + h}};
+	else if (prst == "diamond")
+		pts = {{x + w/2, y}, {x + w, y + h/2}, {x + w/2, y + h}, {x, y + h/2}};
+	else if (prst == "chevron" || prst == "pentagon")
+	{
+		double a = w * 0.28;
+		pts = {{x, y}, {x + w - a, y}, {x + w, y + h/2},
+			   {x + w - a, y + h}, {x, y + h}, {x + a, y + h/2}};
+	}
+	else if (prst == "homePlate" || prst == "rightArrow")
+	{
+		double a = w * 0.32;
+		pts = {{x, y}, {x + w - a, y}, {x + w, y + h/2},
+			   {x + w - a, y + h}, {x, y + h}};
+	}
+	else if (prst == "leftArrow")
+	{
+		double a = w * 0.32;
+		pts = {{x + w, y}, {x + a, y}, {x, y + h/2},
+			   {x + a, y + h}, {x + w, y + h}};
+	}
+	else if (prst == "upArrow")
+		pts = {{x + w/2, y}, {x + w, y + h/2}, {x + w*0.68, y + h/2},
+			   {x + w*0.68, y + h}, {x + w*0.32, y + h}, {x + w*0.32, y + h/2},
+			   {x, y + h/2}};
+	else if (prst == "downArrow")
+		pts = {{x + w/2, y + h}, {x + w, y + h/2}, {x + w*0.68, y + h/2},
+			   {x + w*0.68, y}, {x + w*0.32, y}, {x + w*0.32, y + h/2},
+			   {x, y + h/2}};
+	else if (prst == "hexagon")
+	{
+		double a = w * 0.22;
+		pts = {{x + a, y}, {x + w - a, y}, {x + w, y + h/2},
+			   {x + w - a, y + h}, {x + a, y + h}, {x, y + h/2}};
+	}
+	else if (prst == "parallelogram")
+	{
+		double a = w * 0.25;
+		pts = {{x + a, y}, {x + w, y}, {x + w - a, y + h}, {x, y + h}};
+	}
+	else if (prst == "trapezoid")
+	{
+		double a = w * 0.22;
+		pts = {{x + a, y}, {x + w - a, y}, {x + w, y + h}, {x, y + h}};
+	}
+	else
+		polygon = false;
+
+	if (polygon)
+	{
+		svg += "<polygon points=\"";
+		for (const auto & pt : pts)
+			svg += num(pt.first) + "," + num(pt.second) + " ";
+		svg += "\"" + attrs + "/>";
+		return;
+	}
+
+	std::string rx;
+	if (prst == "roundRect" || prst == "round1Rect" ||
+		prst == "round2SameRect" || prst == "round2DiagRect")
+		rx = " rx=\"" + num(std::min(w, h) * 0.10) + "\"";
+	svg += "<rect x=\"" + num(x) + "\" y=\"" + num(y) + "\" width=\"" +
+		num(w) + "\" height=\"" + num(h) + "\"" + rx + attrs + "/>";
+}
+
+static void s_dgm_render_text(std::string & svg, xmlNode * txBody,
+							  double x, double y, double w, double h,
+							  const DgmPaint & defaultColor)
+{
+	if (!txBody)
+		return;
+	struct Para
+	{
+		std::string text;
+		double size = 12.0;
+		bool bold = false;
+		bool italic = false;
+		DgmPaint color;
+		std::string align;
+	};
+	std::vector<Para> paras;
+	xmlNode * bodyPr = s_dgm_child(txBody, "bodyPr");
+	for (xmlNode * p = txBody->children; p; p = p->next)
+	{
+		if (p->type != XML_ELEMENT_NODE ||
+			strcmp(reinterpret_cast<const char *>(p->name), "p"))
+			continue;
+		Para para;
+		xmlNode * pPr = s_dgm_child(p, "pPr");
+		if (pPr)
+			para.align = s_dgm_prop(pPr, "algn");
+		for (xmlNode * r = p->children; r; r = r->next)
+		{
+			if (r->type != XML_ELEMENT_NODE)
+				continue;
+			const char * rn = reinterpret_cast<const char *>(r->name);
+			if (!strcmp(rn, "r"))
+			{
+				xmlNode * rPr = s_dgm_child(r, "rPr");
+				if (rPr)
+				{
+					double sz = s_dgm_num(s_dgm_prop(rPr, "sz"), -1.0);
+					if (sz > 0.0)
+						para.size = sz / 100.0;
+					std::string b = s_dgm_prop(rPr, "b");
+					std::string i = s_dgm_prop(rPr, "i");
+					para.bold = (b == "1" || b == "true");
+					para.italic = (i == "1" || i == "true");
+					xmlNode * fill = s_dgm_child(rPr, "solidFill");
+					DgmPaint c = s_dgm_color(s_dgm_first_color(fill));
+					if (c.valid)
+						para.color = c;
+				}
+				for (xmlNode * t = r->children; t; t = t->next)
+					if (t->type == XML_ELEMENT_NODE &&
+						!strcmp(reinterpret_cast<const char *>(t->name), "t"))
+					{
+						xmlChar * txt = xmlNodeGetContent(t);
+						if (txt)
+						{
+							para.text += reinterpret_cast<const char *>(txt);
+							xmlFree(txt);
+						}
+					}
+			}
+		}
+		paras.push_back(para);
+	}
+	if (paras.empty())
+		return;
+
+	double lIns = 45720.0 / 12700.0, rIns = 45720.0 / 12700.0;
+	double tIns = 22860.0 / 12700.0, bIns = 22860.0 / 12700.0;
+	std::string anchor = "t";
+	if (bodyPr)
+	{
+		lIns = s_dgm_num(s_dgm_prop(bodyPr, "lIns"), 45720.0) / 12700.0;
+		rIns = s_dgm_num(s_dgm_prop(bodyPr, "rIns"), 45720.0) / 12700.0;
+		tIns = s_dgm_num(s_dgm_prop(bodyPr, "tIns"), 22860.0) / 12700.0;
+		bIns = s_dgm_num(s_dgm_prop(bodyPr, "bIns"), 22860.0) / 12700.0;
+		anchor = s_dgm_prop(bodyPr, "anchor");
+		if (anchor.empty())
+			anchor = "t";
+	}
+	double line = 0.0;
+	for (const Para & para : paras)
+		line += para.size * 1.18;
+	double tx = x + lIns;
+	double ty = y + tIns;
+	double tw = w - lIns - rIns;
+	double th = h - tIns - bIns;
+	if (anchor == "ctr")
+		ty += (th - line) / 2.0;
+	else if (anchor == "b")
+		ty += th - line;
+
+	double cy = ty;
+	for (const Para & para : paras)
+	{
+		if (!para.text.empty())
+		{
+			double xx = tx;
+			std::string anchorAttr("start");
+			if (para.align == "ctr")
+			{
+				xx = tx + tw / 2.0;
+				anchorAttr = "middle";
+			}
+			else if (para.align == "r")
+			{
+				xx = tx + tw;
+				anchorAttr = "end";
+			}
+			DgmPaint c = para.color.valid ? para.color : defaultColor;
+			if (!c.valid)
+			{
+				c.r = c.g = c.b = 0;
+				c.valid = true;
+			}
+			svg += "<text x=\"";
+			s_dgm_fmt_num(svg, xx);
+			svg += "\" y=\"";
+			s_dgm_fmt_num(svg, cy + para.size * 0.88);
+			svg += "\" font-family=\"Arial,Helvetica,sans-serif\" font-size=\"";
+			s_dgm_fmt_num(svg, para.size);
+			svg += "\" text-anchor=\"" + anchorAttr + "\"";
+			if (para.bold)
+				svg += " font-weight=\"bold\"";
+			if (para.italic)
+				svg += " font-style=\"italic\"";
+			svg += s_dgm_paint_attrs(c, "fill");
+			svg += ">" + s_dgm_escape_text(para.text) + "</text>";
+		}
+		cy += para.size * 1.18;
+	}
+}
+
+static void s_dgm_render_shape(std::string & svg, xmlNode * sp,
+							   const DgmXform & xform)
+{
+	xmlNode * spPr = s_dgm_child(sp, "spPr");
+	if (!spPr)
+		return;
+	xmlNode * xfrm = s_dgm_child(spPr, "xfrm");
+	if (!xfrm)
+		return;
+	xmlNode * off = s_dgm_child(xfrm, "off");
+	xmlNode * ext = s_dgm_child(xfrm, "ext");
+	if (!off || !ext)
+		return;
+	double x = s_dgm_x(xform, s_dgm_num(s_dgm_prop(off, "x"))) / 12700.0;
+	double y = s_dgm_y(xform, s_dgm_num(s_dgm_prop(off, "y"))) / 12700.0;
+	double x2 = s_dgm_x(xform, s_dgm_num(s_dgm_prop(off, "x")) +
+						 s_dgm_num(s_dgm_prop(ext, "cx"))) / 12700.0;
+	double y2 = s_dgm_y(xform, s_dgm_num(s_dgm_prop(off, "y")) +
+						 s_dgm_num(s_dgm_prop(ext, "cy"))) / 12700.0;
+	double w = x2 - x;
+	double h = y2 - y;
+	if (w < 0.0) w = 0.0;
+	if (h < 0.0) h = 0.0;
+
+	xmlNode * geom = s_dgm_child(spPr, "prstGeom");
+	std::string prst = geom ? s_dgm_prop(geom, "prst") : "rect";
+	if (prst.empty())
+		prst = "rect";
+
+	/* fill: explicit spPr fill first; otherwise the style fillRef color.
+	 * noFill stays transparent.  A gradient is approximated by its first stop. */
+	DgmPaint fill;
+	bool explicitNoFill = false;
+	for (xmlNode * c = spPr->children; c; c = c->next)
+	{
+		if (c->type != XML_ELEMENT_NODE)
+			continue;
+		std::string nm = reinterpret_cast<const char *>(c->name);
+		if (nm == "solidFill")
+		{
+			fill = s_dgm_color(s_dgm_first_color(c));
+			break;
+		}
+		if (nm == "gradFill")
+		{
+			xmlNode * gsLst = s_dgm_child(c, "gsLst");
+			xmlNode * gs = gsLst ? s_dgm_child(gsLst, "gs") : nullptr;
+			fill = s_dgm_color(s_dgm_first_color(gs));
+			break;
+		}
+		if (nm == "noFill")
+		{
+			explicitNoFill = true;
+			break;
+		}
+	}
+	xmlNode * style = s_dgm_child(sp, "style");
+	if (!fill.valid && !explicitNoFill && style)
+	{
+		xmlNode * fillRef = s_dgm_child(style, "fillRef");
+		if (fillRef && s_dgm_prop(fillRef, "idx") != "0")
+			fill = s_dgm_color(s_dgm_first_color(fillRef));
+	}
+
+	/* outline */
+	DgmPaint linePaint;
+	double lineW = 0.0;
+	xmlNode * ln = s_dgm_child(spPr, "ln");
+	if (ln)
+	{
+		bool noLine = s_dgm_child(ln, "noFill") != nullptr;
+		if (!noLine)
+		{
+			xmlNode * lf = s_dgm_child(ln, "solidFill");
+			linePaint = s_dgm_color(s_dgm_first_color(lf));
+			if (!linePaint.valid)
+			{
+				linePaint.r = linePaint.g = linePaint.b = 0;
+				linePaint.valid = true;
+			}
+			lineW = s_dgm_num(s_dgm_prop(ln, "w"), 9525.0) / 12700.0;
+		}
+	}
+	else if (style)
+	{
+		xmlNode * lnRef = s_dgm_child(style, "lnRef");
+		if (lnRef && s_dgm_prop(lnRef, "idx") != "0")
+		{
+			linePaint = s_dgm_color(s_dgm_first_color(lnRef));
+			if (linePaint.valid)
+				lineW = 1.0;
+		}
+	}
+
+	std::string attrs;
+	if (fill.valid)
+		attrs += s_dgm_paint_attrs(fill, "fill");
+	else
+		attrs += " fill=\"none\"";
+	if (linePaint.valid && lineW > 0.0)
+	{
+		attrs += s_dgm_paint_attrs(linePaint, "stroke");
+		char buf[64];
+		g_snprintf(buf, sizeof(buf), " stroke-width=\"%.2f\"", lineW);
+		attrs += buf;
+	}
+	else
+		attrs += " stroke=\"none\"";
+
+	bool flipH = s_dgm_prop(xfrm, "flipH") == "1" ||
+		s_dgm_prop(xfrm, "flipH") == "true";
+	std::string before, after;
+	double rot = s_dgm_num(s_dgm_prop(xfrm, "rot")) / 60000.0;
+	bool flipV = s_dgm_prop(xfrm, "flipV") == "1" ||
+		s_dgm_prop(xfrm, "flipV") == "true";
+	if ((rot != 0.0 || flipV) && prst != "line")
+	{
+		char buf[160];
+		double cx = x + w / 2.0, cy = y + h / 2.0;
+		g_snprintf(buf, sizeof(buf),
+				   "<g transform=\"rotate(%.2f %.2f %.2f)%s\">",
+				   rot, cx, cy, flipV ? " scale(1 -1)" : "");
+		before = buf;
+		after = "</g>";
+	}
+	svg += before;
+	s_dgm_geometry(svg, prst, x, y, w, h, attrs, flipH);
+	DgmPaint fontColor;
+	if (style)
+	{
+		xmlNode * fontRef = s_dgm_child(style, "fontRef");
+		if (fontRef)
+			fontColor = s_dgm_color(s_dgm_first_color(fontRef));
+	}
+	xmlNode * txBody = s_dgm_child(sp, "txBody");
+	if (txBody)
+	{
+		double tx = x, ty = y, tw = w, th = h;
+		xmlNode * txXfrm = s_dgm_child(sp, "txXfrm");
+		xmlNode * txo = txXfrm ? s_dgm_child(txXfrm, "off") : nullptr;
+		xmlNode * txe = txXfrm ? s_dgm_child(txXfrm, "ext") : nullptr;
+		if (txo && txe)
+		{
+			double tx2 = s_dgm_x(xform, s_dgm_num(s_dgm_prop(txo, "x")) +
+								 s_dgm_num(s_dgm_prop(txe, "cx"))) / 12700.0;
+			double ty2 = s_dgm_y(xform, s_dgm_num(s_dgm_prop(txo, "y")) +
+								 s_dgm_num(s_dgm_prop(txe, "cy"))) / 12700.0;
+			tx = s_dgm_x(xform, s_dgm_num(s_dgm_prop(txo, "x"))) / 12700.0;
+			ty = s_dgm_y(xform, s_dgm_num(s_dgm_prop(txo, "y"))) / 12700.0;
+			tw = tx2 - tx;
+			th = ty2 - ty;
+		}
+		s_dgm_render_text(svg, txBody, tx, ty, tw, th, fontColor);
+	}
+	svg += after;
+}
+
+static void s_dgm_render_group(std::string & svg, xmlNode * grp,
+							   const DgmXform & parent)
+{
+	DgmXform xform = s_dgm_compose_group(parent, s_dgm_child(grp, "grpSpPr"));
+	for (xmlNode * c = grp->children; c; c = c->next)
+	{
+		if (c->type != XML_ELEMENT_NODE)
+			continue;
+		std::string nm = reinterpret_cast<const char *>(c->name);
+		if (nm == "sp" || nm == "cxnSp")
+			s_dgm_render_shape(svg, c, xform);
+		else if (nm == "grpSp")
+			s_dgm_render_group(svg, c, xform);
+	}
+}
+
+/* Render a dsp:drawing part as a scalable SVG snapshot.  The cached
+ * coordinates are EMU; the viewBox is scaled to the frame's inch size. */
+static UT_ByteBufPtr s_render_smartart_snapshot(const UT_ByteBufPtr & drawingBuf,
+												double widthIn, double heightIn)
+{
+	if (!drawingBuf || !drawingBuf->getLength())
+		return nullptr;
+	UT_XML_UntrustedParseScope scope;
+	xmlDoc * doc = xmlReadMemory(
+		reinterpret_cast<const char *>(drawingBuf->getPointer(0)),
+		static_cast<int>(drawingBuf->getLength()), "drawing.xml", nullptr,
+		XML_PARSE_NONET | XML_PARSE_NOENT);
+	if (!doc)
+		return nullptr;
+	xmlNode * root = xmlDocGetRootElement(doc);
+	xmlNode * tree = s_dgm_child(root, "spTree");
+	if (!tree)
+	{
+		xmlFreeDoc(doc);
+		return nullptr;
+	}
+
+	/* Root xfrm gives the diagram coordinate space when present.  Most
+	 * real caches leave dsp:grpSpPr empty; then the outer wp:extent is
+	 * already the coordinate space. */
+	double coordW = widthIn * 914400.0;
+	double coordH = heightIn * 914400.0;
+	xmlNode * gpr = s_dgm_child(tree, "grpSpPr");
+	xmlNode * gx = gpr ? s_dgm_child(gpr, "xfrm") : nullptr;
+	xmlNode * ge = gx ? s_dgm_child(gx, "ext") : nullptr;
+	xmlNode * gce = gx ? s_dgm_child(gx, "chExt") : nullptr;
+	if (gce && s_dgm_num(s_dgm_prop(gce, "cx")) > 0.0 &&
+		s_dgm_num(s_dgm_prop(gce, "cy")) > 0.0)
+	{
+		coordW = s_dgm_num(s_dgm_prop(gce, "cx"));
+		coordH = s_dgm_num(s_dgm_prop(gce, "cy"));
+	}
+	else if (ge && s_dgm_num(s_dgm_prop(ge, "cx")) > 0.0 &&
+			 s_dgm_num(s_dgm_prop(ge, "cy")) > 0.0)
+	{
+		coordW = s_dgm_num(s_dgm_prop(ge, "cx"));
+		coordH = s_dgm_num(s_dgm_prop(ge, "cy"));
+	}
+	if (widthIn <= 0.0) widthIn = 3.0;
+	if (heightIn <= 0.0) heightIn = 2.0;
+	if (coordW <= 0.0) coordW = widthIn * 914400.0;
+	if (coordH <= 0.0) coordH = heightIn * 914400.0;
+
+	DgmXform fit;
+	fit.sx = widthIn * 914400.0 / coordW;
+	fit.sy = heightIn * 914400.0 / coordH;
+
+	std::string body;
+	s_dgm_render_group(body, tree, fit);
+	if (body.empty())
+	{
+		xmlFreeDoc(doc);
+		return nullptr;
+	}
+	xmlFreeDoc(doc);
+
+	double widthPt = widthIn * 72.0;
+	double heightPt = heightIn * 72.0;
+	std::string svg = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+	svg += "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"";
+	s_dgm_fmt_num(svg, widthPt);
+	svg += "pt\" height=\"";
+	s_dgm_fmt_num(svg, heightPt);
+	svg += "pt\" viewBox=\"0 0 ";
+	s_dgm_fmt_num(svg, widthPt);
+	svg += " ";
+	s_dgm_fmt_num(svg, heightPt);
+	svg += "\">";
+	svg += body;
+	svg += "</svg>\n";
+
+	UT_ByteBufPtr out(new UT_ByteBuf);
+	out->append(reinterpret_cast<const UT_Byte *>(svg.c_str()),
+				static_cast<UT_uint32>(svg.size()));
+	return out;
+}
+
 static cairo_status_t s_chart_svg_write(void * buf, const unsigned char * data,
 										unsigned int length)
 {
@@ -933,6 +2098,220 @@ static UT_ByteBufPtr s_render_chart_snapshot(const UT_ByteBufPtr & chartBuf,
 	if (status != CAIRO_STATUS_SUCCESS || !out->getLength())
 		return nullptr;
 	return out;
+}
+
+static xmlNode * s_dgm_find_data_model_ext(xmlNode * n)
+{
+	for (xmlNode * c = n; c; c = c->next)
+	{
+		if (c->type != XML_ELEMENT_NODE)
+			continue;
+		if (!strcmp(reinterpret_cast<const char *>(c->name), "dataModelExt"))
+			return c;
+		if (xmlNode * hit = s_dgm_find_data_model_ext(c->children))
+			return hit;
+	}
+	return nullptr;
+}
+
+/* Resolve the cached drawing part named by the data model's
+ * dsp:dataModelExt through the data part's own relationships. */
+static std::string s_smartart_drawing_path(OXMLi_PackageManager * mgr,
+										   const std::string & dataPath,
+										   const UT_ByteBufPtr & dataBuf)
+{
+	if (!mgr || !dataBuf)
+		return "";
+	UT_XML_UntrustedParseScope scope;
+	xmlDoc * doc = xmlReadMemory(
+		reinterpret_cast<const char *>(dataBuf->getPointer(0)),
+		static_cast<int>(dataBuf->getLength()), "diagram-data.xml", nullptr,
+		XML_PARSE_NONET | XML_PARSE_NOENT);
+	if (!doc)
+		return "";
+	xmlNode * ext = s_dgm_find_data_model_ext(xmlDocGetRootElement(doc));
+	std::string relId = ext ? s_dgm_prop(ext, "relId") : "";
+	xmlFreeDoc(doc);
+	if (relId.empty())
+		return "";
+
+	std::string relsPath = s_dirname(dataPath) + "/_rels/" +
+		s_basename(dataPath) + ".rels";
+	UT_ByteBufPtr relsBuf = s_read_part_bytes(mgr->openPartByPath(relsPath));
+	if (!relsBuf)
+		return "";
+	std::vector<ChartRel> rels = s_parse_rels_xml(relsBuf);
+	for (const ChartRel & rel : rels)
+		if (!rel.external && rel.id == relId)
+			return s_normalize_part_path(s_dirname(dataPath), rel.target);
+	return "";
+}
+
+/*! Import a SmartArt dgm:relIds payload through its cached dsp:drawing.
+ * The cached drawing already contains the layout, so no SmartArt layout
+ * algorithm is needed: replaying it into an SVG gives a faithful,
+ * scalable display object.  The original diagram package is harvested
+ * verbatim in parallel and stays the authoritative read-only payload for
+ * DOCX round-trips.  Diagrams without a drawing cache fail here and keep
+ * the historical [diagram] marker path. */
+UT_Error OXML_Element_Image::_addDiagramEmbedToPT(PD_Document * pDocument)
+{
+	OXMLi_PackageManager * mgr = OXMLi_PackageManager::getInstance();
+	if (!mgr)
+		return UT_ERROR;
+
+	const gchar * szPart = nullptr;
+	if (getProperty("altcontent-part", szPart) != UT_OK ||
+		!szPart || !*szPart)
+		return UT_ERROR;
+	std::string dataPath(szPart);
+	UT_ByteBufPtr dataBuf = s_read_part_bytes(mgr->openPartByPath(dataPath));
+	if (!dataBuf)
+		return UT_ERROR;
+	std::string drawingPath = s_smartart_drawing_path(mgr, dataPath, dataBuf);
+	if (drawingPath.empty())
+		return UT_ERROR;
+	UT_ByteBufPtr drawingBuf = s_read_part_bytes(mgr->openPartByPath(drawingPath));
+	if (!drawingBuf)
+		return UT_ERROR;
+
+	bool bInline = false;
+	const gchar * szDim = nullptr;
+	if (getProperty("height", szDim) == UT_OK && szDim && *szDim)
+		bInline = true;
+
+	double widthIn = 3.0, heightIn = 2.0;
+	if (getProperty("width", szDim) == UT_OK && szDim)
+		widthIn = UT_convertToInches(szDim);
+	if (getProperty("height", szDim) == UT_OK && szDim)
+		heightIn = UT_convertToInches(szDim);
+
+	/* Resolve anchored geometry before the frame strux freezes it.  As
+	 * with charts, keep raw OOXML offsets plus the resolved import-time
+	 * page position so an unmoved export can use the original anchor. */
+	if (!bInline)
+	{
+		const gchar * szRaw = nullptr;
+		std::string rawX, rawY;
+		if (getProperty("xpos", szRaw) == UT_OK && szRaw)
+			rawX = szRaw;
+		if (getProperty("ypos", szRaw) == UT_OK && szRaw)
+			rawY = szRaw;
+
+		setProperty("frame-type", "image");
+		resolveAnchorMetrics();
+		resolveAnchorAlignment();
+
+		const gchar * szPctX = nullptr;
+		const gchar * szPctY = nullptr;
+		getProperty("pct-pos-x", szPctX);
+		getProperty("pct-pos-y", szPctY);
+		bool rawXExact = !rawX.empty() && (!szPctX || !*szPctX);
+		bool rawYExact = !rawY.empty() && (!szPctY || !*szPctY);
+		if (rawXExact)
+			setProperty("smartart-anchor-xpos", rawX.c_str());
+		if (rawYExact)
+			setProperty("smartart-anchor-ypos", rawY.c_str());
+		if (getProperty("xpos", szRaw) == UT_OK && szRaw)
+		{
+			setProperty("smartart-anchor-page-xpos", szRaw);
+			setProperty("frame-page-xpos", szRaw);
+			setProperty("position-to", "page-above-text");
+		}
+		if (getProperty("ypos", szRaw) == UT_OK && szRaw)
+		{
+			setProperty("smartart-anchor-page-ypos", szRaw);
+			setProperty("frame-page-ypos", szRaw);
+		}
+		if (getProperty("frame-width", szDim) == UT_OK && szDim)
+			widthIn = UT_convertToInches(szDim);
+		if (getProperty("frame-height", szDim) == UT_OK && szDim)
+			heightIn = UT_convertToInches(szDim);
+
+		const gchar * szHas = nullptr;
+		if (getProperty("top-style", szHas) != UT_OK || !szHas)
+		{
+			setProperty("top-style", "none");
+			setProperty("bot-style", "none");
+			setProperty("left-style", "none");
+			setProperty("right-style", "none");
+		}
+		if (getProperty("bg-style", szHas) != UT_OK || !szHas)
+			setProperty("bg-style", "0");
+	}
+
+	UT_ByteBufPtr svg = s_render_smartart_snapshot(drawingBuf, widthIn, heightIn);
+	if (!svg)
+		return UT_ERROR;
+	std::string dataID = "obj-diagram-" +
+		std::to_string(pDocument->getUID(UT_UniqueId::Image));
+	std::string snapID = "snapshot-svg-" + dataID;
+	std::string svgMime = "image/svg+xml";
+	if (!pDocument->createDataItem(snapID.c_str(), false, svg, svgMime, nullptr))
+		return UT_ERROR;
+
+	PP_PropertyVector props = getProperties();
+	PP_PropertyVector keep;
+	for (size_t i = 0; i + 1 < props.size(); i += 2)
+	{
+		const std::string & n = props[i];
+		if (n == "media-rid" || n == "media-dataid")
+			continue;
+		keep.push_back(props[i]);
+		keep.push_back(props[i + 1]);
+	}
+	PP_addOrSetAttribute("embed-type", "smartart", keep);
+
+	const gchar * szRels = nullptr;
+	std::string relSpec;
+	if (getProperty("altcontent-rels", szRels) == UT_OK && szRels)
+		relSpec = szRels;
+	s_harvest_smartart_parts(pDocument, mgr, dataPath, dataID, relSpec, keep);
+	const gchar * szHaveManifest = nullptr;
+	bool haveManifest = false;
+	for (size_t i = 0; i + 1 < keep.size(); i += 2)
+		if (keep[i] == "smartart-manifest")
+			haveManifest = true;
+	(void)szHaveManifest;
+	if (!haveManifest)
+		return UT_ERROR;
+
+	std::string pstr;
+	for (size_t i = 0; i + 1 < keep.size(); i += 2)
+	{
+		pstr += keep[i];
+		pstr += ":";
+		pstr += keep[i + 1];
+		pstr += ";";
+	}
+	if (!pstr.empty())
+		pstr.resize(pstr.length() - 1);
+
+	if (!bInline)
+	{
+		PP_PropertyVector atts;
+		atts.push_back("strux-image-dataid");
+		atts.push_back(snapID);
+		if (!pstr.empty())
+		{
+			atts.push_back("props");
+			atts.push_back(pstr);
+		}
+		if (!pDocument->appendStrux(PTX_SectionFrame, atts))
+			return UT_ERROR;
+		return pDocument->appendStrux(PTX_EndFrame, PP_NOPROPS)
+			? UT_OK : UT_ERROR;
+	}
+
+	PP_PropertyVector atts;
+	atts.push_back("dataid");
+	atts.push_back(snapID);
+	if (!pstr.empty())
+	{
+		atts.push_back("props");
+		atts.push_back(pstr);
+	}
+	return pDocument->appendObject(PTO_Image, atts) ? UT_OK : UT_ERROR;
 }
 
 /*!

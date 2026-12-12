@@ -70,6 +70,41 @@
 /*****************************************************************/
 /*****************************************************************/
 
+/* SmartArt display snapshots reference their preserved diagram package
+ * only through the harvest manifest.  Mark the manifest and every
+ * deterministic satellite data item as used so .abw/.abwn keeps them
+ * (same preservation model as chartpkg). */
+static void s_mark_smartart_items(PD_Document * doc,
+								  std::set<std::string> & used,
+								  const std::string & base,
+								  const gchar * szManifest)
+{
+	if (!doc)
+		return;
+	if (szManifest && *szManifest)
+		used.insert(szManifest);
+	if (base.empty())
+		return;
+	UT_ConstByteBufPtr bb;
+	static const char * roles[] = { "dm", "lo", "qs", "cs" };
+	for (const char * role : roles)
+	{
+		std::string id = "smartartpart-" + base + "-" + role;
+		if (doc->getDataItemDataByName(id.c_str(), bb, nullptr, nullptr))
+			used.insert(id);
+	}
+	std::string relsID = "smartartrels-" + base;
+	if (doc->getDataItemDataByName(relsID.c_str(), bb, nullptr, nullptr))
+		used.insert(relsID);
+	for (UT_uint32 i = 0; ; ++i)
+	{
+		std::string subID = "smartartsub-" + base + "-" + std::to_string(i);
+		if (!doc->getDataItemDataByName(subID.c_str(), bb, nullptr, nullptr))
+			break;
+		used.insert(subID);
+	}
+}
+
 IE_Exp_Abinova_1_Sniffer::IE_Exp_Abinova_1_Sniffer ()
 	: IE_ExpSniffer(IE_IMPEXPNAME_AWML11)
 {
@@ -653,6 +688,21 @@ bool s_Abinova_1_Listener::populate(fl_ContainerLayout* /*sfh*/,
 				const gchar* image_name = getObjectKey(api, static_cast<const gchar*>("dataid"));
 				if (image_name)
 					m_pUsedImages.insert(image_name);
+				/* inline SmartArt is a PTO_Image snapshot whose object
+				 * properties carry the preserved diagram package */
+				{
+					const PP_AttrProp * pAP = nullptr;
+					const gchar * szManifest = nullptr;
+					const gchar * szBase = nullptr;
+					if (m_pDocument->getAttrProp(api, &pAP) && pAP &&
+						pAP->getProperty("smartart-manifest", szManifest) &&
+						szManifest && *szManifest)
+					{
+						pAP->getProperty("smartart-dataid", szBase);
+						s_mark_smartart_items(m_pDocument, m_pUsedImages,
+							szBase ? szBase : "", szManifest);
+					}
+				}
 				_openTag("image",false,api,pcr->getXID());
 
 				return true;
@@ -923,6 +973,25 @@ bool s_Abinova_1_Listener::populateStrux(pf_Frag_Strux* /*sdh*/,
 					m_pUsedImages.insert(subID);
 				}
 			}
+		}
+
+		/* anchored SmartArt is likewise a frame strux: retain the
+		 * snapshot plus the harvested diagram package data items */
+		const gchar * szSmartart = nullptr;
+		const gchar * szSmartartManifest = nullptr;
+		if (pSecAP->getProperty("smartart-dataid", szSmartart) &&
+			szSmartart && *szSmartart)
+		{
+			UT_ConstByteBufPtr bb;
+			std::string base(szSmartart);
+			std::string snap = "snapshot-svg-" + base;
+			if (m_pDocument->getDataItemDataByName(snap.c_str(), bb,
+											 nullptr, nullptr))
+				m_pUsedImages.insert(snap);
+			if (pSecAP->getProperty("smartart-manifest", szSmartartManifest) &&
+				szSmartartManifest && *szSmartartManifest)
+				s_mark_smartart_items(m_pDocument, m_pUsedImages, base,
+									  szSmartartManifest);
 		}
 	}
 

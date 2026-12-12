@@ -513,6 +513,185 @@ make_docx(
     content_types=o11_ct)
 
 
+
+# ==== o12_smartart.docx ==================================================
+# two SmartArt diagrams whose data parts point at real pre-computed
+# dsp:drawing shape caches: one inline and one floating.  The drawing
+# shapes are deliberately simple but use the same vocabulary real Word
+# writes (preset geometry, scheme/srgb fills, DrawingML text).
+
+o12_ct = CONTENT_TYPES.replace(
+    '</Types>',
+    '<Override PartName="/word/diagrams/data1.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.diagramData+xml"/>'
+    '<Override PartName="/word/diagrams/data2.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.diagramData+xml"/>'
+    '<Override PartName="/word/diagrams/layout1.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.diagramLayout+xml"/>'
+    '<Override PartName="/word/diagrams/qs1.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.diagramStyle+xml"/>'
+    '<Override PartName="/word/diagrams/cs1.xml" ContentType="application/'
+    'vnd.openxmlformats-officedocument.drawingml.diagramColors+xml"/>'
+    '<Override PartName="/word/diagrams/drawing1.xml" ContentType="application/'
+    'vnd.ms-office.drawingml.diagramDrawing+xml"/>'
+    '<Override PartName="/word/diagrams/drawing2.xml" ContentType="application/'
+    'vnd.ms-office.drawingml.diagramDrawing+xml"/>'
+    '</Types>')
+
+DGM_NS = 'http://schemas.openxmlformats.org/drawingml/2006/diagram'
+DSP_NS = 'http://schemas.microsoft.com/office/drawing/2008/diagram'
+A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+
+
+def o12_data(drawing_rel, tag):
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<dgm:dataModel xmlns:dgm="%s" xmlns:a="%s">'
+        '<dgm:ptLst><dgm:pt modelId="{5743A57A-0000-4000-8000-000000000001}" '
+        'type="doc"><dgm:prSet loTypeId="urn:microsoft.com/office/officeart/'
+        '2005/8/layout/default" loCatId="list" qsTypeId="urn:microsoft.com/'
+        'office/officeart/2005/8/quickstyle/simple1" qsCatId="simple" '
+        'csTypeId="urn:microsoft.com/office/officeart/2005/8/colors/colorful1" '
+        'csCatId="colorful"/></dgm:pt></dgm:ptLst>'
+        '<dgm:cxnLst/><dgm:bg/><dgm:whole/><dgm:extLst>'
+        '<a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram">'
+        '<dsp:dataModelExt xmlns:dsp="%s" relId="%s" minVer="http://schemas.'
+        'openxmlformats.org/drawingml/2006/diagram"/>'
+        '</a:ext></dgm:extLst><!--%s--></dgm:dataModel>\n'
+        % (DGM_NS, A_NS, DSP_NS, drawing_rel, tag))
+
+
+def o12_shape(model, x, y, cx, cy, prst, fill, text):
+    # Beta (model 2) deliberately omits the run-level solidFill and relies
+    # on dsp:style/a:fontRef, which is how real diagram caches usually carry
+    # the text color.
+    textfill = ('' if model == 2 else
+                '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>')
+    return (
+        '<dsp:sp modelId="{5743A57A-0000-4000-8000-%012d}">'
+        '<dsp:nvSpPr><dsp:cNvPr id="%d" name="shape%d"/><dsp:cNvSpPr/>'
+        '</dsp:nvSpPr><dsp:spPr>'
+        '<a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm>'
+        '<a:prstGeom prst="%s"><a:avLst/></a:prstGeom>'
+        '<a:solidFill><a:srgbClr val="%s"/></a:solidFill>'
+        '<a:ln w="12700"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>'
+        '</a:ln></dsp:spPr>'
+        '<dsp:style><a:fontRef idx="minor"><a:srgbClr val="FFFFFF"/>'
+        '</a:fontRef></dsp:style>'
+        '<dsp:txBody><a:bodyPr anchor="ctr" lIns="45720" tIns="22860" '
+        'rIns="45720" bIns="22860"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
+        '<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="1400" b="1">'
+        '%s</a:rPr>'
+        '<a:t>%s</a:t></a:r></a:p></dsp:txBody>'
+        '</dsp:sp>'
+        % (model, model, model, x, y, cx, cy, prst, fill, textfill, text))
+
+
+def o12_cxnsp(model, x, y, cx, cy, fill):
+    return (
+        '<dsp:cxnSp modelId="{5743A57A-0000-4000-8000-%012d}">'
+        '<dsp:nvCxnSpPr><dsp:cNvPr id="%d" name="connector%d"/>'
+        '<dsp:cNvCxnSpPr/></dsp:nvCxnSpPr><dsp:spPr>'
+        '<a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm>'
+        '<a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom>'
+        '<a:ln w="19050"><a:solidFill><a:srgbClr val="%s"/></a:solidFill>'
+        '</a:ln></dsp:spPr></dsp:cxnSp>'
+        % (model, model, model, x, y, cx, cy, fill))
+
+
+def o12_drawing(shapes, tag):
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<dsp:drawing xmlns:dgm="%s" xmlns:dsp="%s" xmlns:a="%s">'
+        '<dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/>'
+        '<dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>%s'
+        '</dsp:spTree><!--%s--></dsp:drawing>\n'
+        % (DGM_NS, DSP_NS, A_NS, shapes, tag))
+
+
+o12_shapes1 = (
+    o12_shape(1, 91440, 182880, 800100, 914400, 'roundRect', '4472C4', 'Alpha')
+    + o12_shape(2, 971550, 182880, 800100, 914400, 'roundRect', '70AD47', 'Beta')
+    + o12_shape(3, 1851660, 182880, 800100, 914400, 'roundRect', 'ED7D31', 'Gamma'))
+o12_shapes2 = (
+    o12_cxnsp(6, 914400, 502920, 457200, 182880, '4472C4')
+    + o12_shape(4, 457200, 137160, 914400, 914400, 'ellipse', '5B9BD5', 'North')
+    + o12_shape(5, 1371600, 319440, 914400, 548640, 'chevron', 'FFC000', 'South'))
+
+o12_inline = (
+    '<w:p><w:r><w:t>before smartart</w:t></w:r>'
+    '<w:r><w:drawing>'
+    '<wp:inline distT="0" distB="0" distL="0" distR="0">'
+    '<wp:extent cx="2743200" cy="1371600"/>'
+    '<wp:docPr id="51" name="inline smartart"/>'
+    '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/>'
+    '</wp:cNvGraphicFramePr>'
+    '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/'
+    'drawingml/2006/diagram">'
+    '<dgm:relIds r:dm="rIdDgmData1" r:lo="rIdDgmLayout1" '
+    'r:qs="rIdDgmQs1" r:cs="rIdDgmCs1"/>'
+    '</a:graphicData></a:graphic>'
+    '</wp:inline></w:drawing></w:r>'
+    '<w:r><w:t>after inline</w:t></w:r></w:p>\n')
+
+o12_anchor = (
+    '<w:p><w:r><w:drawing>'
+    '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" '
+    'allowOverlap="0" layoutInCell="1" locked="0" behindDoc="0" '
+    'relativeHeight="0">'
+    '<wp:simplePos x="0" y="0"/>'
+    '<wp:positionH relativeFrom="column"><wp:posOffset>914400</wp:posOffset>'
+    '</wp:positionH>'
+    '<wp:positionV relativeFrom="paragraph"><wp:posOffset>1828800</wp:posOffset>'
+    '</wp:positionV>'
+    '<wp:extent cx="2743200" cy="1371600"/>'
+    '<wp:effectExtent l="0" t="0" r="0" b="0"/>'
+    '<wp:wrapSquare wrapText="bothSides"/>'
+    '<wp:docPr id="52" name="anchored smartart"/>'
+    '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/>'
+    '</wp:cNvGraphicFramePr>'
+    '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/'
+    'drawingml/2006/diagram">'
+    '<dgm:relIds r:dm="rIdDgmData2" r:lo="rIdDgmLayout2" '
+    'r:qs="rIdDgmQs2" r:cs="rIdDgmCs2"/>'
+    '</a:graphicData></a:graphic>'
+    '</wp:anchor></w:drawing></w:r></w:p>\n'
+    '<w:p><w:r><w:t>tail</w:t></w:r></w:p>\n<w:sectPr/>\n')
+
+o12_data_rels_tmpl = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+    'relationships"><Relationship Id="%s" Type="http://schemas.microsoft.com/'
+    'office/2007/relationships/diagramDrawing" Target="%s"/></Relationships>\n')
+
+make_docx(
+    os.path.join(OUT, 'o12_smartart.docx'),
+    o12_inline + o12_anchor,
+    [('rIdDgmData1', REL + 'diagramData', 'diagrams/data1.xml'),
+     ('rIdDgmLayout1', REL + 'diagramLayout', 'diagrams/layout1.xml'),
+     ('rIdDgmQs1', REL + 'diagramQuickStyle', 'diagrams/qs1.xml'),
+     ('rIdDgmCs1', REL + 'diagramColors', 'diagrams/cs1.xml'),
+     ('rIdDgmData2', REL + 'diagramData', 'diagrams/data2.xml'),
+     ('rIdDgmLayout2', REL + 'diagramLayout', 'diagrams/layout1.xml'),
+     ('rIdDgmQs2', REL + 'diagramQuickStyle', 'diagrams/qs1.xml'),
+     ('rIdDgmCs2', REL + 'diagramColors', 'diagrams/cs1.xml')],
+    [('word/diagrams/data1.xml', o12_data('rIdDraw1', 'data-one-verbatim')),
+     ('word/diagrams/data2.xml', o12_data('rIdDraw2', 'data-two-verbatim')),
+     ('word/diagrams/layout1.xml', '<?xml version="1.0"?>\n<dgm:layoutDef '
+      'xmlns:dgm="%s"><!--layout-verbatim--></dgm:layoutDef>\n' % DGM_NS),
+     ('word/diagrams/qs1.xml', '<?xml version="1.0"?>\n<dgm:styleDef '
+      'xmlns:dgm="%s"><!--style-verbatim--></dgm:styleDef>\n' % DGM_NS),
+     ('word/diagrams/cs1.xml', '<?xml version="1.0"?>\n<dgm:colorsDef '
+      'xmlns:dgm="%s"><!--colors-verbatim--></dgm:colorsDef>\n' % DGM_NS),
+     ('word/diagrams/drawing1.xml', o12_drawing(o12_shapes1, 'drawing-one-verbatim')),
+     ('word/diagrams/drawing2.xml', o12_drawing(o12_shapes2, 'drawing-two-verbatim')),
+     ('word/diagrams/_rels/data1.xml.rels',
+      o12_data_rels_tmpl % ('rIdDraw1', 'drawing1.xml')),
+     ('word/diagrams/_rels/data2.xml.rels',
+      o12_data_rels_tmpl % ('rIdDraw2', 'drawing2.xml'))],
+    content_types=o12_ct)
+
+
 # ==== o08_cs.docx ==========================================================
 
 make_docx(

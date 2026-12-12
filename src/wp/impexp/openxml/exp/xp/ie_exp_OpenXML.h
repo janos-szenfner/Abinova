@@ -192,6 +192,9 @@ public:
 	UT_Error setChart(const char* id, const char* relId, const char* width, const char* height);
 	UT_Error setPositionedChart(const char* id, const char* relId, const char* width, const char* height, const char* xpos, const char* ypos, const char* wrapMode, const char* hposFrom, const char* vposFrom);
 	UT_Error setChartRelation(const char* filename, const char* id);
+	UT_Error setDiagram(const char* id, const char* relAttrs, const char* width, const char* height);
+	UT_Error setPositionedDiagram(const char* id, const char* relAttrs, const char* width, const char* height, const char* xpos, const char* ypos, const char* wrapMode, const char* hposFrom, const char* vposFrom);
+	UT_Error setDiagramRelation(const char* target, const char* id, const char* relType);
 	UT_Error writeImage(const char* filename, const UT_ConstByteBufPtr & data);
 	UT_Error writeChart(const char* filename, const UT_ConstByteBufPtr & data);
 	UT_Error writePackagePart(const char* zipPath, const UT_ConstByteBufPtr & data);

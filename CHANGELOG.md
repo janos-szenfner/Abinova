@@ -15,10 +15,8 @@ responsibility** — see `README.md`.
   with or without a fallback picture) now import as real embedded chart
   objects instead of degrading to `[chart]` text markers. The chart part
   XML is stored verbatim, and any fallback picture is kept as the poster
-  snapshot; SmartArt diagrams still degrade to visible `[diagram]`
-  markers pending their own importer. Rendering parses the cached
-  literals (`c:numLit`/`c:strLit` and the `c:numCache`/`c:strCache`
-  reference caches) — chart type, grouping, title, legend, series
+  snapshot. Rendering parses the cached literals
+  (`c:numLit`/`c:strLit` and the `c:numCache`/`c:strCache` reference caches) — chart type, grouping, title, legend, series
   names/categories/values/colors — and draws bar/column, line, pie,
   scatter and area charts through Cairo (axes, gridlines, legends,
   data-driven colors); unsupported types (radar, stock, surface, 3-D)
@@ -49,6 +47,23 @@ responsibility** — see `README.md`.
   The chart workbook/style/color satellites survive the full
   docx → abw → docx chain for anchored frames as well, and transient
   chart posters are no longer leaked as orphan `word/media` parts.
+- **OOXML SmartArt display and verbatim round-trip** — DOCX diagrams
+  whose data model carries the producer's pre-computed `dsp:drawing`
+  shape cache now render as scalable image posters instead of `[diagram]`
+  markers. Inline diagrams become inline image objects and floating
+  diagrams become positioned frames; the renderer replays the cached
+  DrawingML shapes (common preset geometry, connectors, fills/outlines,
+  theme colors, text formatting/alignment, and `a:fontRef` color) rather
+  than attempting SmartArt layout. The authoritative diagram payload is
+  read-only: data, layout, quick-style, colors, cached drawing, and the
+  data-part relationships are harvested into a manifest and exported
+  byte-for-byte at their original package paths, with `dgm:relIds`
+  graphicFrames and all four document relationships rebuilt. The full
+  docx → abw → docx chain preserves those parts, unmoved anchored
+  diagrams round-trip their original anchor geometry, and the temporary
+  SVG posters are not leaked as orphan `word/media` parts. Diagrams
+  without a usable drawing cache still use the explicit `[diagram]`
+  fallback.
 
 ### Bug fixes
 
@@ -75,9 +90,13 @@ responsibility** — see `README.md`.
   byte-for-byte round-trip tests, OXML09 satellite preservation, OXML10
   literal chart types and OXML11 anchored-frame geometry/native-format
   chains) and by `GR_Chart` parser/renderer and `GR_GtkChartManager`
-  unit tests; end-to-end PDF rendering of real cached-literal charts
-  verified visually. Regression probes also confirmed the caret already
-  skips wholly deleted paragraphs correctly in No Markup view.
+  unit tests; SmartArt display/preservation is pinned by OXML12,
+  including both inline and anchored diagrams, SVG poster content,
+  verbatim satellite bytes, orphan-poster rejection, and the native
+  format chain. End-to-end PDF rendering of cached-literal charts and
+  both SmartArt fixture diagrams was verified visually. Regression
+  probes also confirmed the caret already skips wholly deleted
+  paragraphs correctly in No Markup view.
 
 ## [4.1.1] — 2026-12-07
 
