@@ -135,6 +135,8 @@ private:
 
     void _insertEmbeddedImage(PT_AttrPropIndex api);
 
+    void _insertOdfChart(PT_AttrPropIndex api);
+
     void _insertMath(PT_AttrPropIndex api);
 
     // Tracked-change export: piece-table revision marks become

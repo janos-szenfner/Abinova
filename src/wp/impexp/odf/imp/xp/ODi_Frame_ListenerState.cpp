@@ -491,9 +491,12 @@ void ODi_Frame_ListenerState::_drawObject (const gchar** ppAtts,
     UT_ASSERT_HARMLESS(pChar);
 
     int pto_Type = -1;
-    if (!m_rAbiData.addObjectDataItem(dataId, ppAtts, pto_Type)) {
-        // Not a MathML subdocument (chart, spreadsheet, OLE payload,
-        // flat-doc inline content or unreadable stream). Emit nothing:
+    std::string chartManifest;
+    std::string chartObjectPath;
+    if (!m_rAbiData.addObjectDataItem(dataId, ppAtts, pto_Type,
+                                      &chartManifest, &chartObjectPath)) {
+        // Not a supported MathML/chart subdocument (spreadsheet, OLE
+        // payload, flat-doc inline content or unreadable stream). Emit nothing:
         // a sibling <draw:image> carries the ObjectReplacements
         // preview and _drawImage will import it like any other image.
         // In flat documents a following <math:math> child still goes
@@ -527,11 +530,27 @@ void ODi_Frame_ListenerState::_drawObject (const gchar** ppAtts,
         std::string propsBuffer =
             UT_std_string_sprintf("width:%s; height:%s", pWidth, pHeight);
 
+        if (!chartManifest.empty())
+        {
+            propsBuffer += "; embed-type:chart; chart-format:odf; chart-manifest:";
+            propsBuffer += chartManifest;
+            propsBuffer += "; odf-object-path:";
+            propsBuffer += chartObjectPath;
+            /* embed objects stand on the baseline; making the ascent the
+             * whole frame height preserves the ODF frame extent exactly */
+            propsBuffer += "; ascent:";
+            propsBuffer += pHeight;
+            propsBuffer += "; descent:0in";
+        }
         PP_PropertyVector attribs = {
             "props", propsBuffer,
-            "dataid", dataId.c_str(),
-            "latexid", extraID
+            "dataid", dataId.c_str()
         };
+        if (pto_Type == PTO_Math)
+        {
+            attribs.push_back("latexid");
+            attribs.push_back(extraID);
+        }
         if (!m_pAbiDocument->appendObject (static_cast<PTObjectType>(pto_Type), attribs)) {
             UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);
         }
@@ -572,15 +591,28 @@ void ODi_Frame_ListenerState::_drawObject (const gchar** ppAtts,
         }
 
         PP_PropertyVector atts = {
-            "dataid", dataId.c_str(),
-            "latexid", extraID
+            "dataid", dataId.c_str()
         };
+        if (pto_Type == PTO_Math)
+        {
+            atts.push_back("latexid");
+            atts.push_back(extraID);
+        }
+        if (!chartManifest.empty())
+        {
+            std::string chartProps = "embed-type:chart; chart-format:odf; chart-manifest:";
+            chartProps += chartManifest;
+            chartProps += "; odf-object-path:";
+            chartProps += chartObjectPath;
+            atts.push_back("props");
+            atts.push_back(chartProps);
+        }
         if (!m_pAbiDocument->appendObject (static_cast<PTObjectType>(pto_Type), atts)) {
             UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);
         }
     }
 
-    // The object resolved to real math - any sibling <draw:image> is
+    // The object resolved to real math or a chart - any sibling <draw:image> is
     // only the ObjectReplacements preview and must not become a
     // second image. This also covers a producer that wrote the
     // preview before the object.

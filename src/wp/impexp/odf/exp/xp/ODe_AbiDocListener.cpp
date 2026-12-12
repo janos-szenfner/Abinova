@@ -47,6 +47,7 @@
 #include "px_CR_Object.h"
 #include "ut_mbtowc.h"
 #include "ut_locale.h"
+#include "ut_path.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -161,11 +162,16 @@ bool ODe_AbiDocListener::populate(fl_ContainerLayout* /*sfh*/,
                 
             case PTO_Embed:
                 {
-                    //TODO: we may want to save the actual chart xml one day,
-                    // but saving the image will do for now
                     _closeSpan();
                     _closeField();
-                    _insertEmbeddedImage(api);
+                    const PP_AttrProp* pEmbedAP = nullptr;
+                    const gchar* szChartFormat = nullptr;
+                    if (m_pDocument->getAttrProp(api, &pEmbedAP) && pEmbedAP &&
+                        pEmbedAP->getProperty("chart-format", szChartFormat) &&
+                        szChartFormat && !strcmp(szChartFormat, "odf"))
+                        _insertOdfChart(api);
+                    else
+                        _insertEmbeddedImage(api);
                     return true;
                 }
                 
@@ -1604,6 +1610,33 @@ void ODe_AbiDocListener::_insertEmbeddedImage(PT_AttrPropIndex api) {
 }
 
 
+void ODe_AbiDocListener::_insertOdfChart(PT_AttrPropIndex api) {
+    const gchar* szDataID =
+        _getObjectKey(api, static_cast<const gchar*>("dataid"));
+    UT_return_if_fail(szDataID && *szDataID);
+
+    const PP_AttrProp* pAP = nullptr;
+    if (!m_pDocument->getAttrProp(api, &pAP) || !pAP)
+        return;
+
+    const gchar* szObjectPath = nullptr;
+    std::string objectPath;
+    if (pAP->getProperty("odf-object-path", szObjectPath) &&
+        szObjectPath && *szObjectPath)
+        objectPath = szObjectPath;
+    else
+        objectPath = std::string("Object_") + UT_sanitizeFileName(szDataID);
+    while (objectPath.compare(0, 2, "./") == 0)
+        objectPath.erase(0, 2);
+    while (!objectPath.empty() && objectPath.back() == '/')
+        objectPath.pop_back();
+    UT_return_if_fail(!objectPath.empty());
+
+    _openSpan(api);
+    m_pCurrentImpl->insertOdfChart(objectPath.c_str(), pAP);
+    _closeSpan();
+}
+
 /**
  * 
  */
@@ -1625,7 +1658,19 @@ void ODe_AbiDocListener::_insertMath(PT_AttrPropIndex api) {
 
     UT_return_if_fail(!sMathML.empty());
 
-    UT_UCS4String buf = sMathML.utf8_str();
+    std::string mathText = sMathML.utf8_str();
+    size_t xmlStart = mathText.find_first_not_of(" \t\r\n");
+    if (xmlStart != std::string::npos &&
+        mathText.compare(xmlStart, 5, "<?xml") == 0)
+    {
+        size_t endDecl = mathText.find("?>", xmlStart);
+        if (endDecl != std::string::npos)
+            mathText.erase(0, endDecl + 2);
+    }
+    xmlStart = mathText.find_first_not_of(" \t\r\n");
+    const bool alreadyPrefixed = xmlStart != std::string::npos &&
+        mathText.compare(xmlStart, 6, "<math:") == 0;
+    UT_UCS4String buf = mathText.c_str();
     UT_UTF8String output = "";
 
     const PP_AttrProp * pAP = nullptr;
@@ -1699,18 +1744,26 @@ void ODe_AbiDocListener::_insertMath(PT_AttrPropIndex api) {
     }
     output += ">";
 
-    for (UT_uint32 i = 0; i < buf.length(); i++) {
-        if (buf[i] == '<') {
-            if (((i + 1) < buf.length()) && (buf[i+1] == '/')) {
-                output += "</math:";
-                i++; // skip the '/'
-            } else if ((i + 1) < buf.length()) {
-                output += "<math:";
-            } else {
-                UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);
-            }
-        } else {
+    if (alreadyPrefixed)
+    {
+        for (UT_uint32 i = 0; i < buf.length(); i++)
             output += buf[i];
+    }
+    else
+    {
+        for (UT_uint32 i = 0; i < buf.length(); i++) {
+            if (buf[i] == '<') {
+                if (((i + 1) < buf.length()) && (buf[i+1] == '/')) {
+                    output += "</math:";
+                    i++; // skip the '/'
+                } else if ((i + 1) < buf.length()) {
+                    output += "<math:";
+                } else {
+                    UT_ASSERT_HARMLESS(UT_SHOULD_NOT_HAPPEN);
+                }
+            } else {
+                output += buf[i];
+            }
         }
     }
     output += "</draw:object></draw:frame>";

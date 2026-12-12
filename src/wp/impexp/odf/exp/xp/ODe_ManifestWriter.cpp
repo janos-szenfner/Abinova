@@ -31,12 +31,14 @@
 #include <set>
 #include <string>
 #include <vector>
+#include <cstring>
 
 // Class definition include
 #include "ODe_ManifestWriter.h"
  
 // Internal includes
 #include "ODe_Common.h"
+#include "ODe_PicturesWriter.h"
 #include <boost/algorithm/string.hpp>
 
 /**
@@ -122,10 +124,33 @@ bool ODe_ManifestWriter::writeManifest(PD_Document* pDoc, GsfOutfile* pODT)
     
     ODe_writeToStream (manifest, preamble, G_N_ELEMENTS(preamble));
 
+    std::set< std::string > pathsAlreadyWritten;
+    for (const std::string& objectPath :
+         ODe_PicturesWriter::odfChartObjectPaths(pDoc))
+    {
+        if (!pathsAlreadyWritten.insert(objectPath).second)
+            continue;
+        name = " <manifest:file-entry manifest:media-type=\""
+            "application/vnd.oasis.opendocument.chart\" manifest:full-path=\"" +
+            objectPath + "\"/>\n";
+        ODe_gsf_output_write(manifest, name.size(),
+                             reinterpret_cast<const guint8 *>(name.c_str()));
+    }
+    for (const auto& objectFile :
+         ODe_PicturesWriter::odfChartObjectFiles(pDoc))
+    {
+        if (!pathsAlreadyWritten.insert(objectFile.first).second)
+            continue;
+        name = " <manifest:file-entry manifest:media-type=\"" +
+            objectFile.second + "\" manifest:full-path=\"" +
+            objectFile.first + "\"/>\n";
+        ODe_gsf_output_write(manifest, name.size(),
+                             reinterpret_cast<const guint8 *>(name.c_str()));
+    }
+
     const char* szName;
     std::string mimeType;
     UT_ConstByteBufPtr pByteBuf;
-    std::set< std::string > pathsAlreadyWritten;
     
     for (UT_uint32 k = 0;
          (pDoc->enumDataItems(k,
@@ -134,7 +159,20 @@ bool ODe_ManifestWriter::writeManifest(PD_Document* pDoc, GsfOutfile* pODT)
                               pByteBuf,
                               &mimeType)); k++) {
                                 
-        if (!mimeType.empty()) {
+        bool chartInternal = false;
+        if (szName)
+        {
+            chartInternal =
+                !strncmp(szName, "chartpkg-obj-chart-", 19) ||
+                !strncmp(szName, "chartsub-obj-chart-", 19) ||
+                !strncmp(szName, "chartrels-obj-chart-", 20) ||
+                (!strncmp(szName, "obj-chart-", 10) &&
+                 mimeType.find("chart") != std::string::npos);
+        }
+        if (!mimeType.empty() &&
+            mimeType != "application/vnd.abinova.chartpkg+xml" &&
+            mimeType != "application/vnd.abinova.odfchart+xml" &&
+            !chartInternal) {
 
             // szName is a document-controlled data-item id; sanitize
             // so the manifest path matches the (sanitized) zip member

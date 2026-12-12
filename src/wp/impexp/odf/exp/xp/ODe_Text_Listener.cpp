@@ -1117,6 +1117,54 @@ void ODe_Text_Listener::insertInlinedImage(const gchar* pImageName,
 }
 
 
+void ODe_Text_Listener::insertOdfChart(const gchar* pObjectPath,
+                                       const PP_AttrProp* pAP)
+{
+    UT_return_if_fail(pObjectPath && *pObjectPath && pAP);
+
+    ODe_Style_Style* pStyle = new ODe_Style_Style();
+    pStyle->setFamily("graphic");
+    pStyle->setWrap("run-through");
+    pStyle->setRunThrough("foreground");
+    pStyle->setVerticalPos("top");
+    pStyle->setVerticalRel("baseline");
+    pStyle->setParentStyleName("Graphics");
+    if (!m_rStyles.getGraphicsStyle("Graphics")) {
+        ODe_Style_Style* pGraphicsStyle = new ODe_Style_Style();
+        pGraphicsStyle->setStyleName("Graphics");
+        pGraphicsStyle->setFamily("graphic");
+        m_rStyles.addGraphicsStyle(pGraphicsStyle);
+    }
+    m_rAutomatiStyles.storeGraphicStyle(pStyle);
+
+    UT_UTF8String output = "<draw:frame text:anchor-type=\"as-char\"";
+    UT_UTF8String str;
+    UT_UTF8String_sprintf(str, "%u", m_zIndex);
+    ODe_writeAttribute(output, "draw:z-index", str);
+    ODe_writeAttribute(output, "draw:style-name", pStyle->getName());
+
+    const gchar* pValue = nullptr;
+    if (pAP->getProperty("width", pValue) && pValue)
+        ODe_writeAttribute(output, "svg:width", pValue);
+    if (pAP->getProperty("height", pValue) && pValue)
+        ODe_writeAttribute(output, "svg:height", pValue);
+
+    gchar* uriEscaped = g_uri_escape_string(pObjectPath, "/", TRUE);
+    std::string href = "./";
+    href += uriEscaped ? uriEscaped : pObjectPath;
+    if (uriEscaped)
+        g_free(uriEscaped);
+    href += "/";
+    UT_UTF8String escaped = href.c_str();
+    escaped.escapeXML();
+    output += "><draw:object xlink:href=\"";
+    output += escaped.utf8_str();
+    output += "\" xlink:type=\"simple\" xlink:show=\"embed\""
+              " xlink:actuate=\"onLoad\"/></draw:frame>";
+    ODe_writeUTF8String(_contentSink(), output);
+}
+
+
 void ODe_Text_Listener::insertPositionedImage(const gchar* pImageName,
                                                  const PP_AttrProp* pAP)
 {

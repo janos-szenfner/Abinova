@@ -29,10 +29,16 @@
 #include "ie_impGraphic.h"
 #include "fg_GraphicRaster.h"
 #include "ie_math_convert.h"
+#include "ut_xml.h"
+
+#include <libxml/parser.h>
+#include <libxml/tree.h>
 
 // External includes
 #include <glib-object.h>
 #include <string.h>
+
+#include <algorithm>
 
 /**
  * Returns true when the stream's XML document element is a MathML
@@ -129,6 +135,73 @@ static bool s_streamIsMathML(const UT_ByteBuf& buf)
     const std::string local =
         (colon == std::string::npos) ? name : name.substr(colon + 1);
     return local == "math";
+}
+
+static bool s_node_is_ns(xmlNode* n, const char* local, const char* nsuri)
+{
+    return n && n->type == XML_ELEMENT_NODE && n->ns && n->ns->href &&
+        !strcmp(reinterpret_cast<const char*>(n->name), local) &&
+        !strcmp(reinterpret_cast<const char*>(n->ns->href), nsuri);
+}
+
+static xmlNode* s_find_chart_element(xmlNode* n)
+{
+    static const char* chartNs =
+        "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
+    for (; n; n = n->next)
+    {
+        if (s_node_is_ns(n, "chart", chartNs))
+            return n;
+        if (xmlNode* hit = s_find_chart_element(n->children))
+            return hit;
+    }
+    return nullptr;
+}
+
+/* Embedded charts are full ODF chart subdocuments whose body is
+ * office:chart.  Sniffing the parsed element tree avoids mistaking an
+ * embedded text/spreadsheet object that merely mentions charts for the
+ * chart object itself. */
+static bool s_streamIsODFChart(const UT_ByteBuf& buf)
+{
+    if (!buf.getLength())
+        return false;
+    UT_XML_UntrustedParseScope untrusted;
+    xmlDoc* doc = xmlReadMemory(reinterpret_cast<const char*>(buf.getPointer(0)),
+                                static_cast<int>(buf.getLength()), "object.xml",
+                                nullptr, XML_PARSE_NONET | XML_PARSE_NOERROR |
+                                XML_PARSE_NOWARNING);
+    if (!doc)
+        return false;
+    xmlNode* root = xmlDocGetRootElement(doc);
+    bool ok = s_find_chart_element(root ? root->children : nullptr) != nullptr;
+    xmlFreeDoc(doc);
+    return ok;
+}
+
+static void s_xml_escape_attr(const std::string& in, std::string& out)
+{
+    for (char ch : in)
+    {
+        switch (ch)
+        {
+        case '&': out += "&amp;"; break;
+        case '<': out += "&lt;"; break;
+        case '"': out += "&quot;"; break;
+        default: out += ch;
+        }
+    }
+}
+
+static std::string s_mime_for_object_part(const std::string& path)
+{
+    const size_t dot = path.find_last_of('.');
+    const std::string ext = dot == std::string::npos ? "" : path.substr(dot);
+    if (ext == ".xml") return "text/xml";
+    if (ext == ".png") return "image/png";
+    if (ext == ".jpg" || ext == ".jpeg") return "image/jpeg";
+    if (ext == ".svg") return "image/svg+xml";
+    return "application/octet-stream";
 }
 
 /**
@@ -274,7 +347,8 @@ bool ODi_Abi_Data::addImageDataItemFromBuffer(UT_String& rDataId, const UT_ByteB
  * @param rDataId Receives the id that has been given to the added data item.
  * @param ppAtts The attributes of a <draw:image> element.
  */
-bool ODi_Abi_Data::addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, int& pto_Type) {
+bool ODi_Abi_Data::addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, int& pto_Type,
+                                     std::string* chartManifest, std::string* objectPath) {
 
     const gchar* pHRef = UT_getAttribute ("xlink:href", ppAtts);
     UT_return_val_if_fail(pHRef,false);
@@ -292,10 +366,10 @@ bool ODi_Abi_Data::addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, i
 
     const std::string id = m_href_to_id[pHRef];
     if (!id.empty()) {
-        // This object was already added.
-        // Use the existing data item id.
-        rDataId = id;
-        return true;
+        /* A repeated object reference cannot share the first embed object:
+         * the caller would otherwise create another object run without a
+         * valid object type. Fall back to its replacement image instead. */
+        return false;
     }
 
     _splitDirectoryAndFileName(pHRef, dirName, fileName);
@@ -321,14 +395,80 @@ bool ODi_Abi_Data::addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, i
         return false;
     }
 
-    // Embedded objects are only claimed as math when the stream is
-    // really a MathML subdocument. Charts, spreadsheets, OLE payloads
+    const bool isChart = s_streamIsODFChart(*object_buf);
+    // Embedded objects are claimed as math or charts only when the
+    // stream really is that subdocument kind. Spreadsheets, OLE payloads
     // and other object kinds are rejected here so the caller can fall
     // back to the ObjectReplacements preview image instead of creating
-    // a corrupt math item.
-    if (!s_streamIsMathML(*object_buf)) {
-        UT_DEBUGMSG(("ODT import: %s is not a MathML object, using preview\n", pHRef));
+    // a corrupt item.
+    if (!isChart && !s_streamIsMathML(*object_buf)) {
+        UT_DEBUGMSG(("ODT import: %s is not a MathML/chart object, using preview\n", pHRef));
         return false;
+    }
+
+    if (isChart)
+    {
+        const UT_uint32 chartUID = m_pAbiDocument->getUID(UT_UniqueId::Image);
+        UT_String_sprintf(rDataId, "obj-chart-%u", chartUID);
+
+        if (!m_pAbiDocument->createDataItem(rDataId.c_str(), false, object_buf,
+                                            "application/vnd.abinova.odfchart+xml",
+                                            nullptr))
+            return false;
+
+        std::vector<std::pair<std::string, UT_ByteBufPtr>> parts;
+        GsfInfile* chartDir = GSF_INFILE(gsf_infile_child_by_name(
+            m_pGsfInfile, dirName.c_str()));
+        if (chartDir)
+        {
+            _collectObjectParts(chartDir, "", parts);
+            g_object_unref(chartDir);
+        }
+        std::string manifest =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<chartpkg format=\"odf\" object-path=\"";
+        std::string objPath = dirName.c_str();
+        objPath += "/";
+        s_xml_escape_attr(objPath, manifest);
+        manifest += "\">";
+        size_t count = 0;
+        for (const auto& part : parts)
+        {
+            if (part.first == fileName.c_str())
+                continue; // content.xml is the primary chart data item
+            std::string subID = "chartsub-" + std::string(rDataId.c_str()) +
+                "-" + std::to_string(count);
+            if (!m_pAbiDocument->createDataItem(subID.c_str(), false, part.second,
+                                                s_mime_for_object_part(part.first),
+                                                nullptr))
+                continue;
+            manifest += "<part path=\"";
+            s_xml_escape_attr(part.first, manifest);
+            manifest += "\" dataid=\"";
+            manifest += subID;
+            manifest += "\"/>";
+            ++count;
+        }
+        manifest += "</chartpkg>";
+        UT_ByteBufPtr manBuf(new UT_ByteBuf);
+        manBuf->append(reinterpret_cast<const UT_Byte*>(manifest.c_str()),
+                       static_cast<UT_uint32>(manifest.size()));
+        std::string manID = "chartpkg-" + std::string(rDataId.c_str());
+        if (m_pAbiDocument->createDataItem(manID.c_str(), false, manBuf,
+                                           "application/vnd.abinova.chartpkg+xml",
+                                           nullptr))
+        {
+            if (chartManifest)
+                *chartManifest = manID;
+            if (objectPath)
+                *objectPath = objPath;
+        }
+
+        UT_DebugOnly<href_id_map_t::iterator> iter = m_href_to_id
+            .insert(m_href_to_id.begin(),
+                href_id_map_t::value_type(pHRef, rDataId.c_str()));
+        UT_ASSERT(static_cast<href_id_map_t::iterator>(iter) != m_href_to_id.end());
+        pto_Type = PTO_Embed;
+        return true;
     }
 
     // Get a new, unique, ID.
@@ -377,6 +517,61 @@ bool ODi_Abi_Data::addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, i
 }
 
 
+bool ODi_Abi_Data::_collectObjectParts(
+    GsfInfile* dir, const std::string& prefix,
+    std::vector<std::pair<std::string, UT_ByteBufPtr>>& parts)
+{
+    if (!dir || parts.size() >= 256)
+        return false;
+    const int count = gsf_infile_num_children(dir);
+    for (int i = 0; i < count; ++i)
+    {
+        GsfInput* child = gsf_infile_child_by_index(dir, i);
+        if (!child)
+            continue;
+        const char* nm = gsf_input_name(child);
+        if (!nm || !*nm || strchr(nm, '/') || !strcmp(nm, ".."))
+        {
+            g_object_unref(child);
+            continue;
+        }
+        std::string rel = prefix + nm;
+        bool isDir = GSF_IS_INFILE(child) && gsf_input_size(child) == 0;
+        if (isDir)
+        {
+            _collectObjectParts(GSF_INFILE(child), rel + "/", parts);
+            g_object_unref(child);
+            continue;
+        }
+        if (gsf_input_size(child) > UT_MAX_ARCHIVE_MEMBER_SIZE)
+        {
+            g_object_unref(child);
+            continue;
+        }
+        UT_ByteBufPtr buf(new UT_ByteBuf);
+        static const size_t chunkSize = 4096;
+        bool ok = true;
+        while (gsf_input_remaining(child) > 0)
+        {
+            size_t len = std::min<size_t>(gsf_input_remaining(child), chunkSize);
+            guint8 const* data = gsf_input_read(child, len, nullptr);
+            if (!data)
+            {
+                ok = false;
+                break;
+            }
+            buf->append(static_cast<const UT_Byte*>(data),
+                        static_cast<UT_uint32>(len));
+        }
+        g_object_unref(child);
+        if (ok)
+            parts.push_back({rel, buf});
+        if (parts.size() >= 256)
+            break;
+    }
+    return true;
+}
+
 /**
  * Code from Dom Lachowicz and/or Robert Staudinger.
  */
@@ -422,7 +617,10 @@ UT_Error ODi_Abi_Data::_loadStream (GsfInfile* oo,
  * subdirectory name ("ObjectReplacements") and file name ("Object 1").
  */
 void ODi_Abi_Data::_splitDirectoryAndFileName(const gchar* pHRef, UT_String& dirName, UT_String& fileName) const {
-    UT_String href = pHRef;
+    gchar* unescaped = g_uri_unescape_string(pHRef, "/");
+    UT_String href = unescaped ? unescaped : pHRef;
+    if (unescaped)
+        g_free(unescaped);
 
     int iStart;
     // Get the directory name

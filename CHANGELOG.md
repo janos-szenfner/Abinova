@@ -64,9 +64,34 @@ responsibility** — see `README.md`.
   SVG posters are not leaked as orphan `word/media` parts. Diagrams
   without a usable drawing cache still use the explicit `[diagram]`
   fallback.
+- **ODF chart display and verbatim object round-trip** — embedded
+  `chart:chart` objects in text documents now import as read-only chart
+  objects instead of object-replacement bitmaps. The chart parser reads
+  the embedded local table and cell-range references for bar/column,
+  line, pie/circle, scatter, and area charts, including title, legend,
+  categories, series names, and values; unsupported chart classes retain
+  the explicit placeholder renderer. Explicit frame extents are honored
+  for chart embeds. Export writes the embedded object as a real
+  `draw:object` again, preserves its complete object directory
+  byte-for-byte (including `content.xml` and satellite files such as
+  `styles.xml`), and restores the correct chart media-type entry in the
+  ODF manifest. The complete ODT → ABWN → ODT chain preserves those
+  bytes, and chart payload data items are not leaked as synthetic
+  `Pictures/` entries. ODF chart support currently uses the chart
+  object's local cached table; external spreadsheet links are preserved
+  verbatim but are not recalculated.
 
 ### Bug fixes
 
+- **Chart frames keep their document-specified extents** — assigning the
+  chart-label font no longer makes embed layout treat the object as
+  font-resized and discard its explicit width/height. This applies to both
+  OOXML and ODF chart frames.
+- **ODF formula re-export no longer corrupts prefixed MathML** — embedded
+  formula streams that already use the standard `math:` prefix are no
+  longer prefixed a second time, and their XML declaration is stripped
+  before embedding the formula in `content.xml`, making the exported
+  document re-importable.
 - **Accept/reject of a tracked change advances to the next change** —
   the accept/reject commands now tail-call the revision navigation, so
   reviewing a long document no longer requires manually re-finding the
@@ -93,8 +118,10 @@ responsibility** — see `README.md`.
   unit tests; SmartArt display/preservation is pinned by OXML12,
   including both inline and anchored diagrams, SVG poster content,
   verbatim satellite bytes, orphan-poster rejection, and the native
-  format chain. End-to-end PDF rendering of cached-literal charts and
-  both SmartArt fixture diagrams was verified visually. Regression
+  format chain. ODF04 pins chart parsing, direct ODT round-trip, and
+  the ODT → ABWN → ODT object-byte chain. End-to-end PDF rendering of
+  cached-literal charts, both SmartArt fixture diagrams, and a real ODF
+  bar chart was verified visually. Regression
   probes also confirmed the caret already skips wholly deleted
   paragraphs correctly in No Markup view.
 

@@ -773,10 +773,54 @@ MATHML = (
     '<math:math xmlns:math="http://www.w3.org/1998/Math/MathML">'
     '<math:mrow><math:mi>x</math:mi><math:mo>+</math:mo><math:mn>1'
     '</math:mn></math:mrow></math:math>\n')
+def odf_cell(value=None, text=''):
+    if value is None:
+        return ('<table:table-cell office:value-type="string"><text:p>'
+                + text + '</text:p></table:table-cell>')
+    return ('<table:table-cell office:value-type="float" office:value="'
+            + str(value) + '"><text:p>' + str(value)
+            + '</text:p></table:table-cell>')
+
+
+def odf_row(*cells):
+    return '<table:table-row>' + ''.join(cells) + '</table:table-row>'
+
+
 CHART_DOC = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
-    '<office:document xmlns:office="urn:oasis:names:tc:opendocument:'
-    'xmlns:office:1.0" office:version="1.2"/>\n')
+    '<office:document-content '
+    'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+    'xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0" '
+    'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+    'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+    'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" '
+    'xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.2">'
+    '<office:body><office:chart>'
+    '<chart:chart svg:width="3.2in" svg:height="2.0in" '
+    'chart:class="chart:bar">'
+    '<chart:title><text:p>Regional Sales</text:p></chart:title>'
+    '<chart:legend chart:legend-position="end"/>'
+    '<chart:plot-area chart:data-source-has-labels="both">'
+    '<chart:axis chart:dimension="x" chart:name="primary-x">'
+    '<chart:categories table:cell-range-address="local-table.$A$2:.$A$4"/>'
+    '</chart:axis>'
+    '<chart:axis chart:dimension="y" chart:name="primary-y"/>'
+    '<chart:series chart:class="chart:bar" '
+    'chart:values-cell-range-address="local-table.$B$2:.$B$4" '
+    'chart:label-cell-address="local-table.$B$1"/>'
+    '<chart:series chart:class="chart:bar" '
+    'chart:values-cell-range-address="local-table.$C$2:.$C$4" '
+    'chart:label-cell-address="local-table.$C$1"/>'
+    '</chart:plot-area>'
+    '<table:table table:name="local-table">'
+    '<table:table-column table:number-columns-repeated="3"/>'
+    + odf_row(odf_cell(None, ''), odf_cell(None, 'North'), odf_cell(None, 'South'))
+    + odf_row(odf_cell(None, 'Q1'), odf_cell(10), odf_cell(14))
+    + odf_row(odf_cell(None, 'Q2'), odf_cell(12), odf_cell(11))
+    + odf_row(odf_cell(None, 'Q3'), odf_cell(16), odf_cell(18))
+    + '</table:table>'
+    '</chart:chart></office:chart></office:body>'
+    '</office:document-content>\n')
 ODT_CONTENT = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
     '<office:document-content '
@@ -801,7 +845,7 @@ ODT_CONTENT = (
     '</draw:frame></text:p>\n'
     '<text:p text:style-name="Standard">Chart: '
     '<draw:frame draw:style-name="fr1" text:anchor-type="as-char" '
-    'svg:width="1.2in" svg:height="0.5in">'
+    'svg:width="3.2in" svg:height="2.0in">'
     '<draw:object xlink:href="./Object2/"/>'
     '<draw:image xlink:href="ObjectReplacements/preview2.png"/>'
     '</draw:frame></text:p>\n'
@@ -838,6 +882,11 @@ with zipfile.ZipFile(odt_path, 'w') as z:
     z.writestr('Object1/content.xml', MATHML,
                compress_type=zipfile.ZIP_DEFLATED)
     z.writestr('Object2/content.xml', CHART_DOC,
+               compress_type=zipfile.ZIP_DEFLATED)
+    z.writestr('Object2/styles.xml',
+               '<?xml version="1.0" encoding="UTF-8"?>\n'
+               '<office:document-styles xmlns:office="urn:oasis:names:tc:'
+               'opendocument:xmlns:office:1.0" office:version="1.2"/>\n',
                compress_type=zipfile.ZIP_DEFLATED)
     z.writestr('ObjectReplacements/preview1.png', PNG_GREEN,
                compress_type=zipfile.ZIP_DEFLATED)

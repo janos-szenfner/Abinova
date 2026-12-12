@@ -1124,9 +1124,9 @@ TFTEST_MAIN("ODF01 object sniffing: math vs preview fallback")
 	TFPASS(abwn.find("<math ") != std::string::npos);
 	TFPASS(abwn.find("MathLatex") != std::string::npos);
 	TFPASS(abwn.find("application/mathml+xml") != std::string::npos);
-	// exactly one real image data item: the chart preview (the math
-	// object's own preview is suppressed — would be a second one)
-	TFPASSEQ(count_of(abwn, "mime-type=\"image/png\""), 1u);
+	// no object-replacement bitmap survives: the math and chart objects
+	// both import as real objects, so their previews are only fallbacks
+	TFPASSEQ(count_of(abwn, "mime-type=\"image/png\""), 0u);
 	doc->unref();
 }
 
@@ -1188,6 +1188,135 @@ TFTEST_MAIN("ODF03 tracked changes export emits changed-regions")
 	TFPASS(content.find("changed-region") != std::string::npos);
 	TFPASS(content.find("office:change-info") != std::string::npos);
 	TFPASS(content.find("Alice Author") != std::string::npos);
+}
+
+// ------------------------------------------------------------------
+// ODF04: embedded chart objects import as chart embeds, renderable
+// through GR_Chart, and their object package parts round-trip verbatim
+// ------------------------------------------------------------------
+TFTEST_MAIN("ODF04 chart object import render and round-trip")
+{
+	std::string srcdoc;
+	TFPASS(TF_Test::ensure_test_data("/test/wp/tst04/o01_objects.odt", srcdoc));
+	std::string wantChart, wantStyles;
+	TFPASS(zip_member(srcdoc.c_str() + 7, "Object2/content.xml", wantChart));
+	TFPASS(zip_member(srcdoc.c_str() + 7, "Object2/styles.xml", wantStyles));
+
+	GR_Chart parsed;
+	TFPASS(parsed.parse(wantChart.c_str(), wantChart.size()));
+	TFPASS(parsed.type == GR_ChartType::Bar);
+	TFPASS(parsed.title == "Regional Sales");
+	TFPASSEQ(parsed.series.size(), 2u);
+	if (parsed.series.size() == 2)
+	{
+		TFPASS(parsed.series[0].name == "North");
+		TFPASS(parsed.series[1].name == "South");
+		TFPASSEQ(parsed.series[0].values.size(), 3u);
+		if (parsed.series[0].values.size() == 3)
+		{
+			TFPASS(parsed.series[0].values[0] == 10.0);
+			TFPASS(parsed.series[0].values[2] == 16.0);
+		}
+		TFPASSEQ(parsed.series[0].categories.size(), 3u);
+		if (parsed.series[0].categories.size() == 3)
+			TFPASS(parsed.series[0].categories[1] == "Q2");
+	}
+
+	PD_Document *doc = import_file("/test/wp/tst04/o01_objects.odt");
+	TFPASS(doc);
+	if (!doc)
+		return;
+	std::string abwn;
+	TFPASS(export_abwn(doc, abwn));
+	TFPASS(abwn.find("<embed") != std::string::npos);
+	TFPASS(abwn.find("embed-type:chart") != std::string::npos);
+	TFPASS(abwn.find("obj-chart-") != std::string::npos);
+	TFPASS(abwn.find("chartpkg-obj-chart-") != std::string::npos);
+	TFPASS(abwn.find("width:3.2in") != std::string::npos);
+	TFPASS(abwn.find("height:2.0in") != std::string::npos);
+	TFPASS(abwn.find("ascent:2.0in") != std::string::npos);
+	/* the object replacement bitmap is only a preview: it must not
+	 * become the chart itself */
+	TFPASS(abwn.find("preview2.png") == std::string::npos);
+
+	std::vector<unsigned char> odt;
+	TFPASS(export_mem(doc, ".odt", odt));
+	doc->unref();
+	if (odt.empty())
+		return;
+	std::string tmp = std::string("/tmp/ie_fixtures_odf04_") +
+		std::to_string(::getpid()) + ".odt";
+	FILE * fp = fopen(tmp.c_str(), "wb");
+	TFPASS(fp != nullptr);
+	if (!fp)
+		return;
+	TFPASS(fwrite(odt.data(), 1, odt.size(), fp) == odt.size());
+	fclose(fp);
+
+	std::string content, manifest, gotChart, gotStyles;
+	TFPASS(zip_member(tmp.c_str(), "content.xml", content));
+	TFPASS(zip_member(tmp.c_str(), "META-INF/manifest.xml", manifest));
+	TFPASS(zip_member(tmp.c_str(), "Object2/content.xml", gotChart));
+	TFPASS(zip_member(tmp.c_str(), "Object2/styles.xml", gotStyles));
+	TFPASS(gotChart == wantChart);
+	TFPASS(gotStyles == wantStyles);
+	TFPASS(content.find("<draw:object") != std::string::npos);
+	TFPASS(content.find("Object2") != std::string::npos);
+	TFPASS(manifest.find("Object2/") != std::string::npos);
+	TFPASS(manifest.find("application/vnd.oasis.opendocument.chart") !=
+		   std::string::npos);
+	TFPASS(manifest.find("Object2/content.xml") != std::string::npos);
+	TFPASS(manifest.find("Object2/styles.xml") != std::string::npos);
+
+	PD_Document * doc2 = new PD_Document;
+	bool ok2 = doc2->readFromFile(tmp.c_str(), IEFT_Unknown, nullptr) == UT_OK;
+	TFPASS(ok2);
+	if (ok2)
+	{
+		std::string abwn2;
+		TFPASS(export_abwn(doc2, abwn2));
+		TFPASS(abwn2.find("embed-type:chart") != std::string::npos);
+		TFPASS(abwn2.find("chartpkg-obj-chart-") != std::string::npos);
+	}
+	doc2->unref();
+	unlink(tmp.c_str());
+
+	/* the full native-format chain must retain the chart payload and
+	 * its satellite object files as well as a direct ODT round-trip */
+	std::string abwpath = std::string("/tmp/ie_fixtures_odf04_") +
+		std::to_string(::getpid()) + ".abwn";
+	fp = fopen(abwpath.c_str(), "wb");
+	TFPASS(fp != nullptr);
+	if (!fp)
+		return;
+	TFPASS(fwrite(abwn.data(), 1, abwn.size(), fp) == abwn.size());
+	fclose(fp);
+	PD_Document * doc3 = new PD_Document;
+	bool ok3 = doc3->readFromFile(abwpath.c_str(), IEFT_Unknown, nullptr) == UT_OK;
+	TFPASS(ok3);
+	if (ok3)
+	{
+		std::vector<unsigned char> odt3;
+		TFPASS(export_mem(doc3, ".odt", odt3));
+		if (!odt3.empty())
+		{
+			fp = fopen(tmp.c_str(), "wb");
+			TFPASS(fp != nullptr);
+			if (fp)
+			{
+				TFPASS(fwrite(odt3.data(), 1, odt3.size(), fp) == odt3.size());
+				fclose(fp);
+				std::string gotChart3, gotStyles3;
+				TFPASS(zip_member(tmp.c_str(), "Object2/content.xml", gotChart3));
+				TFPASS(zip_member(tmp.c_str(), "Object2/styles.xml", gotStyles3));
+				TFPASS(gotChart3 == wantChart);
+				TFPASS(gotStyles3 == wantStyles);
+			}
+		}
+	}
+	doc3->unref();
+	unlink(abwpath.c_str());
+	unlink(tmp.c_str());
 }
 
 // ------------------------------------------------------------------

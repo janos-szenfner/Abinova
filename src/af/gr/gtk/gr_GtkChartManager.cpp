@@ -154,7 +154,11 @@ bool GR_GtkChartManager::setFont(UT_sint32 uid, const GR_Font * pFont)
 	UT_return_val_if_fail(it, false);
 	if (pFont && pFont->getFamily() && *pFont->getFamily())
 		it->family = pFont->getFamily();
-	return true;
+	/* The font affects only chart-label rendering, not the embed's
+	 * layout metrics. Returning true here makes fp_EmbedRun treat the
+	 * object as font-resized and ignore explicit width/height frame
+	 * extents. */
+	return false;
 }
 
 void GR_GtkChartManager::setDefaultFontSize(UT_sint32 uid, UT_sint32 iSize)

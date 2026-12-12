@@ -118,6 +118,8 @@ public:
 
     virtual void insertInlinedImage(const gchar* pImageName,
                                     const PP_AttrProp* pAP) override;
+    virtual void insertOdfChart(const gchar* pObjectPath,
+                                const PP_AttrProp* pAP) override;
 
     virtual void insertChangeMark(const UT_UTF8String& rMarkup) override;
     virtual void setChangeCapture(GsfOutput* pStream) override;

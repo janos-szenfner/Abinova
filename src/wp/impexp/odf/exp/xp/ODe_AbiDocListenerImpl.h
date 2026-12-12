@@ -103,6 +103,8 @@ public:
 
     virtual void insertInlinedImage(const gchar* /*pImageName*/,
                                     const PP_AttrProp* /*pAP*/) {}
+    virtual void insertOdfChart(const gchar* /*pObjectPath*/,
+                                const PP_AttrProp* /*pAP*/) {}
 
     /* Tracked-change support: insertChangeMark() emits a raw
      * positional mark (<text:change-start/>, <text:change/>,

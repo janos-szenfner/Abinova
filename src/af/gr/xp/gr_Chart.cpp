@@ -318,6 +318,299 @@ void nice_scale(double minv, double maxv, double & lo, double & hi)
 		hi = lo + step;
 }
 
+const char * kOdfOfficeNs = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+const char * kOdfChartNs = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
+const char * kOdfTableNs = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+
+std::string ns_prop(xmlNodePtr n, const char * nsuri, const char * name)
+{
+	if (!n)
+		return "";
+	xmlChar * v = xmlGetNsProp(n, reinterpret_cast<const xmlChar *>(name),
+							 reinterpret_cast<const xmlChar *>(nsuri));
+	if (!v)
+		return "";
+	std::string out(reinterpret_cast<const char *>(v));
+	xmlFree(v);
+	return out;
+}
+
+bool is_ns_elem(xmlNodePtr n, const char * name, const char * nsuri)
+{
+	return n && n->type == XML_ELEMENT_NODE && n->ns && n->ns->href &&
+		!strcmp(reinterpret_cast<const char *>(n->name), name) &&
+		!strcmp(reinterpret_cast<const char *>(n->ns->href), nsuri);
+}
+
+std::string trim_copy(const std::string & in)
+{
+	size_t b = in.find_first_not_of(" \t\r\n");
+	if (b == std::string::npos)
+		return "";
+	size_t e = in.find_last_not_of(" \t\r\n");
+	return in.substr(b, e - b + 1);
+}
+
+xmlNodePtr find_chart_element(xmlNodePtr n)
+{
+	for (; n; n = n->next)
+	{
+		if (is_ns_elem(n, "chart", kOdfChartNs))
+			return n;
+		if (xmlNodePtr hit = find_chart_element(n->children))
+			return hit;
+	}
+	return nullptr;
+}
+
+struct OdfCell
+{
+	std::string text;
+	double value = NAN;
+	bool numeric = false;
+};
+
+using OdfTable = std::vector<std::vector<OdfCell>>;
+
+int repeat_count(xmlNodePtr n, int fallback = 1)
+{
+	std::string v = ns_prop(n, kOdfTableNs, "number-columns-repeated");
+	if (v.empty())
+		v = ns_prop(n, kOdfTableNs, "number-rows-repeated");
+	int r = v.empty() ? fallback : atoi(v.c_str());
+	return std::max(1, std::min(r, 1024));
+}
+
+void read_odf_table(xmlNodePtr table, OdfTable & out)
+{
+	if (!table)
+		return;
+	for (xmlNodePtr rowNode = table->children; rowNode; rowNode = rowNode->next)
+	{
+		if (!is_ns_elem(rowNode, "table-row", kOdfTableNs))
+			continue;
+		std::vector<OdfCell> row;
+		for (xmlNodePtr cellNode = rowNode->children; cellNode;
+			 cellNode = cellNode->next)
+		{
+			bool covered = is_ns_elem(cellNode, "covered-table-cell", kOdfTableNs);
+			if (!covered && !is_ns_elem(cellNode, "table-cell", kOdfTableNs))
+				continue;
+			OdfCell cell;
+			if (!covered)
+			{
+				cell.text = trim_copy(content(cellNode));
+				std::string vt = ns_prop(cellNode, kOdfOfficeNs, "value-type");
+				std::string vv = ns_prop(cellNode, kOdfOfficeNs, "value");
+				if (!vv.empty() && (vt == "float" || vt == "currency" ||
+								 vt == "percentage"))
+				{
+					char * end = nullptr;
+					double d = g_ascii_strtod(vv.c_str(), &end);
+					if (end && end != vv.c_str())
+					{
+						cell.value = d;
+						cell.numeric = true;
+					}
+				}
+			}
+			int rep = repeat_count(cellNode);
+			for (int i = 0; i < rep && row.size() < 1024; ++i)
+				row.push_back(cell);
+		}
+		int rowRep = repeat_count(rowNode);
+		for (int i = 0; i < rowRep && out.size() < kMaxChartPoints; ++i)
+			out.push_back(row);
+	}
+}
+
+bool parse_cell_refs(const std::string & range, int & c0, int & r0,
+					 int & c1, int & r1)
+{
+	std::vector<std::pair<int, int>> refs;
+	for (size_t i = 0; i < range.size(); ++i)
+	{
+		if (!g_ascii_isalpha(range[i]))
+			continue;
+		size_t j = i;
+		int col = 0;
+		int letters = 0;
+		while (j < range.size() && g_ascii_isalpha(range[j]))
+		{
+			col = col * 26 + (g_ascii_toupper(range[j]) - 'A' + 1);
+			++j;
+			++letters;
+		}
+		if (!letters || letters > 3)
+			continue;
+		if (j < range.size() && range[j] == '$')
+			++j;
+		size_t digits = j;
+		int row = 0;
+		while (j < range.size() && g_ascii_isdigit(range[j]))
+		{
+			row = row * 10 + (range[j] - '0');
+			++j;
+		}
+		if (j == digits || row <= 0)
+			continue;
+		refs.push_back({col - 1, row - 1});
+		i = j;
+		if (refs.size() == 2)
+			break;
+	}
+	if (refs.empty())
+		return false;
+	c0 = refs[0].first;
+	r0 = refs[0].second;
+	c1 = refs.size() > 1 ? refs[1].first : c0;
+	r1 = refs.size() > 1 ? refs[1].second : r0;
+	if (c1 < c0) std::swap(c0, c1);
+	if (r1 < r0) std::swap(r0, r1);
+	return true;
+}
+
+std::vector<OdfCell> extract_odf_range(const OdfTable & table,
+									   const std::string & range)
+{
+	std::vector<OdfCell> out;
+	int c0, r0, c1, r1;
+	if (!parse_cell_refs(range, c0, r0, c1, r1))
+		return out;
+	for (int r = r0; r <= r1 && r < static_cast<int>(table.size()); ++r)
+	{
+		if (r < 0)
+			continue;
+		const auto & row = table[static_cast<size_t>(r)];
+		for (int c = c0; c <= c1 && c < static_cast<int>(row.size()); ++c)
+		{
+			if (c >= 0)
+				out.push_back(row[static_cast<size_t>(c)]);
+		}
+	}
+	return out;
+}
+
+std::string first_range_text(const OdfTable & table, const std::string & range)
+{
+	for (const OdfCell & cell : extract_odf_range(table, range))
+		if (!cell.text.empty())
+			return cell.text;
+	return "";
+}
+
+std::vector<double> range_numbers(const OdfTable & table,
+								  const std::string & range)
+{
+	std::vector<double> out;
+	for (const OdfCell & cell : extract_odf_range(table, range))
+		out.push_back(cell.numeric ? cell.value : NAN);
+	return out;
+}
+
+std::vector<std::string> range_strings(const OdfTable & table,
+									   const std::string & range)
+{
+	std::vector<std::string> out;
+	for (const OdfCell & cell : extract_odf_range(table, range))
+		out.push_back(cell.text);
+	return out;
+}
+
+bool parse_odf_chart(xmlDocPtr doc, GR_Chart & out)
+{
+	xmlNodePtr root = xmlDocGetRootElement(doc);
+	xmlNodePtr chartNode = find_chart_element(root ? root->children : nullptr);
+	if (!chartNode)
+		chartNode = is_ns_elem(root, "chart", kOdfChartNs) ? root : nullptr;
+	if (!chartNode)
+		return false;
+
+	std::string cls = ns_prop(chartNode, kOdfChartNs, "class");
+	if (cls.empty())
+		cls = "chart:bar";
+	out.sourceType = cls;
+	if (cls == "chart:bar")
+		out.type = GR_ChartType::Bar;
+	else if (cls == "chart:line")
+		out.type = GR_ChartType::Line;
+	else if (cls == "chart:circle")
+		out.type = GR_ChartType::Pie;
+	else if (cls == "chart:scatter")
+		out.type = GR_ChartType::Scatter;
+	else if (cls == "chart:area")
+		out.type = GR_ChartType::Area;
+	else
+		out.type = GR_ChartType::Unsupported;
+
+	xmlNodePtr plot = nullptr;
+	xmlNodePtr tableNode = nullptr;
+	for (xmlNodePtr c = chartNode->children; c; c = c->next)
+	{
+		if (is_ns_elem(c, "plot-area", kOdfChartNs) && !plot)
+			plot = c;
+		else if (is_ns_elem(c, "table", kOdfTableNs) && !tableNode)
+			tableNode = c;
+		else if (is_ns_elem(c, "title", kOdfChartNs))
+			out.title = trim_copy(content(c));
+		else if (is_ns_elem(c, "legend", kOdfChartNs))
+		{
+			out.hasLegend = true;
+			std::string lp = ns_prop(c, kOdfChartNs, "legend-position");
+			if (lp == "start") out.legendPos = "l";
+			else if (lp == "top") out.legendPos = "t";
+			else if (lp == "bottom") out.legendPos = "b";
+			else out.legendPos = "r";
+		}
+	}
+	if (!plot)
+		return false;
+
+	OdfTable table;
+	read_odf_table(tableNode, table);
+	std::vector<std::string> sharedCategories;
+	for (xmlNodePtr c = plot->children; c; c = c->next)
+	{
+		if (!is_ns_elem(c, "axis", kOdfChartNs) ||
+			ns_prop(c, kOdfChartNs, "dimension") != "x")
+			continue;
+		for (xmlNodePtr a = c->children; a; a = a->next)
+			if (is_ns_elem(a, "categories", kOdfChartNs))
+			{
+				sharedCategories = range_strings(table,
+					ns_prop(a, kOdfTableNs, "cell-range-address"));
+				break;
+			}
+		if (!sharedCategories.empty())
+			break;
+	}
+
+	for (xmlNodePtr sn = plot->children; sn; sn = sn->next)
+	{
+		if (!is_ns_elem(sn, "series", kOdfChartNs))
+			continue;
+		GR_ChartSeries ser;
+		ser.idx = static_cast<int>(out.series.size());
+		ser.order = ser.idx;
+		ser.name = first_range_text(table,
+			ns_prop(sn, kOdfChartNs, "label-cell-address"));
+		ser.values = range_numbers(table,
+			ns_prop(sn, kOdfChartNs, "values-cell-range-address"));
+		ser.categories = sharedCategories;
+		for (xmlNodePtr d = sn->children; d; d = d->next)
+		{
+			if (!is_ns_elem(d, "domain", kOdfChartNs))
+				continue;
+			std::vector<double> dom = range_numbers(table,
+				ns_prop(d, kOdfTableNs, "cell-range-address"));
+			if (out.type == GR_ChartType::Scatter && ser.xValues.empty())
+				ser.xValues = dom;
+		}
+		out.series.push_back(ser);
+	}
+	return out.type != GR_ChartType::Unsupported;
+}
+
 void chart_type_words(std::string & out)
 {
 	for (size_t i = 0; i < out.size(); ++i)
@@ -372,6 +665,13 @@ bool GR_Chart::parse(const char * xml, size_t len)
 	xmlNodePtr root = xmlDocGetRootElement(doc);
 	if (!is_elem(root, "chartSpace"))
 	{
+		if (is_ns_elem(root, "document", kOdfOfficeNs) ||
+			is_ns_elem(root, "document-content", kOdfOfficeNs))
+		{
+			bool ok = parse_odf_chart(doc, *this);
+			xmlFreeDoc(doc);
+			return ok;
+		}
 		xmlFreeDoc(doc);
 		return false;
 	}

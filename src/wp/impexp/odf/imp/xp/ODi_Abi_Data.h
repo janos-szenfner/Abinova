@@ -27,6 +27,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "ut_types.h"
 #include "ut_bytebuf.h"
@@ -78,13 +79,17 @@ public:
 
     bool addImageDataItemFromBuffer(UT_String& rDataId, const UT_ByteBufPtr& img_buf);
 
-    bool addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, int& pto_Type);
+    bool addObjectDataItem(UT_String& rDataId, const gchar** ppAtts, int& pto_Type,
+                           std::string* chartManifest = nullptr,
+                           std::string* objectPath = nullptr);
 
 private:
 
     bool _createImageDataItem(UT_String& rDataId, const UT_ByteBufPtr& img_buf);
     UT_Error _loadStream(GsfInfile* oo, const char* stream, const UT_ByteBufPtr& buf);
     void _splitDirectoryAndFileName(const gchar* pHRef, UT_String& dirName, UT_String& fileName) const;
+    bool _collectObjectParts(GsfInfile* dir, const std::string& prefix,
+                             std::vector<std::pair<std::string, UT_ByteBufPtr>>& parts);
 
     PD_Document* m_pAbiDocument;
     GsfInfile* m_pGsfInfile;

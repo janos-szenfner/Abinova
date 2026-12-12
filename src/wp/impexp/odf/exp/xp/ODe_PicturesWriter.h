@@ -26,6 +26,12 @@
 #ifndef _ODE_PICTURESWRITER_H_
 #define _ODE_PICTURESWRITER_H_
 
+#include <string>
+#include <vector>
+#include <utility>
+
+#include <gsf/gsf.h>
+
 // Abiword classes
 class PD_Document;
 
@@ -37,6 +43,9 @@ class PD_Document;
 class ODe_PicturesWriter {
 public:
     static bool writePictures(PD_Document* pDoc, GsfOutfile* pODT);
+    static std::vector<std::string> odfChartObjectPaths(PD_Document* pDoc);
+    static std::vector<std::pair<std::string, std::string>>
+        odfChartObjectFiles(PD_Document* pDoc);
 };
 
 #endif //_ODE_PICTURESWRITER_H_
