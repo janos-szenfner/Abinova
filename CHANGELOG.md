@@ -145,6 +145,16 @@ responsibility** — see `README.md`.
   original DOCX scatter natively — a consumer-side limitation).
 ### Bug fixes
 
+- **Justified lines shrink their spaces like Word 2013+** — in
+  compatibility mode 15 a word that barely misses a justified line now
+  stays on it when compressing the line's spaces can absorb the
+  overrun: at most a quarter of the spaces' width in all, and at most
+  0.355 of the word's own width with the space before it, as measured
+  in Word. The compressed line ends at the right edge instead of the
+  word wrapping early, overfull last lines compress too (they still
+  never stretch), and legacy modes never shrink. Left-aligned text and
+  legacy-justified text break exactly as before.
+
 - **ODT thumbnails are real first-page renders** — export now builds a
   parallel print layout over a cairo image surface (the same path PDF
   export uses) and writes a downscaled PNG of the first page, so

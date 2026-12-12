@@ -1742,3 +1742,45 @@ TFTEST_MAIN("TST09 rtf kitchen sink")
 	TFPASS(abwn.find("type=\"meta_title\"") != std::string::npos);
 	doc->unref();
 }
+
+// ------------------------------------------------------------------
+// ABW compat: document-compatibility-mode round-trips through the
+// native format — the mode gate must see mode 14 documents as legacy
+// ------------------------------------------------------------------
+TFTEST_MAIN("ABW document-compatibility-mode round-trips")
+{
+	static const char * tpl =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<abiword template=\"false\" file-format=\"1.1\" version=\"3.0\" "
+		"xml:space=\"preserve\" props=\"document-compatibility-mode:%s\">"
+		"<section><p style=\"Normal\">hello world</p></section></abiword>";
+
+	for (const char * mode : {"14", "15"})
+	{
+		char buf[1024];
+		snprintf(buf, sizeof buf, tpl, mode);
+		std::string tmp = std::string("/tmp/compatmode_") +
+			std::to_string(::getpid()) + "_" + mode + ".abw";
+		FILE * fp = fopen(tmp.c_str(), "wb");
+		TFPASS(fp != nullptr);
+		if (!fp)
+			continue;
+		fwrite(buf, 1, strlen(buf), fp);
+		fclose(fp);
+
+		PD_Document * doc = new PD_Document;
+		bool ok = doc->readFromFile(tmp.c_str(), IEFT_Unknown, nullptr) == UT_OK;
+		TFPASS(ok);
+		if (ok)
+		{
+			const PP_AttrProp * pAP = doc->getAttrProp();
+			TFPASS(pAP != nullptr);
+			const gchar * pszMode = nullptr;
+			bool found = pAP && pAP->getProperty("document-compatibility-mode", pszMode);
+			TFPASS(found);
+			TFPASS(found && pszMode && 0 == strcmp(pszMode, mode));
+		}
+		doc->unref();
+		unlink(tmp.c_str());
+	}
+}

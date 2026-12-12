@@ -60,6 +60,14 @@ struct fp_RunSplitInfo
 	 * word: the left part must render (and reserve room for) a trailing
 	 * discretionary hyphen */
 	bool bHyphen = false;
+	/* controlled-overflow data for justified space shrinking: the
+	 * first break opportunity beyond the width budget and the widths
+	 * up to and past it, plus the width of a space in this run.
+	 * iNextOffset stays -1 when the scan never passed the budget. */
+	UT_sint32 iNextOffset = -1;
+	UT_sint32 iNextLeftWidth = 0;
+	UT_sint32 iNextRightWidth = 0;
+	UT_sint32 iSpaceWidth = 0;
 };
 
 // TODO The break type is not used. Is it put here looking forward,

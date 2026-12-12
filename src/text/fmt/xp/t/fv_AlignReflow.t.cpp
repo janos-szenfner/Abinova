@@ -2087,3 +2087,128 @@ TFTEST_MAIN("legacy compatibility mode never shrinks spaces")
 	LineGeom after = ar_measure(l);
 	TFPASS(std::abs(after.w - nat.w) <= AR_TOL);
 }
+
+namespace {
+
+/* words on the first line of a justified/left block, measured by
+ * spaces in the extracted line text */
+int ar_lineWords(fp_Line * l, std::string &textOut)
+{
+	textOut = ar_lineText(l);
+	int words = 0;
+	for (char c : textOut)
+		if (c == ' ')
+			++words;
+	return words;
+}
+
+struct ShrinkScene
+{
+	int words = 0;
+	int lines = 0;
+	UT_sint32 width = 0;
+	UT_sint32 trail = 0;
+	UT_sint32 avail = 0;
+};
+
+bool ar_scene(AlignView &hv, const char *margin, const char *align,
+			  const char *compatMode, ShrinkScene &sc)
+{
+	std::string text;
+	for (int i = 0; i < 60; ++i)
+		text += "aaaa bbbb cccc dddd ";
+	if (!hv.load(text))
+		return false;
+	if (!hv.view)
+		return false;
+	if (compatMode)
+		hv.doc->setProperties({"document-compatibility-mode", compatMode});
+	FV_View * v = hv.view;
+	v->setPoint(2);
+	fl_BlockLayout * bl = v->getBlockAtPosition(2);
+	if (!bl)
+		return false;
+	if (!v->setBlockFormat({
+		"margin-right", margin,
+		"text-align", align,
+	}))
+		return false;
+	hv.layout->formatAll();
+	std::vector<fp_Line *> lines = ar_blockLines(bl);
+	if (lines.empty())
+		return false;
+	std::string t0;
+	sc.words = ar_lineWords(lines[0], t0);
+	sc.lines = static_cast<int>(lines.size());
+	LineGeom g = ar_measure(lines[0]);
+	sc.width = g.w;
+	sc.trail = g.trail;
+	sc.avail = lines[0]->getAvailableWidth();
+	return true;
+}
+
+}
+
+TFTEST_MAIN("justified lines shrink to fit one more word in modern mode")
+{
+	/* sweep column widths: legacy-justified, left-aligned modern and
+	 * left-aligned legacy must break identically everywhere (no
+	 * shrinking outside modern justification); modern-justified may
+	 * only ever fit MORE words, never fewer; and the shrink window
+	 * must actually engage for some widths */
+	bool sawShrink = false;
+	for (double marg = 2.0; marg < 6.0; marg += 0.4)
+	{
+		char buf[32];
+		snprintf(buf, sizeof buf, "%.2fin", marg);
+
+		ShrinkScene j14, j15, l14, l15;
+		{
+			AlignView hv;
+			TFPASS(ar_scene(hv, buf, "justify", "14", j14));
+		}
+		{
+			AlignView hv;
+			TFPASS(ar_scene(hv, buf, "justify", "15", j15));
+		}
+		{
+			AlignView hv;
+			TFPASS(ar_scene(hv, buf, "left", "14", l14));
+		}
+		{
+			AlignView hv;
+			TFPASS(ar_scene(hv, buf, "left", "15", l15));
+		}
+
+		TFPASS(j14.words == l14.words);
+		TFPASS(j14.words == l15.words);
+		TFPASS(j15.words >= j14.words);
+		if (j15.words > j14.words)
+			sawShrink = true;
+	}
+	TFPASS(sawShrink);
+}
+
+TFTEST_MAIN("a shrunk line compresses back inside the column")
+{
+	/* margin 3.80in is inside the shrink window for this text: the
+	 * modern-justified first line keeps one more word than legacy,
+	 * and negative justification then compresses its spaces so the
+	 * laid-out line ends at the right edge instead of overflowing */
+	ShrinkScene j14, j15;
+	{
+		AlignView hv;
+		TFPASS(ar_scene(hv, "3.80in", "justify", "14", j14));
+	}
+	{
+		AlignView hv;
+		TFPASS(ar_scene(hv, "3.80in", "justify", "15", j15));
+	}
+	TFPASS(j15.words > j14.words);
+
+	/* content width (less trailing spaces, which hang) sits within
+	 * a small tolerance of the available width — the spaces absorbed
+	 * the overrun rather than the text sticking out past the edge */
+	UT_sint32 content = j15.width - j15.trail;
+	TFPASS(std::abs(content - j15.avail) <= 30);
+}

@@ -137,34 +137,37 @@ void fb_Alignment_justify::initialize(fp_Line *pLine)
 	// a line ending in a manual line break is stretched like a wrapped
 	// one; a line ending in a page or column break plays last line, as
 	// in Word
-	if (!pLine->isLastLineInBlock()
+	const bool bJustifyLine = !pLine->isLastLineInBlock()
 		&& !pLine->containsForcedPageBreak()
-		&& !pLine->containsForcedColumnBreak())
-	{
-		UT_sint32 iWidth = pLine->calculateWidthOfLine() - pLine->calculateWidthOfTrailingSpaces();
+		&& !pLine->containsForcedColumnBreak();
 
-		m_iExtraWidth = pLine->getAvailableWidth() - iWidth;
+	UT_sint32 iWidth = pLine->calculateWidthOfLine() - pLine->calculateWidthOfTrailingSpaces();
+	UT_sint32 iExtra = pLine->getAvailableWidth() - iWidth;
+
+	if (bJustifyLine)
+	{
+		m_iExtraWidth = iExtra;
 
 		xxx_UT_DEBUGMSG(("fb_Alignment_justify::initialize (0x%x), iWidth %d, m_iExtraWidth %d\n",this,iWidth,m_iExtraWidth));
 		pLine->justify(m_iExtraWidth);
-
-		if(pLine->getBlock()->getDominantDirection() == UT_BIDI_RTL)
-		{
-			m_iStartPosition = pLine->getLeftThick() + pLine->getAvailableWidth();
-		}
-		else
-		{
-		  m_iStartPosition = pLine->getLeftThick();
-		}
 	}
-	else if(pLine->getBlock()->getDominantDirection() == UT_BIDI_RTL) //this is RTL block, the last line behaves as if right-justified
+	else if(iExtra < 0)
 	{
-	    m_iStartPosition = pLine->getLeftThick() + pLine->getAvailableWidth();
+		/* the last line never stretches — but in Word 2013+ an
+		 * overfull one still compresses its spaces, since the
+		 * controlled-overflow break decisions apply to it exactly as
+		 * to any other line; justify() itself vetoes the negative
+		 * amount in legacy modes */
+		pLine->justify(iExtra);
+	}
+
+	if(pLine->getBlock()->getDominantDirection() == UT_BIDI_RTL)
+	{
+		m_iStartPosition = pLine->getLeftThick() + pLine->getAvailableWidth();
 	}
 	else
 	{
-	    xxx_UT_DEBUGMSG(("Justified block, last line, left justified\n"));
-	    m_iStartPosition = pLine->getLeftThick();
+		m_iStartPosition = pLine->getLeftThick();
 	}
 }
 

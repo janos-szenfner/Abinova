@@ -961,6 +961,8 @@ bool	fp_TextRun::findMaxLeftFitSplitPoint(UT_sint32 iMaxLeftWidth, fp_RunSplitIn
 		iRightWidth -= iCW2;
 
 		UT_UCS4Char c = text.getChar();
+		if(c == UCS_SPACE)
+			si.iSpaceWidth = iCW2;
 		bool bCanBreak = false;
 		// GR_Graphics::canBreak can be expensive, so we only call it
 		// when necessary
@@ -988,6 +990,14 @@ bool	fp_TextRun::findMaxLeftFitSplitPoint(UT_sint32 iMaxLeftWidth, fp_RunSplitIn
 			}
 			else
 			{
+				/* first break opportunity beyond the budget — the end
+				 * of the word a justified line might still shrink in */
+				if(si.iNextOffset == -1)
+				{
+					si.iNextOffset = i + offset;
+					si.iNextLeftWidth = iLeftWidth;
+					si.iNextRightWidth = iRightWidth;
+				}
 				// Ignore trailing space when chosing break points
 				if(c == UCS_SPACE)
 				{
@@ -1082,7 +1092,15 @@ bool	fp_TextRun::findMaxLeftFitSplitPoint(UT_sint32 iMaxLeftWidth, fp_RunSplitIn
 			bUse = (siHyph.iLeftWidth > si.iLeftWidth) &&
 				((iMaxLeftWidth - si.iLeftWidth) > iHyphZone);
 		if (bUse)
+		{
+			/* keep the controlled-overflow data of the real scan —
+			 * the hyphen candidate never scanned past the budget */
+			siHyph.iNextOffset = si.iNextOffset;
+			siHyph.iNextLeftWidth = si.iNextLeftWidth;
+			siHyph.iNextRightWidth = si.iNextRightWidth;
+			siHyph.iSpaceWidth = si.iSpaceWidth;
 			si = siHyph;
+		}
 	}
 
 	if ((si.iOffset == -1) || (si.iLeftWidth == getWidth()))

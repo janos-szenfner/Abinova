@@ -31,6 +31,8 @@
 #include "ut_assert.h"
 #include "ut_debugmsg.h"
 #include "ut_string.h"
+#include "pd_Document.h"
+#include "pd_Iterator.h"
 
 fb_LineBreaker::fb_LineBreaker()
 :
@@ -427,6 +429,115 @@ UT_sint32 fb_LineBreaker::_moveBackToFirstNonBlankData(fp_Run *pCurrentRun, fp_R
 }
 
 
+
+/* Word 2013+ justified space shrinking: when the fitting split inside
+ * the offending run would push a word to the next line, test whether
+ * keeping everything up to the next break opportunity overruns the
+ * line by little enough that compressing the line's spaces absorbs
+ * it — at most a quarter of the spaces' width in total, and at most
+ * 0.355 of the word's own width with the space before it, as measured
+ * in Word. When both limits hold, the split is rewritten to the next
+ * opportunity: the line ends after the word, overfull, and negative
+ * justification compresses its spaces. Anything even slightly
+ * off-model (unjustified block, legacy compatibility mode, no room
+ * data, the word reaching the run boundary) leaves the split
+ * untouched, so the fallback is exactly the old behavior. */
+static void s_shrinkWordOntoLine(fp_Run *pOffendingRun,
+								 fp_RunSplitInfo &splitInfo,
+								 fp_Run *pFirstRunToKeep,
+								 UT_sint32 iWorkingLineWidth,
+								 UT_sint32 iMaxLineWidth)
+{
+	if(splitInfo.iNextOffset == -1 ||
+	   splitInfo.iNextLeftWidth <= splitInfo.iLeftWidth ||
+	   splitInfo.iSpaceWidth <= 0)
+	{
+		return;
+	}
+
+	fl_BlockLayout *pBlock = pOffendingRun ? pOffendingRun->getBlock() : nullptr;
+	if(!pBlock ||
+	   !pBlock->getAlignment() ||
+	   pBlock->getAlignment()->getType() != FB_ALIGNMENT_JUSTIFY ||
+	   !fl_useWord2013Layout(pBlock->getDocument()))
+	{
+		return;
+	}
+
+	/* the extension must stay strictly inside the offending run —
+	 * a word reaching the run boundary is the run-boundary case,
+	 * which follows the ordinary path */
+	const UT_sint32 iRunEnd =
+		static_cast<UT_sint32>(pOffendingRun->getBlockOffset()) +
+		static_cast<UT_sint32>(pOffendingRun->getLength()) - 1;
+	if(splitInfo.iNextOffset >= iRunEnd)
+	{
+		return;
+	}
+
+	const UT_sint32 iOverrun =
+		splitInfo.iNextLeftWidth - (iMaxLineWidth - iWorkingLineWidth);
+	if(iOverrun <= 0)
+	{
+		return;
+	}
+
+	/* count the spaces the finished line would justify over: every
+	 * space from the first kept run to the extended end, less the
+	 * trailing run of spaces hanging past the margin */
+	UT_sint32 iSpaceCount = 0;
+	if(pFirstRunToKeep)
+	{
+		UT_sint32 iTotalSpaces = 0;
+		UT_sint32 iTrailing = 0;
+		const UT_uint32 iPosStart =
+			pFirstRunToKeep->getBlockOffset() + fl_BLOCK_STRUX_OFFSET;
+		const UT_uint32 iPosEnd =
+			splitInfo.iNextOffset + fl_BLOCK_STRUX_OFFSET;
+		PD_StruxIterator text(pBlock->getStruxDocHandle(), iPosStart);
+		while(text.getStatus() == UTIter_OK &&
+			  text.getPosition() <= iPosEnd)
+		{
+			if(text.getChar() == UCS_SPACE)
+			{
+				++iTotalSpaces;
+				++iTrailing;
+			}
+			else
+			{
+				iTrailing = 0;
+			}
+			++text;
+		}
+		iSpaceCount = iTotalSpaces - iTrailing;
+	}
+	if(iSpaceCount <= 0)
+	{
+		return;
+	}
+
+	/* a quarter of the spaces' width in all, uniform per space */
+	if(iOverrun > iSpaceCount * splitInfo.iSpaceWidth / 4)
+	{
+		return;
+	}
+
+	/* and at most 0.355 of the word's width with the space before it */
+	const double dWordCap =
+		0.355 * static_cast<double>(
+			(splitInfo.iNextLeftWidth - splitInfo.iLeftWidth) +
+			splitInfo.iSpaceWidth);
+	if(static_cast<double>(iOverrun) > dWordCap)
+	{
+		return;
+	}
+
+	splitInfo.iOffset = splitInfo.iNextOffset;
+	splitInfo.iLeftWidth = splitInfo.iNextLeftWidth;
+	splitInfo.iRightWidth = splitInfo.iNextRightWidth;
+	splitInfo.bHyphen = false;
+}
+
 bool fb_LineBreaker::_splitAtOrBeforeThisRun(fp_Run *pCurrentRun, UT_sint32 iTrailSpace)
 {
 
@@ -455,6 +566,8 @@ bool fb_LineBreaker::_splitAtOrBeforeThisRun(fp_Run *pCurrentRun, UT_sint32 iTra
 	bool bFoundSplit = pOffendingRun->findMaxLeftFitSplitPoint(m_iMaxLineWidth - m_iWorkingLineWidth, splitInfo);
 	if (bFoundSplit)
 	{
+		s_shrinkWordOntoLine(pOffendingRun, splitInfo, m_pFirstRunToKeep,
+							 m_iWorkingLineWidth, m_iMaxLineWidth);
 		UT_ASSERT(pOffendingRun->getType() == FPRUN_TEXT);
 		pRunToSplit = static_cast<fp_TextRun*>(pOffendingRun);
 		xxx_UT_DEBUGMSG(("FOund split ! final width for this line %d \n",m_iWorkingLineWidth+splitInfo.iLeftWidth));
