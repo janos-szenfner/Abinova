@@ -69,6 +69,7 @@ enum AP_Dialog_Id: uint16_t
 	AP_DIALOG_ID_FORMAT_FOOTNOTES,
 	AP_DIALOG_ID_FORMAT_TOC,
 	AP_DIALOG_ID_LATEX, /*Insert and modify a latex based equation */
+	AP_DIALOG_ID_CHART, /* edit chart data in its source form */
 	AP_DIALOG_ID_ANNOTATION_PREVIEW,
 	AP_DIALOG_ID_BORDER_SHADING,
 	AP_DIALOG_ID_RDF_QUERY,

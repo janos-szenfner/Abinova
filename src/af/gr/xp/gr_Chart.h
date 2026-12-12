@@ -54,6 +54,20 @@ public:
 	 *  empty string for unsupported or empty chart types. */
 	std::string serialize() const;
 
+	/*! Human-editable line-based source form of the chart model — the
+	 *  chart equivalent of editing an equation as its LaTeX source.
+	 *  One key per line: type/horizontal/title/grouping/legend/
+	 *  categories, then one "series: name: v1, v2, v3" line per series
+	 *  (scatter x values after a pipe), optionally followed by
+	 *  series-color/point-color lines applying to the most recent
+	 *  series.  Commas separate values and cannot be escaped. */
+	std::string toSourceText() const;
+	/*! Parse the source form back into the model, replacing the
+	 *  current contents.  Returns false when no usable series data
+	 *  is present; unknown keys are ignored so newer files stay
+	 *  readable. */
+	bool parseSourceText(const std::string & text);
+
 	bool hasData() const;
 	bool isSupported() const;
 	const char * typeName() const;

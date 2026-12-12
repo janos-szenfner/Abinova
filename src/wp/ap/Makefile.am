@@ -75,6 +75,8 @@ libap_la_SOURCES = \
 	xp/ap_Dialog_InsertHyperlink.h \
 	xp/ap_Dialog_InsertTable.cpp \
 	xp/ap_Dialog_InsertTable.h \
+	xp/ap_Dialog_Chart.cpp \
+	xp/ap_Dialog_Chart.h \
 	xp/ap_Dialog_Latex.cpp \
 	xp/ap_Dialog_Latex.h \
 	xp/ap_Dialog_ListRevisions.cpp \
@@ -338,6 +340,8 @@ libap_la_SOURCES += \
 	gtk/ap_UnixDialog_InsertHyperlink.h \
 	gtk/ap_UnixDialog_InsertTable.cpp \
 	gtk/ap_UnixDialog_InsertTable.h \
+	gtk/ap_UnixDialog_Chart.cpp \
+	gtk/ap_UnixDialog_Chart.h \
 	gtk/ap_UnixDialog_Latex.cpp \
 	gtk/ap_UnixDialog_Latex.h \
 	gtk/ap_UnixDialog_ListRevisions.cpp \

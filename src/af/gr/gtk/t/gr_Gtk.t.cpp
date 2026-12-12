@@ -792,6 +792,85 @@ TFTEST_MAIN("GR_Chart serialize round-trips the model")
 	TFPASS(radar.serialize().empty());
 }
 
+TFTEST_MAIN("GR_Chart source text round-trips the model")
+{
+	GR_Chart chart;
+	chart.type = GR_ChartType::Bar;
+	chart.title = "Revenue";
+	chart.grouping = "clustered";
+	chart.hasLegend = true;
+	chart.legendPos = "b";
+	chart.barHorizontal = true;
+	GR_ChartSeries s1;
+	s1.name = "North";
+	s1.categories = {"Q1", "Q2", "Q3"};
+	s1.values = {10.0, 13.5, 16.0};
+	s1.color = "4472C4";
+	chart.series = {s1};
+
+	std::string src = chart.toSourceText();
+	TFPASS(src.find("type: bar") != std::string::npos);
+	TFPASS(src.find("horizontal: yes") != std::string::npos);
+	TFPASS(src.find("title: Revenue") != std::string::npos);
+	TFPASS(src.find("legend: bottom") != std::string::npos);
+	TFPASS(src.find("categories: Q1, Q2, Q3") != std::string::npos);
+	TFPASS(src.find("series: North: 10, 13.5, 16") != std::string::npos);
+	TFPASS(src.find("series-color: 4472C4") != std::string::npos);
+	/* clustered is the bar default and is not written out */
+	TFPASS(src.find("grouping") == std::string::npos);
+
+	GR_Chart back;
+	TFPASS(back.parseSourceText(src));
+	TFPASS(back.type == GR_ChartType::Bar);
+	TFPASS(back.barHorizontal);
+	TFPASS(back.title == "Revenue");
+	TFPASS(back.legendPos == "b");
+	TFPASSEQ(back.series.size(), 1u);
+	TFPASS(back.series[0].name == "North");
+	TFPASS(back.series[0].color == "4472C4");
+	TFPASSEQ(back.series[0].values.size(), 3u);
+	TFPASS(back.series[0].values[1] == 13.5);
+	TFPASSEQ(back.series[0].categories.size(), 3u);
+	TFPASS(back.series[0].categories[0] == "Q1");
+
+	/* the source form feeds straight into the XML serializer */
+	std::string xml = back.serialize();
+	TFPASS(!xml.empty());
+	GR_Chart rt;
+	TFPASS(rt.parse(xml.c_str(), xml.size()));
+	TFPASS(rt.series[0].values[2] == 16.0);
+	TFPASS(rt.barHorizontal);
+
+	/* scatter x values survive the pipe form; point colors survive */
+	GR_Chart pie;
+	pie.type = GR_ChartType::Pie;
+	GR_ChartSeries ps;
+	ps.name = "split";
+	ps.values = {30.0, 50.0, 20.0};
+	ps.pointColors[1] = "FF0000";
+	pie.series = {ps};
+	src = pie.toSourceText();
+	TFPASS(src.find("point-color: 1 FF0000") != std::string::npos);
+	TFPASS(back.parseSourceText(src));
+	TFPASS(back.series[0].pointColors.count(1) == 1);
+
+	std::string scat =
+		"type: scatter\n"
+		"series: xy: 4, 5.5, 6 | 1, 2, 3\n";
+	TFPASS(back.parseSourceText(scat));
+	TFPASS(back.type == GR_ChartType::Scatter);
+	TFPASSEQ(back.series[0].xValues.size(), 3u);
+	TFPASS(back.series[0].xValues[2] == 3.0);
+	TFPASS(back.series[0].values[1] == 5.5);
+
+	/* legend off and missing data are handled */
+	TFPASS(back.parseSourceText("type: line\nlegend: off\nseries: s: 1, 2\n"));
+	TFPASS(!back.hasLegend);
+	TFPASS(back.type == GR_ChartType::Line);
+	TFPASS(!back.parseSourceText("type: bar\ntitle: no data\n"));
+	TFPASS(!back.parseSourceText(""));
+}
+
 TFTEST_MAIN("GR_Chart renders cached bar data")
 {
 	GR_Chart chart;
@@ -874,7 +953,9 @@ TFTEST_MAIN("GR_GtkChartManager")
 	TFPASS(mgr.getWidth(uid) == 5 * UT_LAYOUT_RESOLUTION);
 	TFPASS(mgr.getAscent(uid) == 3 * UT_LAYOUT_RESOLUTION);
 	TFPASS(mgr.getDescent(uid) == 0);
-	TFPASS(mgr.setFont(uid, nullptr));
+	/* setFont deliberately reports no font resize so positioned chart
+	 * frames keep their explicit width/height extents (W-a87aabb8) */
+	TFPASS(!mgr.setFont(uid, nullptr));
 	mgr.setDefaultFontSize(uid, 12);
 
 	UT_Rect empty(0, 0, 0, 0);

@@ -1000,6 +1000,250 @@ std::string GR_Chart::serialize() const
 	return out;
 }
 
+namespace {
+
+std::vector<std::string> split_csv(const std::string & in)
+{
+	std::vector<std::string> out;
+	size_t start = 0;
+	while (start <= in.size())
+	{
+		size_t hit = in.find(',', start);
+		std::string tok = hit == std::string::npos
+			? in.substr(start) : in.substr(start, hit - start);
+		out.push_back(trim_copy(tok));
+		if (hit == std::string::npos)
+			break;
+		start = hit + 1;
+	}
+	return out;
+}
+
+std::vector<double> parse_csv_nums(const std::string & in)
+{
+	std::vector<double> out;
+	for (const std::string & tok : split_csv(in))
+	{
+		if (tok.empty())
+		{
+			out.push_back(NAN);
+			continue;
+		}
+		char * end = nullptr;
+		double v = g_ascii_strtod(tok.c_str(), &end);
+		out.push_back(end && end != tok.c_str() ? v : NAN);
+	}
+	return out;
+}
+
+void append_csv_nums(std::string & out, const std::vector<double> & vals)
+{
+	for (size_t i = 0; i < vals.size(); ++i)
+	{
+		if (i)
+			out += ", ";
+		if (std::isfinite(vals[i]))
+			out += fmt_num(vals[i]);
+	}
+}
+
+} // anonymous namespace
+
+std::string GR_Chart::toSourceText() const
+{
+	std::string out = "type: ";
+	switch (type)
+	{
+	case GR_ChartType::Bar: out += "bar"; break;
+	case GR_ChartType::Line: out += "line"; break;
+	case GR_ChartType::Pie: out += "pie"; break;
+	case GR_ChartType::Scatter: out += "scatter"; break;
+	case GR_ChartType::Area: out += "area"; break;
+	default: out += "bar"; break;
+	}
+	out += "\n";
+	if (barHorizontal)
+		out += "horizontal: yes\n";
+	if (!title.empty())
+	{
+		out += "title: ";
+		out += title;
+		out += "\n";
+	}
+	const char * dflt = type == GR_ChartType::Bar ? "clustered" : "standard";
+	if (!grouping.empty() && grouping != dflt)
+	{
+		out += "grouping: ";
+		out += grouping;
+		out += "\n";
+	}
+	out += "legend: ";
+	out += hasLegend ? (legendPos == "l" ? "left" : legendPos == "t" ? "top" :
+		legendPos == "b" ? "bottom" : "right") : "off";
+	out += "\n";
+
+	/* shared category labels come from the first series that has any */
+	for (const auto & ser : series)
+	{
+		if (ser.categories.empty())
+			continue;
+		out += "categories:";
+		for (size_t i = 0; i < ser.categories.size(); ++i)
+		{
+			out += i ? ", " : " ";
+			out += ser.categories[i];
+		}
+		out += "\n";
+		break;
+	}
+
+	for (const auto & ser : series)
+	{
+		out += "series: ";
+		out += ser.name;
+		out += ":";
+		if (!ser.values.empty())
+		{
+			out += " ";
+			append_csv_nums(out, ser.values);
+		}
+		if (!ser.xValues.empty())
+		{
+			out += " | ";
+			append_csv_nums(out, ser.xValues);
+		}
+		out += "\n";
+		if (valid_color(ser.color))
+		{
+			out += "series-color: ";
+			out += ser.color;
+			out += "\n";
+		}
+		for (const auto & pc : ser.pointColors)
+		{
+			if (!valid_color(pc.second))
+				continue;
+			out += "point-color: ";
+			out += std::to_string(pc.first);
+			out += " ";
+			out += pc.second;
+			out += "\n";
+		}
+	}
+	return out;
+}
+
+bool GR_Chart::parseSourceText(const std::string & text)
+{
+	GR_Chart next;
+	next.type = GR_ChartType::Bar;
+	next.hasLegend = true;
+	std::vector<std::string> cats;
+	GR_ChartSeries * last = nullptr;
+
+	size_t start = 0;
+	while (start <= text.size())
+	{
+		size_t nl = text.find('\n', start);
+		std::string line = trim_copy(nl == std::string::npos
+			? text.substr(start) : text.substr(start, nl - start));
+		start = nl == std::string::npos ? text.size() + 1 : nl + 1;
+		if (line.empty() || line[0] == '#')
+			continue;
+		size_t colon = line.find(':');
+		if (colon == std::string::npos)
+			continue;
+		std::string key = trim_copy(line.substr(0, colon));
+		std::string val = trim_copy(line.substr(colon + 1));
+
+		if (key == "type")
+		{
+			if (val == "line") next.type = GR_ChartType::Line;
+			else if (val == "pie") next.type = GR_ChartType::Pie;
+			else if (val == "scatter") next.type = GR_ChartType::Scatter;
+			else if (val == "area") next.type = GR_ChartType::Area;
+			else next.type = GR_ChartType::Bar;
+		}
+		else if (key == "horizontal")
+			next.barHorizontal = val == "yes" || val == "true" || val == "1";
+		else if (key == "title")
+			next.title = val;
+		else if (key == "grouping")
+			next.grouping = val;
+		else if (key == "legend")
+		{
+			if (val == "off" || val == "none" || val == "no")
+				next.hasLegend = false;
+			else
+			{
+				next.hasLegend = true;
+				if (val == "left") next.legendPos = "l";
+				else if (val == "top") next.legendPos = "t";
+				else if (val == "bottom") next.legendPos = "b";
+				else next.legendPos = "r";
+			}
+		}
+		else if (key == "categories")
+			cats = split_csv(val);
+		else if (key == "series")
+		{
+			GR_ChartSeries ser;
+			ser.idx = static_cast<int>(next.series.size());
+			ser.order = ser.idx;
+			/* the series name is everything up to the next colon —
+			 * values may not contain colons */
+			size_t c2 = val.find(':');
+			std::string nums = val;
+			if (c2 != std::string::npos)
+			{
+				ser.name = trim_copy(val.substr(0, c2));
+				nums = trim_copy(val.substr(c2 + 1));
+			}
+			size_t pipe = nums.find('|');
+			if (pipe != std::string::npos)
+			{
+				ser.values = parse_csv_nums(nums.substr(0, pipe));
+				ser.xValues = parse_csv_nums(nums.substr(pipe + 1));
+			}
+			else
+				ser.values = parse_csv_nums(nums);
+			next.series.push_back(ser);
+			last = &next.series.back();
+		}
+		else if (key == "series-color" && last)
+		{
+			if (valid_color(val))
+				last->color = val;
+		}
+		else if (key == "point-color" && last)
+		{
+			size_t sp = val.find(' ');
+			if (sp != std::string::npos)
+			{
+				int idx = atoi(val.substr(0, sp).c_str());
+				std::string c = trim_copy(val.substr(sp + 1));
+				if (idx >= 0 && valid_color(c))
+					last->pointColors[idx] = c;
+			}
+		}
+	}
+
+	bool usable = false;
+	for (auto & ser : next.series)
+	{
+		if (!cats.empty() && ser.categories.empty() &&
+			next.type != GR_ChartType::Scatter)
+			ser.categories = cats;
+		for (double v : ser.values)
+			if (std::isfinite(v))
+				usable = true;
+	}
+	if (!usable)
+		return false;
+	*this = next;
+	return true;
+}
+
 std::string GR_Chart::colorForSeries(const GR_ChartSeries & ser, int fallbackIndex)
 {
 	if (valid_color(ser.color))

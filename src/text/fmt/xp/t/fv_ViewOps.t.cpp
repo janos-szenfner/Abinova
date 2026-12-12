@@ -843,6 +843,122 @@ TFTEST_MAIN("insertChart embeds a literal chart that round-trips")
 	TFPASS(vo_callEMu4(v, "insertChart", ""));
 }
 
+TFTEST_MAIN("chart edit writeback swaps the payload and keeps geometry")
+{
+	/* the headless twin of s_editChartRun's post-dialog path: edit the
+	 * source form, re-serialize, push through cmdUpdateEmbed, and the
+	 * object keeps its size while carrying the new chart model */
+	HeadlessOpsView hv;
+	TFPASS(hv.load("before\ntail"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	PD_Document * doc = hv.doc;
+
+	v->setPoint(2);
+	TFPASS(vo_callEMu4(v, "insertChart",
+		"type=bar;title=Sales;categories=Q1,Q2,Q3;"
+		"series=North:10,13,16"));
+	TFPASS(hv.format());
+	fp_Run * pEmbed = hv.findRunOfType(FPRUN_EMBED);
+	TFPASS(pEmbed != nullptr);
+	if (!pEmbed)
+		return;
+	fp_EmbedRun * pEmbedRun = static_cast<fp_EmbedRun *>(pEmbed);
+
+	/* geometry is on the object before the edit */
+	const PP_AttrProp * pAP = nullptr;
+	pEmbedRun->getSpanAP(pAP);
+	TFPASS(pAP != nullptr);
+	const gchar * pszW = nullptr;
+	std::string wBefore;
+	if (pAP && pAP->getProperty("width", pszW) && pszW)
+		wBefore = pszW;
+	TFPASS(!wBefore.empty());
+
+	/* edit through the source form exactly like the dialog does */
+	const char * dataID = pEmbedRun->getDataID();
+	TFPASS(dataID && *dataID);
+	UT_ConstByteBufPtr pBuf;
+	TFPASS(doc->getDataItemDataByName(dataID, pBuf, nullptr, nullptr));
+	GR_Chart chart;
+	TFPASS(chart.parse(reinterpret_cast<const char *>(pBuf->getPointer(0)),
+					   pBuf->getLength()));
+	std::string src = chart.toSourceText();
+	TFPASS(src.find("series: North: 10, 13, 16") != std::string::npos);
+	/* the user retypes the values line */
+	size_t at = src.find("series: North");
+	size_t eol = src.find('\n', at);
+	std::string edited = src.substr(0, at) +
+		"series: North: 99, 88, 77" + src.substr(eol);
+	GR_Chart em;
+	TFPASS(em.parseSourceText(edited));
+	std::string xml = em.serialize();
+	TFPASS(!xml.empty());
+
+	UT_ByteBufPtr nbuf(new UT_ByteBuf);
+	nbuf->ins(0, reinterpret_cast<const UT_Byte *>(xml.c_str()),
+			  static_cast<UT_uint32>(xml.size()));
+	std::string props = "embed-type:chart; width:" + wBefore;
+	TFPASS(v->cmdUpdateEmbed(pEmbedRun, UT_ConstByteBufPtr(nbuf),
+		"application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+		props.c_str()));
+	TFPASS(hv.format());
+
+	/* the object now carries the edited model under a fresh dataid */
+	fp_Run * pEmbed2 = hv.findRunOfType(FPRUN_EMBED);
+	TFPASS(pEmbed2 != nullptr);
+	if (!pEmbed2)
+		return;
+	fp_EmbedRun * er2 = static_cast<fp_EmbedRun *>(pEmbed2);
+	const char * dataID2 = er2->getDataID();
+	TFPASS(dataID2 && *dataID2);
+	TFPASS(strcmp(dataID2, dataID) != 0);
+	UT_ConstByteBufPtr pBuf2;
+	TFPASS(doc->getDataItemDataByName(dataID2, pBuf2, nullptr, nullptr));
+	GR_Chart after;
+	TFPASS(after.parse(reinterpret_cast<const char *>(pBuf2->getPointer(0)),
+					   pBuf2->getLength()));
+	TFPASS(after.series[0].values[0] == 99.0);
+	TFPASS(after.series[0].values[1] == 88.0);
+	TFPASS(after.series[0].values[2] == 77.0);
+	TFPASS(after.title == "Sales");
+
+	/* width survived the writeback */
+	const PP_AttrProp * pAP2 = nullptr;
+	er2->getSpanAP(pAP2);
+	const gchar * pszW2 = nullptr;
+	std::string wAfter;
+	if (pAP2 && pAP2->getProperty("width", pszW2) && pszW2)
+		wAfter = pszW2;
+	/* the writeback normalizes the width textually ("5in" becomes
+	 * "5.000000in") — compare the dimension, not the string */
+	TFPASS(!wAfter.empty());
+	TFPASS(fabs(g_ascii_strtod(wAfter.c_str(), nullptr) -
+				g_ascii_strtod(wBefore.c_str(), nullptr)) < 0.001);
+	TFPASS(wAfter.find("in") != std::string::npos);
+
+	/* and the edited chart exports as the updated literal part */
+	std::string tmp = std::string("/tmp/abn_chartedit_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * gerr = nullptr;
+	GsfOutput * outf = gsf_output_stdio_new(tmp.c_str(), &gerr);
+	TFPASS(outf != nullptr);
+	if (outf)
+	{
+		TFPASS(doc->saveAs(outf,
+				static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				false, nullptr) == UT_OK);
+		g_object_unref(outf);
+	}
+	std::string chartXml;
+	TFPASS(vo_zip_first_in(tmp.c_str(), "word/charts", chartXml));
+	TFPASS(chartXml.find(">99<") != std::string::npos);
+	TFPASS(chartXml.find(">77<") != std::string::npos);
+	TFPASS(chartXml.find(">16<") == std::string::npos);
+	unlink(tmp.c_str());
+}
+
 TFTEST_MAIN("table cells expose geometry and borders")
 {
 	HeadlessOpsView hv;

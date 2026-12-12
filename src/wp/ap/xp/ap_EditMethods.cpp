@@ -137,6 +137,7 @@
 #include "ap_Dialog_FormatFootnotes.h"
 #include "ap_Dialog_FormatTOC.h"
 #include "ap_Dialog_Latex.h"
+#include "ap_Dialog_Chart.h"
 #include "ap_EquationGallery.h"
 #include "ap_Dialog_Document.h"
 #include "ap_Dialog_DocInspector.h"
@@ -445,6 +446,7 @@ public:
 	static EV_EditMethod_Fn insertAcuteData;
 	static EV_EditMethod_Fn insertCircumflexData;
 	static EV_EditMethod_Fn insertTildeData;
+	static EV_EditMethod_Fn chartEdit;
 	static EV_EditMethod_Fn insertChart;
 	static EV_EditMethod_Fn insertEquation;
 	static EV_EditMethod_Fn insertLatexEquation;
@@ -1256,6 +1258,7 @@ static EV_EditMethod s_arrayEditMethods[] =
 	// e
 
 	EV_EditMethod(NF(editAnnotation),		0,	""),
+	EV_EditMethod(NF(chartEdit),		0,	""),
 	EV_EditMethod(NF(editEmbed),			0,	""),
 	EV_EditMethod(NF(editField),			0,	""),
 	EV_EditMethod(NF(editFooter),			0,	""),
@@ -6186,6 +6189,131 @@ Defun(editLatexEquation)
 }
 
 
+/*! find the fp_EmbedRun of the chart object nearest pos in its
+ *  block — mirrors s_mathObjectAt for equations. Returns nullptr when
+ *  the block holds no chart embed. */
+static fp_EmbedRun * s_chartRunAt(FV_View * pView, PT_DocPosition pos)
+{
+	if (!pView || pos < 3)
+		return nullptr;
+	fl_BlockLayout * pBlock = pView->getBlockAtPosition(pos);
+	if (!pBlock)
+		return nullptr;
+	fp_EmbedRun * pFound = nullptr;
+	PT_DocPosition blockPos = pBlock->getPosition();
+	for (fp_Run * pRun = pBlock->getFirstRun(); pRun;
+	     pRun = pRun->getNextRun())
+	{
+		if (pRun->getType() != FPRUN_EMBED)
+			continue;
+		fp_EmbedRun * er = static_cast<fp_EmbedRun *>(pRun);
+		const PP_AttrProp * pSpanAP = nullptr;
+		er->getSpanAP(pSpanAP);
+		if (!pSpanAP)
+			continue;
+		const gchar * pszType = nullptr;
+		pSpanAP->getProperty("embed-type", pszType);
+		if (!pszType || strcmp(pszType, "chart"))
+			continue;
+		PT_DocPosition rp = blockPos + pRun->getBlockOffset();
+		if (rp == pos - 1 || rp == pos)
+			return er;
+		pFound = er;
+	}
+	return pFound;
+}
+
+/*! open the chart editor for the chart object owned by pEmbedRun and,
+ *  on OK, write the edited chart back through cmdUpdateEmbed. The
+ *  object's width/height/ascent/descent survive the writeback because
+ *  they are re-supplied in szProps — cmdUpdateEmbed filters them out
+ *  of the inherited character format. */
+static bool s_editChartRun(FV_View * pView, fp_EmbedRun * pEmbedRun)
+{
+	UT_return_val_if_fail(pView && pEmbedRun, false);
+	const PP_AttrProp * pSpanAP = nullptr;
+	pEmbedRun->getSpanAP(pSpanAP);
+	UT_return_val_if_fail(pSpanAP, false);
+	const gchar * pszDataID = nullptr;
+	pSpanAP->getAttribute("dataid", pszDataID);
+	UT_return_val_if_fail(pszDataID && *pszDataID, false);
+
+	UT_ConstByteBufPtr pByteBuf;
+	if (!pView->getDocument()->getDataItemDataByName(pszDataID, pByteBuf,
+	                                               nullptr, nullptr))
+		return false;
+	UT_return_val_if_fail(pByteBuf && pByteBuf->getLength() > 0, false);
+
+	GR_Chart chart;
+	if (!chart.parse(reinterpret_cast<const char *>(pByteBuf->getPointer(0)),
+	                 pByteBuf->getLength()))
+		return false;
+
+	XAP_Frame * pFrame = static_cast<XAP_Frame *>(pView->getParentData());
+	UT_return_val_if_fail(pFrame, false);
+	pFrame->raise();
+	XAP_DialogFactory * pDialogFactory
+		= static_cast<XAP_DialogFactory *>(XAP_App::getApp()->getDialogFactory());
+	AP_Dialog_Chart * pDialog
+		= static_cast<AP_Dialog_Chart *>(pDialogFactory->requestDialog(
+			static_cast<XAP_Dialog_Id>(AP_DIALOG_ID_CHART)));
+	UT_return_val_if_fail(pDialog, false);
+
+	pDialog->setSource(chart.toSourceText());
+	pDialog->runModal(pFrame);
+	if (pDialog->getAnswer() != AP_Dialog_Chart::a_OK)
+	{
+		pDialogFactory->releaseDialog(pDialog);
+		return true;
+	}
+	std::string source = pDialog->getSource();
+	pDialogFactory->releaseDialog(pDialog);
+
+	GR_Chart edited;
+	if (!edited.parseSourceText(source))
+		return false;
+	std::string xml = edited.serialize();
+	if (xml.empty())
+		return false;
+
+	/* keep the object's geometry — cmdUpdateEmbed drops these from the
+	 * inherited character format, so they are re-supplied here */
+	std::string props = "embed-type:chart";
+	static const char * sizeProps[] = {"width", "height", "ascent", "descent"};
+	for (const char * sp : sizeProps)
+	{
+		const gchar * pszVal = nullptr;
+		if (pSpanAP->getProperty(sp, pszVal) && pszVal && *pszVal)
+		{
+			props += "; ";
+			props += sp;
+			props += ":";
+			props += pszVal;
+		}
+	}
+
+	UT_ByteBufPtr buf(new UT_ByteBuf);
+	buf->ins(0, reinterpret_cast<const UT_Byte *>(xml.c_str()),
+	         static_cast<UT_uint32>(xml.size()));
+	return pView->cmdUpdateEmbed(pEmbedRun, UT_ConstByteBufPtr(buf),
+		"application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+		props.c_str());
+}
+
+/*! chartEdit — edit the chart object at the last click position,
+ *  falling back to the caret, in its line-based source form. */
+Defun(chartEdit)
+{
+	CHECK_FRAME;
+	ABIWORD_VIEW;
+	UT_return_val_if_fail(pView, false);
+	fp_EmbedRun * pRun = s_chartRunAt(pView, pView->getDocPositionFromLastXY());
+	if (!pRun)
+		pRun = s_chartRunAt(pView, pView->getPoint());
+	UT_return_val_if_fail(pRun, false);
+	return s_editChartRun(pView, pRun);
+}
+
 Defun1(editEmbed)
 {
 	CHECK_FRAME;
@@ -6228,10 +6356,24 @@ Defun1(editEmbed)
 			{
 			      fp_EmbedRun * pEmbedRun = static_cast<fp_EmbedRun *>(pRun);
 			      UT_DEBUGMSG(("About to edit the object \n"));
-			      GR_EmbedManager * pEmbed = pEmbedRun->getEmbedManager();
-			      UT_sint32 uid = pEmbedRun->getUID();
-			      if (pEmbed)
-				  pEmbed->modify(uid);
+			      /* charts edit in their own source-text dialog
+			       * rather than through the embed manager */
+			      const PP_AttrProp * pSpanAP = nullptr;
+			      pEmbedRun->getSpanAP(pSpanAP);
+			      const gchar * pszType = nullptr;
+			      if (pSpanAP)
+				  pSpanAP->getProperty("embed-type", pszType);
+			      if (pszType && !strcmp(pszType, "chart"))
+			      {
+				  s_editChartRun(pView, pEmbedRun);
+			      }
+			      else
+			      {
+				  GR_EmbedManager * pEmbed = pEmbedRun->getEmbedManager();
+				  UT_sint32 uid = pEmbedRun->getUID();
+				  if (pEmbed)
+				      pEmbed->modify(uid);
+			      }
 			}
 		}
 	}

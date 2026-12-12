@@ -102,9 +102,26 @@ responsibility** — see `README.md`.
   inserts a sample column chart when empty; the ribbon's Insert >
   Illustrations group gained a Chart dropdown offering the five
   supported kinds. The DOCX → ABWN → DOCX chain keeps native charts
-  editable end to end. In-app editing of the data after insertion is
-  the next slice; ODT export of non-ODF charts still degrades to the
-  rendered poster image.
+  editable end to end. ODT export of non-ODF charts still degrades to
+  the rendered poster image.
+
+- **In-app chart editing** — charts are editable after insertion or
+  import. `GR_Chart` gained a line-based source form
+  (`toSourceText()`/`parseSourceText()`) — the chart equivalent of
+  editing an equation as its LaTeX source — covering type, orientation,
+  title, grouping, legend, categories, series names/values/colors,
+  scatter x values and pie point colors. The new Edit Chart dialog
+  (XP `AP_Dialog_Chart` + GTK implementation, `AP_DIALOG_ID_CHART`)
+  edits that source in a monospace text view with a format hint. The
+  `chartEdit` edit method opens it for the chart at the last click or
+  caret position, and `editEmbed` — which backs both the embed context
+  menu and double-clicking an embed — branches chart objects into the
+  same dialog instead of the embed-manager path. Writeback goes through
+  `cmdUpdateEmbed`: the edited model is re-serialized to literal
+  DrawingML into a fresh data item, the object's width/height/
+  ascent/descent are re-supplied so the geometry survives, and the
+  chart stays editable and exportable through DOCX and the DOCX →
+  ABWN → DOCX chain.
 
 ### Bug fixes
 

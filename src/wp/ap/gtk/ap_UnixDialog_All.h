@@ -99,6 +99,7 @@
 #   include "ap_UnixDialog_FormatFootnotes.h"
 #   include "ap_UnixDialog_FormatTOC.h"
 #   include "ap_UnixDialog_Latex.h"
+#   include "ap_UnixDialog_Chart.h"
 #	include "ap_UnixDialog_Border_Shading.h"
 #   ifdef ENABLE_PRINT
 #       include "xap_UnixDlg_Print.h"
@@ -193,6 +194,7 @@
 	DeclareDialog(AP_DIALOG_ID_FORMAT_FOOTNOTES,AP_UnixDialog_FormatFootnotes)
 	DeclareDialog(AP_DIALOG_ID_FORMAT_TOC,		AP_UnixDialog_FormatTOC)
 	DeclareDialog(AP_DIALOG_ID_LATEX,		    AP_UnixDialog_Latex)
+	DeclareDialog(AP_DIALOG_ID_CHART,		    AP_UnixDialog_Chart)
 	DeclareDialog(AP_DIALOG_ID_ANNOTATION_PREVIEW,	AP_UnixPreview_Annotation)
 	DeclareDialog(AP_DIALOG_ID_BORDER_SHADING,	AP_UnixDialog_Border_Shading)
 
