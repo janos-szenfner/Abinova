@@ -168,6 +168,7 @@ private:
 										   GdkEvent * event, gpointer data);
 	static gboolean		_s_tablegrid_commit_idle(gpointer data);
 	GtkWidget *		_makeCoverPagePopover();
+	GtkWidget *		_makeChartPopover();
 	GtkWidget *		_makePicturesPopover();
 	GtkWidget *		_makeShapesPopover();
 	GtkWidget *		_make3DModelsPopover();

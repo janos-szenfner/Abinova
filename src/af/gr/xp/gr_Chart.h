@@ -48,6 +48,12 @@ public:
 	bool parse(const char * xml, size_t len);
 	void clear();
 
+	/*! Serialize the model as a DrawingML chart part using pure
+	 *  c:strLit/c:numLit literals (no workbook references), so the chart
+	 *  is self-contained and re-parses to the same model. Returns an
+	 *  empty string for unsupported or empty chart types. */
+	std::string serialize() const;
+
 	bool hasData() const;
 	bool isSupported() const;
 	const char * typeName() const;

@@ -145,6 +145,7 @@
 #include "fv_FrameEdit.h"
 #include "fl_FootnoteLayout.h"
 #include "gr_EmbedManager.h"
+#include "gr_Chart.h"
 #include "fp_MathRun.h"
 #include "ut_mbtowc.h"
 #include "fp_EmbedRun.h"
@@ -444,6 +445,7 @@ public:
 	static EV_EditMethod_Fn insertAcuteData;
 	static EV_EditMethod_Fn insertCircumflexData;
 	static EV_EditMethod_Fn insertTildeData;
+	static EV_EditMethod_Fn insertChart;
 	static EV_EditMethod_Fn insertEquation;
 	static EV_EditMethod_Fn insertLatexEquation;
 	static EV_EditMethod_Fn insertMacronData;
@@ -1397,6 +1399,7 @@ static EV_EditMethod s_arrayEditMethods[] =
 	EV_EditMethod(NF(insertClipart), 0, ""),
 	EV_EditMethod(NF(insertClosingParenthesis),	_D_,""),
 	EV_EditMethod(NF(insertColsAfter),	0,	""),
+	EV_EditMethod(NF(insertChart),		0,	""),
 	EV_EditMethod(NF(insertColsBefore),	0,	""),
 	EV_EditMethod(NF(insertColumnBreak),	0,	""),
 	EV_EditMethod(NF(insertCopyright),		0,	""),
@@ -6356,6 +6359,178 @@ static std::string s_selectionAsLatex(FV_View * pView)
 	}
 	g_free(pSel);
 	return d;
+}
+
+/*! insertChart — insert a native chart embed at the caret. The chart
+ *  payload is written as pure c:strLit/c:numLit DrawingML literals, so
+ *  it needs no embedded workbook and re-imports as an editable model.
+ *  callData: semicolon-separated key=value pairs (empty inserts a
+ *  sample column chart):
+ *    type=bar|line|pie|scatter|area   chart type (default bar)
+ *    horizontal                        bare flag — horizontal bars
+ *    title=...                         chart title
+ *    grouping=clustered|stacked|percentStacked
+ *    legend=off                        disable the legend (on by default)
+ *    legendpos=r|l|t|b                 legend position
+ *    categories=A,B,C                  shared category labels
+ *    series=Name:1,2,3                 one series (repeatable); the
+ *                                      name may be empty (:1,2,3);
+ *                                      scatter x values follow a pipe
+ *                                      (Name:y1,y2|x1,x2) */
+static std::vector<std::string> s_chartSplit(const std::string & in, char sep)
+{
+	std::vector<std::string> out;
+	size_t start = 0;
+	while (start <= in.size())
+	{
+		size_t hit = in.find(sep, start);
+		if (hit == std::string::npos)
+		{
+			out.push_back(in.substr(start));
+			break;
+		}
+		out.push_back(in.substr(start, hit - start));
+		start = hit + 1;
+	}
+	return out;
+}
+
+static std::vector<double> s_chartNums(const std::string & in)
+{
+	std::vector<double> out;
+	for (const std::string & tok : s_chartSplit(in, ','))
+	{
+		if (tok.empty())
+		{
+			out.push_back(NAN);
+			continue;
+		}
+		char * end = nullptr;
+		double v = g_ascii_strtod(tok.c_str(), &end);
+		out.push_back(end && end != tok.c_str() ? v : NAN);
+	}
+	return out;
+}
+
+Defun(insertChart)
+{
+	CHECK_FRAME;
+	ABIWORD_VIEW;
+	UT_return_val_if_fail(pView, false);
+	std::string d;
+	if (pCallData && pCallData->m_pData)
+	{
+		UT_UCS4String u(pCallData->m_pData, pCallData->m_dataLength);
+		d = u.utf8_str();
+	}
+
+	GR_Chart chart;
+	chart.type = GR_ChartType::Bar;
+	chart.hasLegend = true;
+	std::vector<std::string> cats;
+	std::vector<std::string> seriesSpecs;
+
+	if (d.empty())
+	{
+		chart.title.clear();
+		cats = {"Category 1", "Category 2", "Category 3", "Category 4"};
+		seriesSpecs = {"Series 1:4.3,2.5,3.5,4.5",
+					   "Series 2:2.4,4.4,1.8,2.8",
+					   "Series 3:2,2,3,5"};
+	}
+	else
+	{
+		for (const std::string & pair : s_chartSplit(d, ';'))
+		{
+			std::string key = pair, val;
+			size_t eq = pair.find('=');
+			if (eq != std::string::npos)
+			{
+				key = pair.substr(0, eq);
+				val = pair.substr(eq + 1);
+			}
+			if (key.empty())
+				continue;
+			if (key == "type")
+			{
+				if (val == "line") chart.type = GR_ChartType::Line;
+				else if (val == "pie") chart.type = GR_ChartType::Pie;
+				else if (val == "scatter") chart.type = GR_ChartType::Scatter;
+				else if (val == "area") chart.type = GR_ChartType::Area;
+				else chart.type = GR_ChartType::Bar;
+			}
+			else if (key == "horizontal")
+				chart.barHorizontal = true;
+			else if (key == "title")
+				chart.title = val;
+			else if (key == "grouping")
+				chart.grouping = val;
+			else if (key == "legend")
+			{
+				if (val == "off" || val == "0" || val == "none")
+					chart.hasLegend = false;
+			}
+			else if (key == "legendpos")
+			{
+				if (!val.empty())
+					chart.legendPos = val;
+			}
+			else if (key == "categories")
+				cats = s_chartSplit(val, ',');
+			else if (key == "series")
+				seriesSpecs.push_back(val);
+		}
+	}
+
+	int si = 0;
+	for (const std::string & spec : seriesSpecs)
+	{
+		GR_ChartSeries ser;
+		ser.idx = si;
+		ser.order = si;
+		std::string vals = spec;
+		size_t colon = spec.find(':');
+		if (colon != std::string::npos)
+		{
+			ser.name = spec.substr(0, colon);
+			vals = spec.substr(colon + 1);
+		}
+		ser.categories = cats;
+		if (chart.type == GR_ChartType::Scatter)
+		{
+			/* scatter series may carry their x values after a pipe:
+			 * series=Name:y1,y2,y3|x1,x2,x3 — without one the x
+			 * positions default to 1..N */
+			size_t pipe = vals.find('|');
+			if (pipe != std::string::npos)
+			{
+				ser.values = s_chartNums(vals.substr(0, pipe));
+				ser.xValues = s_chartNums(vals.substr(pipe + 1));
+			}
+			else
+			{
+				ser.values = s_chartNums(vals);
+				for (size_t xi = 0; xi < ser.values.size(); ++xi)
+					ser.xValues.push_back(static_cast<double>(xi + 1));
+			}
+		}
+		else
+			ser.values = s_chartNums(vals);
+		chart.series.push_back(ser);
+		++si;
+	}
+	UT_return_val_if_fail(!chart.series.empty(), false);
+
+	std::string xml = chart.serialize();
+	UT_return_val_if_fail(!xml.empty(), false);
+	UT_ByteBufPtr buf(new UT_ByteBuf);
+	buf->ins(0, reinterpret_cast<const UT_Byte *>(xml.c_str()),
+			 static_cast<UT_uint32>(xml.size()));
+	std::string props =
+		"embed-type:chart; width:5in; height:3in; ascent:3in; descent:0in";
+	return pView->cmdInsertEmbed(UT_ConstByteBufPtr(buf), pView->getPoint(),
+		"application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+		props.c_str());
 }
 
 /*! insertEquation — ribbon gallery presets and Alt+= (wordcraft

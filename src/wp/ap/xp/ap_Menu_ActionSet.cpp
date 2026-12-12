@@ -198,6 +198,7 @@ _s(AP_MENU_ID_VIEW_OUTLINE, 0,0,0,1, "viewOutline", ap_GetState_View, nullptr);
 	_s(AP_MENU_ID_INSERT_PICTURES,	0,1,0,0,	nullptr,			nullptr,								nullptr);
 	_s(AP_MENU_ID_INSERT_SHAPES,	0,1,0,0,	nullptr,			nullptr,								nullptr);
 	_s(AP_MENU_ID_INSERT_ICONS,		0,1,0,0,	"iconsPane",		nullptr,								nullptr);
+	_s(AP_MENU_ID_INSERT_CHART,		0,1,0,0,	"insertChart",		nullptr,								nullptr);
 	_s(AP_MENU_ID_INSERT_3DMODELS,	0,1,0,0,	nullptr,			nullptr,								nullptr);
 	_s(AP_MENU_ID_INSERT_SCREENSHOT,0,1,0,0,	"insScreenshot",	nullptr,								nullptr);
 	_s(AP_MENU_ID_INSERT_MEDIA,		0,1,0,0,	nullptr,			nullptr,								nullptr);

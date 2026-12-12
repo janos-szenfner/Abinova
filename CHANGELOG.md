@@ -86,6 +86,26 @@ responsibility** — see `README.md`.
   the chart object's local cached table; external spreadsheet links are
   preserved verbatim but are not recalculated.
 
+- **Native chart creation** — first Phase 2 slice: `insertChart`
+  authors a chart in the document instead of only preserving foreign
+  ones. The chart payload is written as pure DrawingML
+  `c:strLit`/`c:numLit` literals (type, grouping, title, legend, series
+  names/categories/values/colors, pie point colors, scatter x/y) — no
+  embedded workbook — so it re-imports as a live editable model and
+  exports to DOCX as a real `c:chart` part through the same verbatim
+  path as foreign charts. `GR_Chart::serialize()` is the inverse of the
+  cached-literal parser and round-trips the model exactly. The edit
+  method accepts a scriptable payload
+  (`type=bar|line|pie|scatter|area`, `horizontal`, `title=`,
+  `grouping=`, `legend=off`, `legendpos=`, `categories=`,
+  `series=Name:v1,v2,v3` with scatter x values after a pipe) and
+  inserts a sample column chart when empty; the ribbon's Insert >
+  Illustrations group gained a Chart dropdown offering the five
+  supported kinds. The DOCX → ABWN → DOCX chain keeps native charts
+  editable end to end. In-app editing of the data after insertion is
+  the next slice; ODT export of non-ODF charts still degrades to the
+  rendered poster image.
+
 ### Bug fixes
 
 - **Positioned ODF frame export no longer nests invalid paragraphs** —

@@ -29,6 +29,7 @@
 #include "fl_TableLayout.h"
 #include "fp_Page.h"
 #include "fp_Run.h"
+#include "fp_EmbedRun.h"
 #include "fv_View.h"
 #include "gr_UnixCairoGraphics.h"
 #include "xap_App.h"
@@ -38,8 +39,15 @@
 #include "ut_string_class.h"
 #include "ut_types.h"
 #include "ut_findpattern.h"
+#include "ie_exp.h"
+#include "gr_Chart.h"
+#include "xap_EditMethods.h"
+#include "ev_EditMethod.h"
 
 #include <glib.h>
+#include <gsf/gsf-output-stdio.h>
+#include <gsf/gsf-input-stdio.h>
+#include <gsf/gsf-infile-zip.h>
 
 #include <cstring>
 #include <vector>
@@ -610,6 +618,229 @@ TFTEST_MAIN("symbol, mathml and embed objects insert at the caret")
 								 "embed-type: cov-test2"));
 		TFPASS(v->cmdDeleteEmbed(pEmbed));
 	}
+}
+
+namespace {
+
+/* first member inside a zip directory (e.g. word/charts) — chart part
+ * names are export-order-dependent, so tests match by location, not
+ * name.  Returns the member bytes. */
+static bool vo_zip_first_in(const char * zip_path, const char * dir,
+							std::string & out, std::string * nameOut = nullptr)
+{
+	GError * err = nullptr;
+	GsfInput * input = gsf_input_stdio_new(zip_path, &err);
+	if (!input)
+		return false;
+	GsfInfile * zip = gsf_infile_zip_new(input, nullptr);
+	g_object_unref(input);
+	if (!zip)
+		return false;
+	bool ok = false;
+	GsfInput * child = GSF_INPUT(zip);
+	std::string path(dir);
+	size_t pos = 0;
+	while (true) {
+		size_t slash = path.find('/', pos);
+		std::string seg = slash == std::string::npos
+			? path.substr(pos) : path.substr(pos, slash - pos);
+		GsfInput * next =
+			gsf_infile_child_by_name(GSF_INFILE(child), seg.c_str());
+		if (child != GSF_INPUT(zip))
+			g_object_unref(child);
+		child = next;
+		if (!child || slash == std::string::npos)
+			break;
+		pos = slash + 1;
+	}
+	if (child && GSF_IS_INFILE(child))
+	{
+		GsfInfile * din = GSF_INFILE(child);
+		int n = gsf_infile_num_children(din);
+		for (int i = 0; i < n && !ok; ++i)
+		{
+			GsfInput * mem = gsf_infile_child_by_index(din, i);
+			if (!mem || gsf_input_size(mem) <= 0)
+				continue;
+			gsf_off_t sz = gsf_input_size(mem);
+			std::vector<unsigned char> buf(static_cast<size_t>(sz));
+			const guint8 * data = gsf_input_read(mem, sz, buf.data());
+			if (data)
+			{
+				out.assign(reinterpret_cast<const char *>(data),
+						   static_cast<size_t>(sz));
+				if (nameOut)
+					*nameOut = gsf_input_name(mem) ? gsf_input_name(mem) : "";
+				ok = true;
+			}
+			g_object_unref(mem);
+		}
+	}
+	if (child && child != GSF_INPUT(zip))
+		g_object_unref(child);
+	g_object_unref(zip);
+	return ok;
+}
+
+/* invoke an edit method with a UTF-8 payload — local copy of the
+ * fv_Revisions callEMu4 helper, which lives in an anonymous namespace
+ * later in the amalgamation and is not visible here */
+static bool vo_callEMu4(FV_View * v, const char * name, const char * payload)
+{
+	static EV_EditMethodContainer * s_emc = AP_GetEditMethods();
+	EV_EditMethod * em = s_emc ? s_emc->findEditMethodByName(name) : nullptr;
+	if (!em)
+		return false;
+	UT_UCS4String m(payload);
+	EV_EditMethodCallData cd(m.ucs4_str(),
+							 static_cast<UT_uint32>(m.length()));
+	return em->Fn(v, &cd);
+}
+
+} // anonymous namespace
+
+TFTEST_MAIN("insertChart embeds a literal chart that round-trips")
+{
+	HeadlessOpsView hv;
+	TFPASS(hv.load("before\ntail"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	PD_Document * doc = hv.doc;
+
+	v->setPoint(2);
+	TFPASS(vo_callEMu4(v, "insertChart",
+		"type=bar;title=Sales;categories=Q1,Q2,Q3;"
+		"series=North:10,13,16;series=South:14,11,18"));
+	TFPASS(hv.format());
+	fp_Run * pEmbed = hv.findRunOfType(FPRUN_EMBED);
+	TFPASS(pEmbed != nullptr);
+
+	/* the embed payload re-parses to the scripted model */
+	fp_EmbedRun * pEmbedRun = static_cast<fp_EmbedRun *>(pEmbed);
+	const char * dataID = pEmbedRun ? pEmbedRun->getDataID() : nullptr;
+	TFPASS(dataID != nullptr && *dataID);
+	if (dataID && *dataID)
+	{
+		UT_ConstByteBufPtr pBuf;
+		TFPASS(doc->getDataItemDataByName(dataID, pBuf, nullptr, nullptr));
+		GR_Chart chart;
+		TFPASS(pBuf &&
+			chart.parse(reinterpret_cast<const char *>(pBuf->getPointer(0)),
+						pBuf->getLength()));
+		TFPASS(chart.type == GR_ChartType::Bar);
+		TFPASS(chart.title == "Sales");
+		TFPASSEQ(chart.series.size(), 2u);
+		TFPASS(chart.series[0].name == "North");
+		TFPASSEQ(chart.series[0].values.size(), 3u);
+		TFPASS(chart.series[0].values[0] == 10.0);
+		TFPASS(chart.series[0].values[2] == 16.0);
+		TFPASS(chart.series[1].values[1] == 11.0);
+		TFPASS(chart.series[0].categories[1] == "Q2");
+	}
+	std::string tmp = std::string("/tmp/abn_chartops_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * gerr = nullptr;
+	GsfOutput * outf = gsf_output_stdio_new(tmp.c_str(), &gerr);
+	TFPASS(outf != nullptr);
+	if (outf)
+	{
+		TFPASS(doc->saveAs(outf,
+				static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				false, nullptr) == UT_OK);
+		g_object_unref(outf);
+	}
+
+	/* the exported DOCX carries a real c:chart part built from pure
+	 * literals — no workbook reference anywhere */
+	std::string chartXml;
+	TFPASS(vo_zip_first_in(tmp.c_str(), "word/charts", chartXml));
+	if (!chartXml.empty())
+	{
+		TFPASS(chartXml.find("<c:barChart>") != std::string::npos);
+		TFPASS(chartXml.find("c:strLit") != std::string::npos);
+		TFPASS(chartXml.find("c:numLit") != std::string::npos);
+		TFPASS(chartXml.find("North") != std::string::npos);
+		TFPASS(chartXml.find(">16<") != std::string::npos);
+		TFPASS(chartXml.find("Sales") != std::string::npos);
+		TFPASS(chartXml.find("numRef") == std::string::npos);
+		TFPASS(chartXml.find("strRef") == std::string::npos);
+	}
+
+	/* and the exported document reimports as a chart embed whose model
+	 * matches what was scripted */
+	PD_Document * re = new PD_Document;
+	bool okre = re->readFromFile(tmp.c_str(), IEFT_Unknown, nullptr) == UT_OK;
+	TFPASS(okre);
+	if (okre)
+	{
+		bool foundChart = false;
+		for (UT_uint32 i = 0; i < 64 && !foundChart; ++i)
+		{
+			std::string name = "obj-chart-" + std::to_string(i);
+			UT_ConstByteBufPtr pBuf;
+			if (!re->getDataItemDataByName(name.c_str(), pBuf,
+											nullptr, nullptr) || !pBuf)
+				continue;
+			GR_Chart chart;
+			if (!chart.parse(reinterpret_cast<const char *>(pBuf->getPointer(0)),
+							 pBuf->getLength()))
+				continue;
+			foundChart = true;
+			TFPASS(chart.type == GR_ChartType::Bar);
+			TFPASS(chart.series[0].name == "North");
+			TFPASS(chart.series[0].values[1] == 13.0);
+			TFPASS(chart.series[1].values[2] == 18.0);
+		}
+		TFPASS(foundChart);
+	}
+	re->unref();
+	unlink(tmp.c_str());
+
+	/* the native-format chain keeps the chart editable: abwn stores
+	 * the literal XML, and a re-exported docx still carries the real
+	 * chart part rather than a degraded picture */
+	std::string abwtmp = std::string("/tmp/abn_chartops_") +
+		std::to_string(::getpid()) + ".abwn";
+	outf = gsf_output_stdio_new(abwtmp.c_str(), &gerr);
+	TFPASS(outf != nullptr);
+	if (outf)
+	{
+		TFPASS(doc->saveAs(outf,
+				static_cast<int>(IE_Exp::fileTypeForSuffix(".abwn")),
+				false, nullptr) == UT_OK);
+		g_object_unref(outf);
+	}
+	PD_Document * abwre = new PD_Document;
+	bool okabw = abwre->readFromFile(abwtmp.c_str(), IEFT_Unknown,
+									 nullptr) == UT_OK;
+	TFPASS(okabw);
+	if (okabw)
+	{
+		std::string tmp2 = std::string("/tmp/abn_chartops2_") +
+			std::to_string(::getpid()) + ".docx";
+		outf = gsf_output_stdio_new(tmp2.c_str(), &gerr);
+		TFPASS(outf != nullptr);
+		if (outf)
+		{
+			TFPASS(abwre->saveAs(outf,
+					static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+					false, nullptr) == UT_OK);
+			g_object_unref(outf);
+		}
+		std::string chartXml2;
+		TFPASS(vo_zip_first_in(tmp2.c_str(), "word/charts", chartXml2));
+		TFPASS(chartXml2.find("<c:barChart>") != std::string::npos);
+		TFPASS(chartXml2.find("North") != std::string::npos);
+		TFPASS(chartXml2.find(">16<") != std::string::npos);
+		unlink(tmp2.c_str());
+	}
+	abwre->unref();
+	unlink(abwtmp.c_str());
+
+	/* the empty-payload form inserts the sample chart */
+	v->setPoint(3);
+	TFPASS(vo_callEMu4(v, "insertChart", ""));
 }
 
 TFTEST_MAIN("table cells expose geometry and borders")

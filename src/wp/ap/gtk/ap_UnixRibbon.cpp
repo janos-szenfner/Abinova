@@ -2552,6 +2552,9 @@ GtkWidget * AP_UnixRibbon::_makeMenuPopButton(XAP_Menu_Id id,
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_3DMODELS):
 		popover = _make3DModelsPopover();
 		break;
+	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_CHART):
+		popover = _makeChartPopover();
+		break;
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_MEDIA):
 		popover = _makeMediaPopover();
 		break;
@@ -3011,6 +3014,29 @@ static void _glyph_table(cairo_t * cr, double w, double h)
 		cairo_line_to(cr, w - m, m + i * ch);
 	}
 	cairo_stroke(cr);
+}
+
+static void _glyph_chart(cairo_t * cr, double w, double h)
+{
+	/* clustered column chartlet: baseline plus three rising bars in
+	 * the first accents of the chart palette */
+	double base = h - 3.5, bw = (w - 8.0) / 3.0;
+	cairo_set_source_rgb(cr, 0.45, 0.45, 0.45);
+	cairo_set_line_width(cr, 1.0);
+	cairo_move_to(cr, 1.5, base);
+	cairo_line_to(cr, w - 1.5, base);
+	cairo_stroke(cr);
+	static const double shades[3][3] = {
+		{ 0.27, 0.45, 0.77 }, { 0.93, 0.49, 0.19 }, { 0.65, 0.65, 0.65 }
+	};
+	static const double frac[3] = { 0.45, 0.72, 0.95 };
+	for (int i = 0; i < 3; i++)
+	{
+		double bh = (base - 4.0) * frac[i];
+		cairo_set_source_rgb(cr, shades[i][0], shades[i][1], shades[i][2]);
+		cairo_rectangle(cr, 3.0 + i * bw, base - bh, bw - 1.6, bh);
+		cairo_fill(cr);
+	}
 }
 
 static void _glyph_picture(cairo_t * cr, double w, double h)
@@ -4922,6 +4948,7 @@ static bool _has_drawn_icon(XAP_Menu_Id id)
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_SHAPES):
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_ICONS):
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_3DMODELS):
+	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_CHART):
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_SCREENSHOT):
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_MEDIA):
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_HYPERLINK):
@@ -5270,6 +5297,10 @@ static GtkWidget * _layout_icon(XAP_Menu_Id id, int w, int h)
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_3DMODELS):
 		spec.bare = true;
 		extra = _glyph_cube;
+		break;
+	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_CHART):
+		spec.bare = true;
+		extra = _glyph_chart;
 		break;
 	case static_cast<XAP_Menu_Id>(AP_MENU_ID_INSERT_SCREENSHOT):
 		spec.bare = true;
@@ -7996,6 +8027,41 @@ GtkWidget * AP_UnixRibbon::_makeTableGridPopover()
 				   _popoverEmButton(pk->pSS->getValue(
 						AP_STRING_ID_MENU_LABEL_TABLE_DRAW),
 									nullptr, "toggleDrawTable", nullptr));
+
+	gtk_popover_set_child(GTK_POPOVER(popover), box);
+	return popover;
+}
+
+/* Word's Insert > Chart picker: the five natively written chart
+ * kinds.  Each row inserts a sample chart of that type as pure
+ * literal data; the values are edited afterwards. */
+GtkWidget * AP_UnixRibbon::_makeChartPopover()
+{
+	GtkWidget * popover = xap_gtk_popover_new();
+	GtkWidget * box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+	gtk_widget_set_margin_top(box, 4);
+	gtk_widget_set_margin_bottom(box, 4);
+	gtk_widget_set_margin_start(box, 4);
+	gtk_widget_set_margin_end(box, 4);
+
+	gtk_box_append(GTK_BOX(box),
+		_presetRow("<b>Column</b>", "Clustered column chart",
+				   nullptr, "insertChart", "type=bar"));
+	gtk_box_append(GTK_BOX(box),
+		_presetRow("<b>Bar</b>", "Horizontal bar chart",
+				   nullptr, "insertChart", "type=bar;horizontal"));
+	gtk_box_append(GTK_BOX(box),
+		_presetRow("<b>Line</b>", "Line chart",
+				   nullptr, "insertChart", "type=line"));
+	gtk_box_append(GTK_BOX(box),
+		_presetRow("<b>Pie</b>", "Pie chart",
+				   nullptr, "insertChart", "type=pie"));
+	gtk_box_append(GTK_BOX(box),
+		_presetRow("<b>Scatter</b>", "Scatter chart",
+				   nullptr, "insertChart", "type=scatter"));
+	gtk_box_append(GTK_BOX(box),
+		_presetRow("<b>Area</b>", "Area chart",
+				   nullptr, "insertChart", "type=area"));
 
 	gtk_popover_set_child(GTK_POPOVER(popover), box);
 	return popover;

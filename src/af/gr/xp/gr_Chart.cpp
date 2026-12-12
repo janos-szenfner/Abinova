@@ -808,6 +808,198 @@ const char * GR_Chart::typeName() const
 	return "chart";
 }
 
+namespace {
+
+void append_xml_escaped(std::string & out, const std::string & in)
+{
+	for (char c : in)
+	{
+		switch (c)
+		{
+		case '&': out += "&amp;"; break;
+		case '<': out += "&lt;"; break;
+		case '>': out += "&gt;"; break;
+		case '"': out += "&quot;"; break;
+		case '\'': out += "&apos;"; break;
+		default: out += c; break;
+		}
+	}
+}
+
+void append_str_lit(std::string & out, const char * container,
+					const std::vector<std::string> & vals)
+{
+	out += "<";
+	out += container;
+	out += "><c:strLit><c:ptCount val=\"";
+	out += std::to_string(vals.size());
+	out += "\"/>";
+	for (size_t i = 0; i < vals.size(); ++i)
+	{
+		if (vals[i].empty())
+			continue;
+		out += "<c:pt idx=\"";
+		out += std::to_string(i);
+		out += "\"><c:v>";
+		append_xml_escaped(out, vals[i]);
+		out += "</c:v></c:pt>";
+	}
+	out += "</c:strLit></";
+	out += container;
+	out += ">";
+}
+
+void append_num_lit(std::string & out, const char * container,
+					const std::vector<double> & vals)
+{
+	out += "<";
+	out += container;
+	out += "><c:numLit><c:ptCount val=\"";
+	out += std::to_string(vals.size());
+	out += "\"/>";
+	for (size_t i = 0; i < vals.size(); ++i)
+	{
+		if (!std::isfinite(vals[i]))
+			continue;
+		out += "<c:pt idx=\"";
+		out += std::to_string(i);
+		out += "\"><c:v>";
+		out += fmt_num(vals[i]);
+		out += "</c:v></c:pt>";
+	}
+	out += "</c:numLit></";
+	out += container;
+	out += ">";
+}
+
+} // anonymous namespace
+
+std::string GR_Chart::serialize() const
+{
+	const char * elem = nullptr;
+	switch (type)
+	{
+	case GR_ChartType::Bar: elem = "c:barChart"; break;
+	case GR_ChartType::Line: elem = "c:lineChart"; break;
+	case GR_ChartType::Pie: elem = "c:pieChart"; break;
+	case GR_ChartType::Scatter: elem = "c:scatterChart"; break;
+	case GR_ChartType::Area: elem = "c:areaChart"; break;
+	default: break;
+	}
+	if (!elem)
+		return "";
+
+	std::string out =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+		"<c:chartSpace "
+		"xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" "
+		"xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+		"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+		"<c:chart>";
+	if (!title.empty())
+	{
+		out += "<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>";
+		append_xml_escaped(out, title);
+		out += "</a:t></a:r></a:p></c:rich></c:tx></c:title>";
+	}
+	out += "<c:plotArea><c:layout/><";
+	out += elem;
+	out += ">";
+	if (type == GR_ChartType::Bar)
+	{
+		out += "<c:barDir val=\"";
+		out += barHorizontal ? "bar" : "col";
+		out += "\"/>";
+	}
+	if (type == GR_ChartType::Bar || type == GR_ChartType::Line ||
+		type == GR_ChartType::Area)
+	{
+		/* the grouping vocabulary is type-dependent: clustered is only
+		 * valid for bar charts, standard is the line/area default */
+		std::string grp = grouping;
+		const char * dflt = type == GR_ChartType::Bar ? "clustered" : "standard";
+		if (grp != "clustered" && grp != "stacked" &&
+			grp != "percentStacked" && grp != "standard")
+			grp = dflt;
+		if (type != GR_ChartType::Bar && grp == "clustered")
+			grp = "standard";
+		if (!grp.empty() && grp != dflt)
+		{
+			out += "<c:grouping val=\"";
+			append_xml_escaped(out, grp);
+			out += "\"/>";
+		}
+	}
+	if (type == GR_ChartType::Scatter)
+		out += "<c:scatterStyle val=\"marker\"/>";
+
+	bool anyLabels = false;
+	for (const auto & ser : series)
+		if (ser.showValueLabels)
+			anyLabels = true;
+	if (anyLabels)
+		out += "<c:dLbls><c:showVal val=\"1\"/></c:dLbls>";
+
+	for (size_t i = 0; i < series.size(); ++i)
+	{
+		const GR_ChartSeries & ser = series[i];
+		int sidx = ser.idx >= 0 ? ser.idx : static_cast<int>(i);
+		out += "<c:ser><c:idx val=\"";
+		out += std::to_string(sidx);
+		out += "\"/><c:order val=\"";
+		out += std::to_string(ser.order);
+		out += "\"/>";
+		if (!ser.name.empty())
+		{
+			out += "<c:tx><c:v>";
+			append_xml_escaped(out, ser.name);
+			out += "</c:v></c:tx>";
+		}
+		if (valid_color(ser.color))
+		{
+			out += "<c:spPr><a:solidFill><a:srgbClr val=\"";
+			out += ser.color;
+			out += "\"/></a:solidFill></c:spPr>";
+		}
+		for (const auto & pc : ser.pointColors)
+		{
+			if (!valid_color(pc.second))
+				continue;
+			out += "<c:dPt><c:idx val=\"";
+			out += std::to_string(pc.first);
+			out += "\"/><c:spPr><a:solidFill><a:srgbClr val=\"";
+			out += pc.second;
+			out += "\"/></a:solidFill></c:spPr></c:dPt>";
+		}
+		if (type == GR_ChartType::Scatter)
+		{
+			if (!ser.xValues.empty())
+				append_num_lit(out, "c:xVal", ser.xValues);
+			if (!ser.values.empty())
+				append_num_lit(out, "c:yVal", ser.values);
+		}
+		else
+		{
+			if (!ser.categories.empty())
+				append_str_lit(out, "c:cat", ser.categories);
+			if (!ser.values.empty())
+				append_num_lit(out, "c:val", ser.values);
+		}
+		out += "</c:ser>";
+	}
+	out += "</";
+	out += elem;
+	out += "></c:plotArea>";
+	if (hasLegend)
+	{
+		out += "<c:legend><c:legendPos val=\"";
+		out += legendPos.empty() ? "r" : legendPos;
+		out += "\"/><c:overlay val=\"0\"/></c:legend>";
+	}
+	out += "</c:chart></c:chartSpace>";
+	return out;
+}
+
 std::string GR_Chart::colorForSeries(const GR_ChartSeries & ser, int fallbackIndex)
 {
 	if (valid_color(ser.color))

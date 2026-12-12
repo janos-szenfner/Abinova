@@ -682,6 +682,116 @@ TFTEST_MAIN("GR_Chart parses cached literals")
 	TFPASS(!chart.parse("<not-xml", 8));
 }
 
+TFTEST_MAIN("GR_Chart serialize round-trips the model")
+{
+	GR_Chart chart;
+	chart.type = GR_ChartType::Bar;
+	chart.title = "Revenue <&> growth";
+	chart.grouping = "stacked";
+	chart.hasLegend = true;
+	chart.legendPos = "b";
+	GR_ChartSeries s1;
+	s1.idx = 0;
+	s1.order = 0;
+	s1.name = "North";
+	s1.categories = {"Q1", "Q2", "Q3"};
+	s1.values = {10.0, 13.5, 16.0};
+	s1.color = "4472C4";
+	GR_ChartSeries s2;
+	s2.idx = 1;
+	s2.order = 1;
+	s2.name = "South";
+	s2.categories = {"Q1", "Q2", "Q3"};
+	s2.values = {14.0, 11.25, 18.0};
+	chart.series = {s1, s2};
+
+	std::string xml = chart.serialize();
+	TFPASS(!xml.empty());
+	TFPASS(xml.find("c:barChart") != std::string::npos);
+	TFPASS(xml.find("c:strLit") != std::string::npos);
+	TFPASS(xml.find("c:numLit") != std::string::npos);
+	TFPASS(xml.find("strRef") == std::string::npos);
+	TFPASS(xml.find("numRef") == std::string::npos);
+	TFPASS(xml.find("Revenue &lt;&amp;&gt; growth") != std::string::npos);
+
+	GR_Chart back;
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.type == GR_ChartType::Bar);
+	TFPASS(back.grouping == "stacked");
+	TFPASS(back.title == "Revenue <&> growth");
+	TFPASS(back.hasLegend);
+	TFPASS(back.legendPos == "b");
+	TFPASSEQ(back.series.size(), 2u);
+	TFPASS(back.series[0].name == "North");
+	TFPASS(back.series[0].color == "4472C4");
+	TFPASSEQ(back.series[0].categories.size(), 3u);
+	TFPASS(back.series[0].categories[2] == "Q3");
+	TFPASSEQ(back.series[0].values.size(), 3u);
+	TFPASS(back.series[0].values[1] == 13.5);
+	TFPASS(back.series[1].name == "South");
+	TFPASS(back.series[1].values[2] == 18.0);
+
+	/* horizontal bars, pie point colors, scatter x/y and line grouping */
+	chart.barHorizontal = true;
+	xml = chart.serialize();
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.barHorizontal);
+
+	GR_Chart pie;
+	pie.type = GR_ChartType::Pie;
+	pie.title = "Share";
+	GR_ChartSeries ps;
+	ps.name = "split";
+	ps.categories = {"a", "b", "c"};
+	ps.values = {30.0, 50.0, 20.0};
+	ps.pointColors[1] = "FF0000";
+	pie.series = {ps};
+	xml = pie.serialize();
+	TFPASS(!xml.empty());
+	TFPASS(xml.find("c:pieChart") != std::string::npos);
+	TFPASS(xml.find("c:dPt") != std::string::npos);
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.type == GR_ChartType::Pie);
+	TFPASS(back.series[0].pointColors.count(1) == 1);
+	TFPASS(back.series[0].pointColors[1] == "FF0000");
+	TFPASS(back.series[0].values[1] == 50.0);
+
+	GR_Chart sc;
+	sc.type = GR_ChartType::Scatter;
+	GR_ChartSeries ss;
+	ss.name = "xy";
+	ss.xValues = {1.0, 2.0, 3.0};
+	ss.values = {4.0, 5.5, 6.0};
+	sc.series = {ss};
+	xml = sc.serialize();
+	TFPASS(!xml.empty());
+	TFPASS(xml.find("c:xVal") != std::string::npos);
+	TFPASS(xml.find("c:yVal") != std::string::npos);
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.type == GR_ChartType::Scatter);
+	TFPASSEQ(back.series[0].xValues.size(), 3u);
+	TFPASS(back.series[0].xValues[2] == 3.0);
+	TFPASS(back.series[0].values[1] == 5.5);
+
+	/* clustered is a bar-only grouping: a line chart must not emit it */
+	GR_Chart line;
+	line.type = GR_ChartType::Line;
+	line.series = {ss};
+	xml = line.serialize();
+	TFPASS(!xml.empty());
+	TFPASS(xml.find("clustered") == std::string::npos);
+	TFPASS(back.parse(xml.c_str(), xml.size()));
+	TFPASS(back.type == GR_ChartType::Line);
+
+	/* unsupported and empty types do not serialize */
+	GR_Chart none;
+	TFPASS(none.serialize().empty());
+	GR_Chart radar;
+	radar.type = GR_ChartType::Unsupported;
+	radar.series = {ss};
+	TFPASS(radar.serialize().empty());
+}
+
 TFTEST_MAIN("GR_Chart renders cached bar data")
 {
 	GR_Chart chart;
