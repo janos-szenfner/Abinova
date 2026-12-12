@@ -2326,7 +2326,8 @@ UT_Error IE_Exp_OpenXML::setChart(const char* id, const char* relId,
 UT_Error IE_Exp_OpenXML::setPositionedChart(const char* id, const char* relId,
 											const char* width, const char* height,
 											const char* xpos, const char* ypos,
-											const char* wrapMode)
+											const char* wrapMode,
+											const char* hposFrom, const char* vposFrom)
 {
 	std::string h(convertToPositiveEmus(height));
 	std::string w(convertToPositiveEmus(width));
@@ -2339,14 +2340,32 @@ UT_Error IE_Exp_OpenXML::setPositionedChart(const char* id, const char* relId,
 		wm = "left";
 	bool belowText = wrapMode && !strcmp(wrapMode, "below-text");
 
+	std::string hf = hposFrom && *hposFrom ? hposFrom : "page";
+	std::string vf = vposFrom && *vposFrom ? vposFrom : "page";
+	static const char * hNames[] = {
+		"margin", "page", "column", "character", "leftMargin",
+		"rightMargin", "insideMargin", "outsideMargin" };
+	static const char * vNames[] = {
+		"margin", "page", "paragraph", "line", "topMargin",
+		"bottomMargin", "insideMargin", "outsideMargin" };
+	bool hOK = false, vOK = false;
+	for (const char * n : hNames)
+		hOK = hOK || hf == n;
+	for (const char * n : vNames)
+		vOK = vOK || vf == n;
+	if (!hOK)
+		hf = "page";
+	if (!vOK)
+		vf = "page";
+
 	std::string str;
 	str += "<w:drawing>";
 	str += "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" allowOverlap=\"0\" layoutInCell=\"1\" locked=\"0\" behindDoc=\"";
 	str += belowText ? "1" : "0";
 	str += "\" relativeHeight=\"0\">";
 	str += "<wp:simplePos x=\"0\" y=\"0\"/>";
-	str += "<wp:positionH relativeFrom=\"column\"><wp:posOffset>" + x + "</wp:posOffset></wp:positionH>";
-	str += "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>" + y + "</wp:posOffset></wp:positionV>";
+	str += "<wp:positionH relativeFrom=\"" + hf + "\"><wp:posOffset>" + x + "</wp:posOffset></wp:positionH>";
+	str += "<wp:positionV relativeFrom=\"" + vf + "\"><wp:posOffset>" + y + "</wp:posOffset></wp:positionV>";
 	str += "<wp:extent cx=\"" + w + "\" cy=\"" + h + "\"/>";
 	str += "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>";
 	str += "<wp:wrapSquare wrapText=\"" + wm + "\"/>";

@@ -453,11 +453,7 @@ make_docx(
 # a floating (wp:anchor) chart — must import into a positioned frame and
 # export back as wp:anchor, not collapse to inline
 
-o11_ct = CONTENT_TYPES.replace(
-    '</Types>',
-    '<Override PartName="/word/charts/chart1.xml" ContentType="application/'
-    'vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'
-    '</Types>')
+o11_ct = o09_ct
 
 o11_chart = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -478,7 +474,9 @@ o11_chart = (
     '<c:val><c:numLit><c:ptCount val="2"/>'
     '<c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="1"><c:v>25</c:v></c:pt>'
     '</c:numLit></c:val></c:ser>'
-    '</c:barChart></c:plotArea></c:chart></c:chartSpace>\n' % R_NS)
+    '</c:barChart></c:plotArea>'
+    '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData>'
+    '</c:chart></c:chartSpace>\n' % R_NS)
 
 o11_body = (
     '<w:p><w:r><w:t>before</w:t></w:r>'
@@ -507,7 +505,11 @@ make_docx(
     os.path.join(OUT, 'o11_anchoredchart.docx'),
     o11_body,
     [('rIdChart1', REL + 'chart', 'charts/chart1.xml')],
-    [('word/charts/chart1.xml', o11_chart)],
+    [('word/charts/chart1.xml', o11_chart),
+     ('word/charts/_rels/chart1.xml.rels', o09_chart_rels),
+     ('word/charts/style1.xml', o09_style),
+     ('word/charts/colors1.xml', o09_colors),
+     ('word/embeddings/Microsoft_Excel_Worksheet1.xlsx', o09_xlsx())],
     content_types=o11_ct)
 
 

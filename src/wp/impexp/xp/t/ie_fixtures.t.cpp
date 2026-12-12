@@ -572,6 +572,230 @@ TFTEST_MAIN("OXML10 literal charts parse render and round-trip")
 }
 
 // ------------------------------------------------------------------
+// OXML11: a floating c:chart imports as a positioned image frame whose
+// strux carries the chart payload, then exports back as one wp:anchor
+// graphicFrame with the original geometry and chart bytes
+// ------------------------------------------------------------------
+TFTEST_MAIN("OXML11 anchored chart frame import and docx round-trip")
+{
+	PD_Document *doc = import_file("/test/wp/tst04/o11_anchoredchart.docx");
+	TFPASS(doc);
+	if (!doc)
+		return;
+
+	std::string abwn;
+	TFPASS(export_abwn(doc, abwn));
+	TFPASS(abwn.find("<frame") != std::string::npos);
+	TFPASS(abwn.find("embed-type:chart") != std::string::npos);
+	TFPASS(abwn.find("chart-dataid:obj-chart-") != std::string::npos);
+	TFPASS(abwn.find("strux-image-dataid") != std::string::npos);
+	TFPASS(abwn.find("frame-width:") != std::string::npos);
+	TFPASS(abwn.find("frame-height:") != std::string::npos);
+	TFPASS(abwn.find("[chart]") == std::string::npos);
+
+	std::string tmp = std::string("/tmp/ie_fixtures_o11_") +
+		std::to_string(::getpid()) + ".docx";
+	GError * err = nullptr;
+	GsfOutput * file = gsf_output_stdio_new(tmp.c_str(), &err);
+	bool ok = file &&
+		doc->saveAs(file, static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK;
+	if (file)
+		g_object_unref(file);
+	TFPASS(ok);
+	doc->unref();
+	if (!ok) {
+		unlink(tmp.c_str());
+		return;
+	}
+
+	std::string document, rels, ctypes;
+	TFPASS(zip_member(tmp.c_str(), "word/document.xml", document));
+	TFPASS(zip_member(tmp.c_str(), "word/_rels/document.xml.rels", rels));
+	TFPASS(zip_member(tmp.c_str(), "[Content_Types].xml", ctypes));
+	TFPASSEQ(count_of(document, "<wp:anchor"), 1u);
+	TFPASSEQ(count_of(document, "<wp:inline"), 0u);
+	TFPASSEQ(count_of(document, "<c:chart r:id="), 1u);
+	TFPASS(document.find("<wp:posOffset>914400</wp:posOffset>") != std::string::npos);
+	TFPASS(document.find("<wp:posOffset>457200</wp:posOffset>") != std::string::npos);
+	TFPASS(document.find("<wp:extent cx=\"1524000\" cy=\"914400\"/>") != std::string::npos);
+	TFPASS(count_of(rels, "/relationships/chart") == 1);
+	TFPASS(ctypes.find("drawingml.chart+xml") != std::string::npos);
+
+	std::string srcdoc, srcxml;
+	TFPASS(TF_Test::ensure_test_data("/test/wp/tst04/o11_anchoredchart.docx", srcdoc));
+	TFPASS(zip_member(srcdoc.c_str() + 7, "word/charts/chart1.xml", srcxml));
+	bool verbatim = false;
+	for (const std::string & n : zip_members(tmp.c_str()))
+		if (n.find("word/charts/chart") == 0 && n.size() > 4 &&
+			n.compare(n.size() - 4, 4, ".xml") == 0)
+		{
+			std::string out;
+			if (zip_member(tmp.c_str(), n.c_str(), out) && out == srcxml)
+				verbatim = true;
+		}
+	TFPASS(verbatim);
+
+	// the anchored frame keeps the chart package satellites verbatim too
+	static const char * parts[] = {
+		"word/embeddings/Microsoft_Excel_Worksheet1.xlsx",
+		"word/charts/style1.xml",
+		"word/charts/colors1.xml",
+	};
+	for (const char * part : parts)
+	{
+		std::string src, out;
+		TFPASS(zip_member(srcdoc.c_str() + 7, part, src));
+		TFPASS(zip_member(tmp.c_str(), part, out));
+		TFPASS(!src.empty() && src == out);
+	}
+	std::string relsName;
+	for (const std::string & n : zip_members(tmp.c_str()))
+		if (n.find("word/charts/_rels/") == 0)
+			relsName = n;
+	TFPASS(!relsName.empty());
+	if (!relsName.empty())
+	{
+		std::string srcRels, outRels;
+		TFPASS(zip_member(srcdoc.c_str() + 7,
+						  "word/charts/_rels/chart1.xml.rels", srcRels));
+		TFPASS(zip_member(tmp.c_str(), relsName.c_str(), outRels));
+		TFPASS(!srcRels.empty() && srcRels == outRels);
+	}
+	TFPASS(ctypes.find("spreadsheetml.sheet") != std::string::npos);
+	TFPASS(ctypes.find("chartstyle+xml") != std::string::npos);
+	TFPASS(ctypes.find("chartcolorstyle+xml") != std::string::npos);
+	bool orphanPoster = false;
+	for (const std::string & n : zip_members(tmp.c_str()))
+		if (n.find("word/media/snapshot-") == 0)
+			orphanPoster = true;
+	TFPASS(!orphanPoster);
+	unlink(tmp.c_str());
+
+	// the native-format chain is the important regression for frame
+	// struxes: the .abw writer must retain the chart payload and all
+	// satellites even though there is no PTO_Embed object in the frame
+	std::string abwtmp = std::string("/tmp/ie_fixtures_o11_") +
+		std::to_string(::getpid()) + ".abwn";
+	PD_Document *doc2 = import_file("/test/wp/tst04/o11_anchoredchart.docx");
+	GsfOutput * abwout = gsf_output_stdio_new(abwtmp.c_str(), &err);
+	TFPASS(doc2 && abwout);
+	if (doc2 && abwout)
+	{
+		TFPASS(doc2->saveAs(abwout,
+			static_cast<int>(IE_Exp::fileTypeForSuffix(".abwn")),
+			false, nullptr) == UT_OK);
+		g_object_unref(abwout);
+		abwout = nullptr;
+
+		PD_Document *doc3 = new PD_Document;
+		TFPASS(doc3->readFromFile(abwtmp.c_str(), IEFT_Unknown,
+								  nullptr) == UT_OK);
+		std::string tmp2 = std::string("/tmp/ie_fixtures_o11_chain_") +
+			std::to_string(::getpid()) + ".docx";
+		GsfOutput * file2 = gsf_output_stdio_new(tmp2.c_str(), &err);
+		TFPASS(file2 &&
+			   doc3->saveAs(file2,
+				   static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+				   false, nullptr) == UT_OK);
+		if (file2)
+			g_object_unref(file2);
+
+		std::string document2;
+		TFPASS(zip_member(tmp2.c_str(), "word/document.xml", document2));
+		TFPASSEQ(count_of(document2, "<wp:anchor"), 1u);
+		TFPASSEQ(count_of(document2, "<wp:inline"), 0u);
+		TFPASSEQ(count_of(document2, "<c:chart r:id="), 1u);
+		TFPASS(document2.find("<wp:posOffset>914400</wp:posOffset>") != std::string::npos);
+		TFPASS(document2.find("<wp:posOffset>457200</wp:posOffset>") != std::string::npos);
+		for (const char * part : parts)
+		{
+			std::string src, out;
+			TFPASS(zip_member(srcdoc.c_str() + 7, part, src));
+			TFPASS(zip_member(tmp2.c_str(), part, out));
+			TFPASS(!src.empty() && src == out);
+		}
+		std::string relsName2;
+		for (const std::string & n : zip_members(tmp2.c_str()))
+			if (n.find("word/charts/_rels/") == 0)
+				relsName2 = n;
+		TFPASS(!relsName2.empty());
+		if (!relsName2.empty())
+		{
+			std::string srcRels, outRels;
+			TFPASS(zip_member(srcdoc.c_str() + 7,
+							  "word/charts/_rels/chart1.xml.rels", srcRels));
+			TFPASS(zip_member(tmp2.c_str(), relsName2.c_str(), outRels));
+			TFPASS(!srcRels.empty() && srcRels == outRels);
+		}
+		unlink(tmp2.c_str());
+		doc3->unref();
+	}
+	if (abwout)
+		g_object_unref(abwout);
+	if (doc2)
+		doc2->unref();
+	unlink(abwtmp.c_str());
+
+	/* frame edits win over the import-time OOXML anchor: simulate a
+	 * move/resize by editing the live frame properties in the native
+	 * serialization, then check that export becomes page-relative
+	 * instead of resurrecting the stored column/paragraph offsets */
+	std::string moved = abwn;
+	bool edits = false;
+	const struct { const char * from; const char * to; } subst[] = {
+		{ "frame-page-xpos:2.0000in", "frame-page-xpos:3.0000in" },
+		{ "frame-page-ypos:1.5000in", "frame-page-ypos:2.5000in" },
+		{ "frame-width:1.666667in", "frame-width:2.000000in" },
+		{ "frame-height:1.000000in", "frame-height:1.500000in" },
+	};
+	for (const auto & sub : subst)
+	{
+		size_t at = moved.find(sub.from);
+		if (at != std::string::npos)
+		{
+			moved.replace(at, strlen(sub.from), sub.to);
+			edits = true;
+		}
+	}
+	TFPASS(edits);
+	if (edits)
+	{
+		std::string movedtmp = std::string("/tmp/ie_fixtures_o11_moved_") +
+			std::to_string(::getpid()) + ".abwn";
+		FILE * fp = fopen(movedtmp.c_str(), "wb");
+		TFPASS(fp != nullptr);
+		if (fp)
+		{
+			TFPASS(fwrite(moved.data(), 1, moved.size(), fp) == moved.size());
+			fclose(fp);
+			PD_Document *doc4 = new PD_Document;
+			TFPASS(doc4->readFromFile(movedtmp.c_str(), IEFT_Unknown,
+									  nullptr) == UT_OK);
+			std::string tmp3 = std::string("/tmp/ie_fixtures_o11_moved_") +
+				std::to_string(::getpid()) + ".docx";
+			GsfOutput * file3 = gsf_output_stdio_new(tmp3.c_str(), &err);
+			TFPASS(file3 &&
+				   doc4->saveAs(file3,
+					   static_cast<int>(IE_Exp::fileTypeForSuffix(".docx")),
+					   false, nullptr) == UT_OK);
+			if (file3)
+				g_object_unref(file3);
+			std::string document3;
+			TFPASS(zip_member(tmp3.c_str(), "word/document.xml", document3));
+			TFPASS(document3.find(
+				"<wp:positionH relativeFrom=\"page\"><wp:posOffset>2743200</wp:posOffset></wp:positionH>") != std::string::npos);
+			TFPASS(document3.find(
+				"<wp:positionV relativeFrom=\"page\"><wp:posOffset>2286000</wp:posOffset></wp:positionV>") != std::string::npos);
+			TFPASS(document3.find("<wp:extent cx=\"1828800\" cy=\"1371600\"/>") != std::string::npos);
+			unlink(tmp3.c_str());
+			doc4->unref();
+		}
+		unlink(movedtmp.c_str());
+	}
+}
+
+// ------------------------------------------------------------------
 // OXML03/OXML06: run-level tracked changes map to piece-table
 // revisions; moves degrade to del+ins keeping the pairing props
 // ------------------------------------------------------------------

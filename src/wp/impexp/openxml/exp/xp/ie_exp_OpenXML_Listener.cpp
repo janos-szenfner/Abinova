@@ -1504,6 +1504,33 @@ UT_Error IE_Exp_OpenXML_Listener::addLists()
 	return UT_OK;
 }
 
+/* Chart snapshots are display posters inside Abinova, not package parts
+ * needed by the exported chart: DOCX readers render the c:chart payload
+ * itself.  Adding every data item blindly here would otherwise leak an
+ * unreferenced word/media/snapshot-* image into every chart round-trip. */
+static bool s_is_chart_snapshot(PD_Document * pdoc, const char * szName)
+{
+	static const char * prefixes[] = {
+		"snapshot-svg-",
+		"snapshot-png-",
+	};
+	for (const char * prefix : prefixes)
+	{
+		size_t len = strlen(prefix);
+		if (strncmp(szName, prefix, len))
+			continue;
+		std::string base = szName + len;
+		if (base.find("obj-chart-") != 0)
+			continue;
+		UT_ConstByteBufPtr bb;
+		std::string mime;
+		if (pdoc->getDataItemDataByName(base.c_str(), bb, &mime, nullptr) &&
+			mime == "application/vnd.openxmlformats-officedocument.drawingml.chart+xml")
+			return true;
+	}
+	return false;
+}
+
 UT_Error IE_Exp_OpenXML_Listener::addImages()
 {
 	UT_Error err = UT_OK;
@@ -1532,6 +1559,14 @@ UT_Error IE_Exp_OpenXML_Listener::addImages()
 			UT_DEBUGMSG(("OpenXML export: unhandled/ignored mime type: %s\n",
                          mimeType.c_str()));
 
+			szName = nullptr;
+			mimeType.clear();
+			pByteBuf.reset();
+			continue;
+		}
+
+		if (s_is_chart_snapshot(pdoc, szName))
+		{
 			szName = nullptr;
 			mimeType.clear();
 			pByteBuf.reset();

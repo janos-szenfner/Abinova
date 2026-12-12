@@ -38,6 +38,17 @@ responsibility** — see `README.md`.
   Literal-only charts (pure `c:numLit`/`c:strLit` without references)
   of every supported type — bar/column, line, pie, scatter, area —
   parse and render end to end, pinned by new fixtures.
+- **Anchored OOXML charts import as positioned frames** — floating
+  `wp:anchor` charts now become image frames backed by a vector poster
+  rendered from the chart literals (or the package's fallback picture),
+  while the frame strux carries the original chart XML and satellite
+  manifest. Export writes a single `wp:anchor` chart graphicFrame rather
+  than collapsing to inline or duplicating the chart: an unmoved frame
+  round-trips its original `relativeFrom`/`posOffset` pair and extent,
+  while moved or resized frames export their new page-relative geometry.
+  The chart workbook/style/color satellites survive the full
+  docx → abw → docx chain for anchored frames as well, and transient
+  chart posters are no longer leaked as orphan `word/media` parts.
 
 ### Bug fixes
 
@@ -61,11 +72,12 @@ responsibility** — see `README.md`.
 ### Verification
 
 - Chart work is pinned by new fixture tests (OXML04 import markers plus
-  a byte-for-byte round-trip test) and by `GR_Chart` parser/renderer and
-  `GR_GtkChartManager` unit tests; end-to-end PDF rendering of a real
-  cached-literal column chart verified visually. Regression probes also
-  confirmed the caret already skips wholly deleted paragraphs correctly
-  in No Markup view.
+  byte-for-byte round-trip tests, OXML09 satellite preservation, OXML10
+  literal chart types and OXML11 anchored-frame geometry/native-format
+  chains) and by `GR_Chart` parser/renderer and `GR_GtkChartManager`
+  unit tests; end-to-end PDF rendering of real cached-literal charts
+  verified visually. Regression probes also confirmed the caret already
+  skips wholly deleted paragraphs correctly in No Markup view.
 
 ## [4.1.1] — 2026-12-07
 

@@ -32,8 +32,10 @@
 #include "pd_Document.h"
 #include "pp_AttrProp.h"
 #include "OXMLi_PackageManager.h"
+#include "gr_Chart.h"
 
 #include <gsf/gsf.h>
+#include <cairo-svg.h>
 
 #include "ut_xml.h"
 /**/ #include <libxml/parser.h>
@@ -164,14 +166,51 @@ UT_Error OXML_Element_Image::serialize(IE_Exp_OpenXML* exporter)
 		 * geometry as wp:anchor instead of the inline form */
 		if (bPositionedImage)
 		{
-			const gchar * wrapMode = nullptr;
 			getProperty("wrap-mode", wrapMode);
 			getProperty("frame-height", height);
 			getProperty("frame-width", width);
-			getProperty("xpos", xpos);
-			getProperty("ypos", ypos);
+
+			/* frame-page-* is the live position.  The import also keeps
+			 * the original OOXML offsets plus the resolved import-time
+			 * page position: while they still match, round-trip the
+			 * original relativeFrom/posOffset pair exactly; once the
+			 * user moves the frame, export the new position page-relative
+			 * instead of resurrecting the stale import offset. */
+			const gchar * curX = nullptr, * curY = nullptr;
+			const gchar * baseX = nullptr, * baseY = nullptr;
+			const gchar * rawX = nullptr, * rawY = nullptr;
+			const gchar * hFrom = nullptr, * vFrom = nullptr;
+			if (getProperty("frame-page-xpos", curX) != UT_OK || !curX)
+				getProperty("xpos", curX);
+			if (getProperty("frame-page-ypos", curY) != UT_OK || !curY)
+				getProperty("ypos", curY);
+			getProperty("chart-anchor-page-xpos", baseX);
+			getProperty("chart-anchor-page-ypos", baseY);
+			getProperty("chart-anchor-xpos", rawX);
+			getProperty("chart-anchor-ypos", rawY);
+			bool importX = rawX && baseX && curX && !strcmp(baseX, curX);
+			bool importY = rawY && baseY && curY && !strcmp(baseY, curY);
+			std::string outX = importX ? rawX : (curX ? curX : xpos);
+			std::string outY = importY ? rawY : (curY ? curY : ypos);
+			if (importX)
+			{
+				getProperty("hpos-from", hFrom);
+				if (!hFrom || !*hFrom)
+					hFrom = "column";
+			}
+			else
+				hFrom = "page";
+			if (importY)
+			{
+				getProperty("vpos-from", vFrom);
+				if (!vFrom || !*vFrom)
+					vFrom = "paragraph";
+			}
+			else
+				vFrom = "page";
 			err = exporter->setPositionedChart(getId().c_str(),
-				chartRelId.c_str(), width, height, xpos, ypos, wrapMode);
+				chartRelId.c_str(), width, height, outX.c_str(), outY.c_str(),
+				wrapMode, hFrom, vFrom);
 		}
 		else
 		{
@@ -430,10 +469,9 @@ UT_Error OXML_Element_Image::_emitToPT(PD_Document * pDocument)
 	}
 
 	/* a chart payload is no longer a placeholder: import its chart part
-	 * as a chart embedded object. Inline charts are supported in the
-	 * flow; anchored charts keep the old frame/marker fallback until
-	 * frame-hosted embeds are implemented. */
-	if (bInline && szKind && !strcmp(szKind, "chart") &&
+	 * as a chart embedded object in the flow, or as a chart-carrying
+	 * positioned image frame when it was anchored */
+	if (szKind && !strcmp(szKind, "chart") &&
 		_addChartEmbedToPT(pDocument, sImage) == UT_OK)
 		return UT_OK;
 
@@ -853,12 +891,62 @@ static void s_harvest_chart_parts(PD_Document * pDocument,
 		PP_addOrSetAttribute("chart-manifest", manID.c_str(), keep);
 }
 
+static cairo_status_t s_chart_svg_write(void * buf, const unsigned char * data,
+										unsigned int length)
+{
+	UT_ByteBuf * b = static_cast<UT_ByteBuf *>(buf);
+	return b->append(data, length) ? CAIRO_STATUS_SUCCESS
+								   : CAIRO_STATUS_WRITE_ERROR;
+}
+
+/* Render a usable poster for charts that carry no fallback picture.
+ * The frame then behaves exactly like any other image frame: the SVG
+ * scales with the frame while the original chart XML stays read-only
+ * in chart-dataid for round-tripping. */
+static UT_ByteBufPtr s_render_chart_snapshot(const UT_ByteBufPtr & chartBuf,
+											 double widthIn, double heightIn)
+{
+	if (!chartBuf || !chartBuf->getLength())
+		return nullptr;
+	GR_Chart chart;
+	/* parse() reports false for unsupported chart types too, but it
+	 * still leaves enough model state for render()'s titled placeholder;
+	 * even a malformed/empty chart must keep a poster so the frame —
+	 * and therefore the verbatim chart payload — is not dropped. */
+	chart.parse(reinterpret_cast<const char *>(chartBuf->getPointer(0)),
+				chartBuf->getLength());
+	if (widthIn <= 0.0)
+		widthIn = 5.0;
+	if (heightIn <= 0.0)
+		heightIn = 3.0;
+
+	UT_ByteBufPtr out(new UT_ByteBuf);
+	cairo_surface_t * sf = cairo_svg_surface_create_for_stream(
+		reinterpret_cast<cairo_write_func_t>(s_chart_svg_write), out.get(),
+		widthIn * 72.0, heightIn * 72.0);
+	cairo_t * cr = cairo_create(sf);
+	chart.render(cr, widthIn * 72.0, heightIn * 72.0, "sans", 9.0);
+	cairo_destroy(cr);
+	cairo_surface_finish(sf);
+	cairo_status_t status = cairo_surface_status(sf);
+	cairo_surface_destroy(sf);
+	if (status != CAIRO_STATUS_SUCCESS || !out->getLength())
+		return nullptr;
+	return out;
+}
+
 /*!
  * Import a c:chart graphicData payload as a native chart embed.  The
  * chart part is stored verbatim as the object's data item: the chart
  * manager parses its cached literals for display now, and keeping the
  * original bytes is what later lets the DOCX exporter write the part
  * back unchanged while the object itself is unedited.
+ *
+ * Inline charts are real PTO_Embed objects in the text flow.  Anchored
+ * charts instead become empty image frames whose strux carries the
+ * chart data id and manifest; the frame's image is the poster SVG/PNG.
+ * That matches the exporter's positioned-image frame path and avoids
+ * serializing the rendering object as a second inline chart.
  */
 UT_Error OXML_Element_Image::_addChartEmbedToPT(
 	PD_Document * pDocument, const OXML_SharedImage & poster)
@@ -909,17 +997,100 @@ UT_Error OXML_Element_Image::_addChartEmbedToPT(
 								 mime, nullptr))
 		return UT_ERROR;
 
+	bool bInline = false;
+	{
+		const gchar * szInlineHeight = nullptr;
+		bInline = getProperty("height", szInlineHeight) == UT_OK &&
+			szInlineHeight && *szInlineHeight;
+	}
+
+	/* Resolve anchored geometry before it is frozen into the frame
+	 * strux.  Keep both the raw OOXML offsets (for an unmoved exact
+	 * round-trip) and the resolved page positions (so export can tell
+	 * whether the user subsequently moved the frame). */
+	if (!bInline)
+	{
+		const gchar * szRaw = nullptr;
+		std::string rawX, rawY;
+		if (getProperty("xpos", szRaw) == UT_OK && szRaw)
+			rawX = szRaw;
+		if (getProperty("ypos", szRaw) == UT_OK && szRaw)
+			rawY = szRaw;
+
+		setProperty("frame-type", "image");
+		resolveAnchorMetrics();
+		resolveAnchorAlignment();
+
+		/* wp14 percentage positions also pass through xpos/ypos as a
+		 * temporary Letter estimate before resolveAnchorMetrics();
+		 * those are not real posOffsets and must not be round-tripped
+		 * as exact offsets. */
+		const gchar * szPctX = nullptr;
+		const gchar * szPctY = nullptr;
+		getProperty("pct-pos-x", szPctX);
+		getProperty("pct-pos-y", szPctY);
+		bool rawXExact = !rawX.empty() && (!szPctX || !*szPctX);
+		bool rawYExact = !rawY.empty() && (!szPctY || !*szPctY);
+		if (rawXExact)
+			setProperty("chart-anchor-xpos", rawX.c_str());
+		if (rawYExact)
+			setProperty("chart-anchor-ypos", rawY.c_str());
+		if (getProperty("xpos", szRaw) == UT_OK && szRaw)
+		{
+			setProperty("chart-anchor-page-xpos", szRaw);
+			setProperty("frame-page-xpos", szRaw);
+			setProperty("position-to", "page-above-text");
+		}
+		if (getProperty("ypos", szRaw) == UT_OK && szRaw)
+		{
+			setProperty("chart-anchor-page-ypos", szRaw);
+			setProperty("frame-page-ypos", szRaw);
+		}
+
+		const gchar * szHas = nullptr;
+		if (getProperty("top-style", szHas) != UT_OK || !szHas)
+		{
+			setProperty("top-style", "none");
+			setProperty("bot-style", "none");
+			setProperty("left-style", "none");
+			setProperty("right-style", "none");
+		}
+		if (getProperty("bg-style", szHas) != UT_OK || !szHas)
+			setProperty("bg-style", "0");
+	}
+
 	/* Word's fallback picture, when one was supplied, remains useful as
-	 * the poster for readers that do not have the chart manager */
+	 * the poster for readers that do not have the chart manager.  When
+	 * the package has no fallback picture, synthesize one from the
+	 * cached chart literals so an anchored frame is never blank. */
+	std::string snapID;
 	if (poster && poster->getBuffer())
 	{
-		std::string snapID = "snapshot-png-";
-		snapID += dataID;
+		snapID = "snapshot-png-" + dataID;
 		std::string snapMime = poster->getMimeType();
 		if (snapMime.empty())
 			snapMime = "image/png";
-		pDocument->createDataItem(snapID.c_str(), false,
-								poster->getBuffer(), snapMime, nullptr);
+		if (!pDocument->createDataItem(snapID.c_str(), false,
+									poster->getBuffer(), snapMime, nullptr))
+			snapID.clear();
+	}
+	if (snapID.empty() && !bInline)
+	{
+		double widthIn = 5.0, heightIn = 3.0;
+		const gchar * szDim = nullptr;
+		if (getProperty("frame-width", szDim) == UT_OK && szDim)
+			widthIn = UT_convertToInches(szDim);
+		if (getProperty("frame-height", szDim) == UT_OK && szDim)
+			heightIn = UT_convertToInches(szDim);
+		UT_ByteBufPtr svg = s_render_chart_snapshot(chartBuf, widthIn, heightIn);
+		if (svg)
+		{
+			snapID = "snapshot-svg-" + dataID;
+			std::string svgMime = "image/svg+xml";
+			if (!pDocument->createDataItem(snapID.c_str(), false,
+										svg, svgMime, nullptr))
+				snapID.clear();
+		}
 	}
 
 	PP_PropertyVector props = getProperties();
@@ -933,6 +1104,8 @@ UT_Error OXML_Element_Image::_addChartEmbedToPT(
 		keep.push_back(props[i + 1]);
 	}
 	PP_addOrSetAttribute("embed-type", "chart", keep);
+	if (!bInline)
+		PP_addOrSetAttribute("chart-dataid", dataID.c_str(), keep);
 	const gchar * szHeight = nullptr;
 	if (getProperty("height", szHeight) == UT_OK && szHeight && *szHeight)
 	{
@@ -957,6 +1130,24 @@ UT_Error OXML_Element_Image::_addChartEmbedToPT(
 	}
 	if (!pstr.empty())
 		pstr.resize(pstr.length() - 1);
+
+	if (!bInline)
+	{
+		if (snapID.empty())
+			return UT_ERROR;
+		PP_PropertyVector atts;
+		atts.push_back("strux-image-dataid");
+		atts.push_back(snapID);
+		if (!pstr.empty())
+		{
+			atts.push_back("props");
+			atts.push_back(pstr);
+		}
+		if (!pDocument->appendStrux(PTX_SectionFrame, atts))
+			return UT_ERROR;
+		return pDocument->appendStrux(PTX_EndFrame, PP_NOPROPS)
+			? UT_OK : UT_ERROR;
+	}
 
 	PP_PropertyVector atts;
 	atts.push_back("dataid");

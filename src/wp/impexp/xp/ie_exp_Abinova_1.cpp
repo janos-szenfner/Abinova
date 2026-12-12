@@ -884,6 +884,46 @@ bool s_Abinova_1_Listener::populateStrux(pf_Frag_Strux* /*sdh*/,
 		if (pSecAP->getProperty("page-watermark-image", szWm) &&
 			szWm && *szWm)
 			m_pUsedImages.insert(szWm);
+
+		/* anchored charts are frame struxes rather than PTO_Embed
+		 * objects, so their preserved chart payload and harvested
+		 * satellite parts have to be marked used here as well */
+		const gchar * szChart = nullptr;
+		if (pSecAP->getProperty("chart-dataid", szChart) &&
+			szChart && *szChart)
+		{
+			m_pUsedImages.insert(szChart);
+			std::string base(szChart);
+			UT_ConstByteBufPtr bb;
+			std::string snap = "snapshot-svg-" + base;
+			if (m_pDocument->getDataItemDataByName(snap.c_str(), bb,
+											 nullptr, nullptr))
+				m_pUsedImages.insert(snap);
+			snap = "snapshot-png-" + base;
+			if (m_pDocument->getDataItemDataByName(snap.c_str(), bb,
+											 nullptr, nullptr))
+				m_pUsedImages.insert(snap);
+
+			const gchar * szManifest = nullptr;
+			if (pSecAP->getProperty("chart-manifest", szManifest) &&
+				szManifest && *szManifest)
+			{
+				m_pUsedImages.insert(szManifest);
+				std::string relsID = "chartrels-" + base;
+				if (m_pDocument->getDataItemDataByName(
+						relsID.c_str(), bb, nullptr, nullptr))
+					m_pUsedImages.insert(relsID);
+				for (UT_uint32 i = 0; ; ++i)
+				{
+					std::string subID = "chartsub-" + base +
+						"-" + std::to_string(i);
+					if (!m_pDocument->getDataItemDataByName(
+							subID.c_str(), bb, nullptr, nullptr))
+						break;
+					m_pUsedImages.insert(subID);
+				}
+			}
+		}
 	}
 
 	switch (pcrx->getStruxType())
