@@ -111,6 +111,13 @@ bool ODe_ManifestWriter::writeManifest(PD_Document* pDoc, GsfOutfile* pODT)
         " <manifest:file-entry manifest:media-type=\"text/xml\" manifest:full-path=\"settings.xml\"/>\n"
     };
 
+    /* LibreOffice 26.8+ refuses to load a package whose members are not
+     * all listed in the manifest; the thumbnail is written alongside
+     * the other top-level streams but was never declared here */
+    static const char * const thumbnail_entries [] = {
+        " <manifest:file-entry manifest:media-type=\"image/png\" manifest:full-path=\"Thumbnails/thumbnail.png\"/>\n"
+    };
+
     static const char * const postamble [] = {
         "</manifest:manifest>\n"
     };
@@ -123,6 +130,7 @@ bool ODe_ManifestWriter::writeManifest(PD_Document* pDoc, GsfOutfile* pODT)
     }
     
     ODe_writeToStream (manifest, preamble, G_N_ELEMENTS(preamble));
+    ODe_writeToStream (manifest, thumbnail_entries, G_N_ELEMENTS(thumbnail_entries));
 
     std::set< std::string > pathsAlreadyWritten;
     for (const std::string& objectPath :
