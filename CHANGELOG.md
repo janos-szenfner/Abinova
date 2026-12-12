@@ -80,12 +80,19 @@ responsibility** — see `README.md`.
   `Pictures/` entries. Positioned paragraph/page-style chart frames use
   scalable rendered posters in the layout but export the authoritative
   chart object directly rather than nesting a text-box or degrading to
-  the poster. ODF chart support currently uses the chart object's local
-  cached table; external spreadsheet links are preserved verbatim but
-  are not recalculated.
+  the poster. Paragraph-anchored and page-anchored chart frames keep
+  their anchor type and x/y/width/height geometry through export and
+  through the ODT → ABWN → ODT chain. ODF chart support currently uses
+  the chart object's local cached table; external spreadsheet links are
+  preserved verbatim but are not recalculated.
 
 ### Bug fixes
 
+- **Positioned ODF frame export no longer nests invalid paragraphs** —
+  a floating frame encountered inside an open paragraph is now written
+  as a child of that paragraph instead of being wrapped in a synthetic
+  nested `text:p`, which produced markup LibreOffice could not re-read;
+  frames outside text flow still get the paragraph wrapper they need.
 - **Chart frames keep their document-specified extents** — assigning the
   chart-label font no longer makes embed layout treat the object as
   font-resized and discard its explicit width/height. This applies to both

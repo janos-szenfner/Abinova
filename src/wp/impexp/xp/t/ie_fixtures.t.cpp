@@ -1240,6 +1240,12 @@ TFTEST_MAIN("ODF04 chart object import render and round-trip")
 	TFPASS(abwn.find("odf-object-path:Object3/") != std::string::npos);
 	TFPASS(abwn.find("frame-width:2.5in") != std::string::npos);
 	TFPASS(abwn.find("frame-height:1.5in") != std::string::npos);
+	TFPASS(abwn.find("odf-object-path:Object4/") != std::string::npos);
+	TFPASS(abwn.find("position-to:page-above-text") != std::string::npos);
+	TFPASS(abwn.find("frame-page-xpos:4.0in") != std::string::npos);
+	TFPASS(abwn.find("frame-page-ypos:4.0in") != std::string::npos);
+	TFPASS(abwn.find("frame-width:2.0in") != std::string::npos);
+	TFPASS(abwn.find("frame-height:1.2in") != std::string::npos);
 	/* the object replacement bitmap is only a preview: it must not
 	 * become the chart itself */
 	TFPASS(abwn.find("preview2.png") == std::string::npos);
@@ -1266,22 +1272,42 @@ TFTEST_MAIN("ODF04 chart object import render and round-trip")
 	std::string gotPosChart, gotPosStyles;
 	TFPASS(zip_member(tmp.c_str(), "Object3/content.xml", gotPosChart));
 	TFPASS(zip_member(tmp.c_str(), "Object3/styles.xml", gotPosStyles));
+	std::string gotPageChart, gotPageStyles;
+	TFPASS(zip_member(tmp.c_str(), "Object4/content.xml", gotPageChart));
+	TFPASS(zip_member(tmp.c_str(), "Object4/styles.xml", gotPageStyles));
 	TFPASS(gotChart == wantChart);
 	TFPASS(gotStyles == wantStyles);
 	TFPASS(gotPosChart == wantChart);
 	TFPASS(gotPosStyles == wantStyles);
+	TFPASS(gotPageChart == wantChart);
+	TFPASS(gotPageStyles == wantStyles);
 	TFPASS(content.find("<draw:object") != std::string::npos);
 	TFPASS(content.find("Object2") != std::string::npos);
 	TFPASS(content.find("Object3") != std::string::npos);
 	TFPASS(content.find("text:anchor-type=\"paragraph\"") != std::string::npos);
 	TFPASS(content.find("svg:width=\"2.5in\"") != std::string::npos);
 	TFPASS(content.find("svg:height=\"1.5in\"") != std::string::npos);
+	TFPASS(content.find("Object4") != std::string::npos);
+	TFPASS(content.find("text:anchor-type=\"page\"") != std::string::npos);
+	TFPASS(content.find("svg:x=\"4.0in\"") != std::string::npos);
+	TFPASS(content.find("svg:y=\"4.0in\"") != std::string::npos);
+	TFPASS(content.find("svg:width=\"2.0in\"") != std::string::npos);
+	TFPASS(content.find("svg:height=\"1.2in\"") != std::string::npos);
 	TFPASS(content.find("<draw:text-box") == std::string::npos);
+	/* positioned frames must be children of their containing paragraph,
+	 * not invalidly nested in a second synthetic paragraph */
+	TFPASS(content.find("Positioned: <text:p>") == std::string::npos);
+	TFPASS(content.find("Page: <text:p>") == std::string::npos);
+	for (const std::string& member : zip_members(tmp.c_str()))
+		TFPASS(member.find("snapshot-svg-obj-chart-") == std::string::npos);
 	TFPASS(manifest.find("Object2/") != std::string::npos);
 	TFPASS(manifest.find("application/vnd.oasis.opendocument.chart") !=
 		   std::string::npos);
 	TFPASS(manifest.find("Object2/content.xml") != std::string::npos);
 	TFPASS(manifest.find("Object2/styles.xml") != std::string::npos);
+	TFPASS(manifest.find("Object3/content.xml") != std::string::npos);
+	TFPASS(manifest.find("Object4/content.xml") != std::string::npos);
+	TFPASS(manifest.find("Object4/styles.xml") != std::string::npos);
 
 	PD_Document * doc2 = new PD_Document;
 	bool ok2 = doc2->readFromFile(tmp.c_str(), IEFT_Unknown, nullptr) == UT_OK;
@@ -1324,8 +1350,13 @@ TFTEST_MAIN("ODF04 chart object import render and round-trip")
 				std::string gotChart3, gotStyles3;
 				TFPASS(zip_member(tmp.c_str(), "Object2/content.xml", gotChart3));
 				TFPASS(zip_member(tmp.c_str(), "Object2/styles.xml", gotStyles3));
+				std::string gotPosChart3, gotPageChart3;
+				TFPASS(zip_member(tmp.c_str(), "Object3/content.xml", gotPosChart3));
+				TFPASS(zip_member(tmp.c_str(), "Object4/content.xml", gotPageChart3));
 				TFPASS(gotChart3 == wantChart);
 				TFPASS(gotStyles3 == wantStyles);
+				TFPASS(gotPosChart3 == wantChart);
+				TFPASS(gotPageChart3 == wantChart);
 			}
 		}
 	}

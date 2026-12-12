@@ -855,6 +855,12 @@ ODT_CONTENT = (
     '<draw:object xlink:href="./Object3/"/>'
     '<draw:image xlink:href="ObjectReplacements/preview3.png"/>'
     '</draw:frame></text:p>\n'
+    '<text:p text:style-name="Standard">Page: '
+    '<draw:frame draw:style-name="fr1" text:anchor-type="page" '
+    'svg:x="4.0in" svg:y="4.0in" svg:width="2.0in" svg:height="1.2in">'
+    '<draw:object xlink:href="./Object4/"/>'
+    '<draw:image xlink:href="ObjectReplacements/preview4.png"/>'
+    '</draw:frame></text:p>\n'
     '</office:text></office:body></office:document-content>\n')
 ODT_MANIFEST = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -870,6 +876,8 @@ ODT_MANIFEST = (
     'manifest:media-type="application/vnd.oasis.opendocument.chart"/>'
     '<manifest:file-entry manifest:full-path="Object3/" '
     'manifest:media-type="application/vnd.oasis.opendocument.chart"/>'
+    '<manifest:file-entry manifest:full-path="Object4/" '
+    'manifest:media-type="application/vnd.oasis.opendocument.chart"/>'
     '<manifest:file-entry '
     'manifest:full-path="ObjectReplacements/preview1.png" '
     'manifest:media-type="image/png"/>'
@@ -878,6 +886,9 @@ ODT_MANIFEST = (
     'manifest:media-type="image/png"/>'
     '<manifest:file-entry '
     'manifest:full-path="ObjectReplacements/preview3.png" '
+    'manifest:media-type="image/png"/>'
+    '<manifest:file-entry '
+    'manifest:full-path="ObjectReplacements/preview4.png" '
     'manifest:media-type="image/png"/>'
     '</manifest:manifest>\n')
 
@@ -904,11 +915,17 @@ with zipfile.ZipFile(odt_path, 'w') as z:
                compress_type=zipfile.ZIP_DEFLATED)
     z.writestr('Object3/styles.xml', object_styles,
                compress_type=zipfile.ZIP_DEFLATED)
+    z.writestr('Object4/content.xml', CHART_DOC,
+               compress_type=zipfile.ZIP_DEFLATED)
+    z.writestr('Object4/styles.xml', object_styles,
+               compress_type=zipfile.ZIP_DEFLATED)
     z.writestr('ObjectReplacements/preview1.png', PNG_GREEN,
                compress_type=zipfile.ZIP_DEFLATED)
     z.writestr('ObjectReplacements/preview2.png', PNG_RED,
                compress_type=zipfile.ZIP_DEFLATED)
     z.writestr('ObjectReplacements/preview3.png', PNG_RED,
+               compress_type=zipfile.ZIP_DEFLATED)
+    z.writestr('ObjectReplacements/preview4.png', PNG_RED,
                compress_type=zipfile.ZIP_DEFLATED)
 print('wrote', odt_path)
 

@@ -1168,7 +1168,12 @@ void ODe_Text_Listener::insertOdfChart(const gchar* pObjectPath,
 void ODe_Text_Listener::insertPositionedImage(const gchar* pImageName,
                                                  const PP_AttrProp* pAP)
 {
-    UT_UTF8String output = "<text:p>";
+    /* Frames encountered while a paragraph is open become children of
+     * that paragraph. Only frames outside text flow need a synthetic
+     * paragraph wrapper; nesting one inside the current paragraph is
+     * invalid ODF. */
+    const bool needsParagraphWrapper = !m_openedODParagraph;
+    UT_UTF8String output = needsParagraphWrapper ? "<text:p>" : "";
     UT_UTF8String str;
     UT_UTF8String escape;
     ODe_Style_Style* pStyle;
@@ -1359,7 +1364,9 @@ void ODe_Text_Listener::insertPositionedImage(const gchar* pImageName,
        escape.clear();
     }
 
-    output += "</draw:frame></text:p>";
+    output += "</draw:frame>";
+    if (needsParagraphWrapper)
+        output += "</text:p>";
     
     ODe_writeUTF8String(_contentSink(), output);
 }
