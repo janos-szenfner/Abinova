@@ -488,20 +488,30 @@ static void s_shrinkWordOntoLine(fp_Run *pOffendingRun,
 	UT_sint32 iSpaceCount = 0;
 	if(pFirstRunToKeep)
 	{
-		UT_sint32 iTotalSpaces = 0;
 		UT_sint32 iTrailing = 0;
 		const UT_uint32 iPosStart =
 			pFirstRunToKeep->getBlockOffset() + fl_BLOCK_STRUX_OFFSET;
 		const UT_uint32 iPosEnd =
 			splitInfo.iNextOffset + fl_BLOCK_STRUX_OFFSET;
+		/* Word shrinks a line with a tab counting only the spaces
+		 * after its last tab — the distribution itself stops there
+		 * too (fp_Line::countJustificationPoints), so the budget
+		 * must measure the same set */
+		UT_sint32 iSinceTab = 0;
 		PD_StruxIterator text(pBlock->getStruxDocHandle(), iPosStart);
 		while(text.getStatus() == UTIter_OK &&
 			  text.getPosition() <= iPosEnd)
 		{
-			if(text.getChar() == UCS_SPACE)
+			const UT_UCS4Char c = text.getChar();
+			if(c == UCS_SPACE)
 			{
-				++iTotalSpaces;
+				++iSinceTab;
 				++iTrailing;
+			}
+			else if(c == UCS_TAB)
+			{
+				iSinceTab = 0;
+				iTrailing = 0;
 			}
 			else
 			{
@@ -509,7 +519,7 @@ static void s_shrinkWordOntoLine(fp_Run *pOffendingRun,
 			}
 			++text;
 		}
-		iSpaceCount = iTotalSpaces - iTrailing;
+		iSpaceCount = iSinceTab - iTrailing;
 	}
 	if(iSpaceCount <= 0)
 	{

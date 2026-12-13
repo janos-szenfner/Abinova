@@ -2189,6 +2189,56 @@ TFTEST_MAIN("justified lines shrink to fit one more word in modern mode")
 	TFPASS(sawShrink);
 }
 
+TFTEST_MAIN("a justified line never shrinks spaces before its last tab")
+{
+	/* Word shrinks a tabbed line counting only the spaces after its
+	 * last tab. A scene whose post-tab content is one spaceless word
+	 * therefore has no shrink budget at all on the tab line — pre-tab
+	 * spaces never compress — so modern-justified breaking must be
+	 * identical to left-aligned breaking at every column width (any
+	 * divergence would be a shrink fed by the pre-tab spaces) */
+	for (double marg = 2.0; marg < 6.0; marg += 0.4)
+	{
+		char buf[32];
+		snprintf(buf, sizeof buf, "%.2fin", marg);
+
+		std::string lineText[2];
+		int nlines[2] = {0, 0};
+		for (int a = 0; a < 2; ++a)
+		{
+			AlignView hv;
+			std::string text = "aaaa bbbb cccc dddd\t";
+			text += "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww";
+			text += " aaaa bbbb cccc dddd aaaa bbbb cccc dddd";
+			TFPASS(hv.load(text));
+			if (!hv.view)
+				return;
+			hv.doc->setProperties({"document-compatibility-mode", "15"});
+			FV_View * v = hv.view;
+			v->setPoint(2);
+			fl_BlockLayout * bl = v->getBlockAtPosition(2);
+			TFPASS(bl != nullptr);
+			if (!bl)
+				return;
+			TFPASS(v->setBlockFormat({
+				"margin-right", buf,
+				"text-align", a ? "left" : "justify",
+			}));
+			hv.layout->formatAll();
+			std::vector<fp_Line *> lines = ar_blockLines(bl);
+			TFPASS(lines.size() >= 2);
+			if (lines.size() < 2)
+				return;
+			lineText[a] = ar_lineText(lines[0]);
+			nlines[a] = static_cast<int>(lines.size());
+		}
+		/* the break positions are the invariant, not the widths —
+		 * justification stretches line width regardless */
+		TFPASS(lineText[0] == lineText[1]);
+		TFPASS(nlines[0] == nlines[1]);
+	}
+}
+
 TFTEST_MAIN("a shrunk line compresses back inside the column")
 {
 	/* margin 3.80in is inside the shrink window for this text: the

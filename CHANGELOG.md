@@ -150,7 +150,8 @@ responsibility** — see `README.md`.
   stays on it when compressing the line's spaces can absorb the
   overrun: at most a quarter of the spaces' width in all, and at most
   0.355 of the word's own width with the space before it, as measured
-  in Word. The compressed line ends at the right edge instead of the
+  in Word. A line with a tab counts only the spaces after its last
+  tab. The compressed line ends at the right edge instead of the
   word wrapping early, overfull last lines compress too (they still
   never stretch), and legacy modes never shrink. Left-aligned text and
   legacy-justified text break exactly as before.
