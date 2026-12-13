@@ -3501,6 +3501,13 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			if (kc) {
 				fakeKeyEv(dpy, kc, True, 0);
 				XFlush(dpy);
+				/* pump between press and release: with the two back-
+				 * to-back, GDK4 can batch both into one frame and —
+				 * with modifiers logically still settling — drop or
+				 * mistranslate non-printable keysyms (Tab, BackSpace,
+				 * Delete, modified Return) before they reach any
+				 * controller */
+				tf_guard::pump_for(25);
 				fakeKeyEv(dpy, kc, False, 0);
 				XFlush(dpy);
 				tf_guard::pump_for(45);
@@ -4136,7 +4143,9 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			chord(true, true, false, GDK_KEY_Left);    /* sel "hotelx" */
 			chord(true, false, false, GDK_KEY_x);      /* ctrl+x cut */
 			if (count_str("hotelx") != nHtx) {
-				g_printerr("keys: FAIL ctrl+x\n");
+				g_printerr("keys: FAIL ctrl+x (count=%zu want=%zu selempty=%d point=%u)\n",
+						   count_str("hotelx"), nHtx,
+						   (int)view->isSelectionEmpty(), view->getPoint());
 				fails++;
 			}
 			chord(true, false, false, GDK_KEY_v);      /* ctrl+v paste */
@@ -4168,7 +4177,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			size_t dl0 = doc_text().size();
 			chord(true, false, false, GDK_KEY_BackSpace); /* del word */
 			if (doc_text().size() > dl0 - 5) {
-				g_printerr("keys: FAIL ctrl+backspace\n");
+				g_printerr("keys: FAIL ctrl+backspace (len=%zu was=%zu point=%u)\n",
+						   doc_text().size(), dl0, view->getPoint());
 				fails++;
 			}
 			key(GDK_KEY_Home);                            /* para start */
@@ -4181,7 +4191,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			chord(true, false, false, GDK_KEY_Return);    /* page break */
 			if (count_chr('\f') != nFF + 1) {
 				g_printerr("keys: FAIL ctrl+enter "
-						   "(no formfeed)\n");
+						   "(no formfeed: ff=%zu want=%zu point=%u)\n",
+						   count_chr('\f'), nFF + 1, view->getPoint());
 				fails++;
 			}
 			/* shift+enter: line break inside the SAME block */
@@ -4196,7 +4207,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			size_t nt0 = count_chr('\t');
 			key(GDK_KEY_Tab);
 			if (count_chr('\t') != nt0 + 1) {
-				g_printerr("keys: FAIL tab\n");
+				g_printerr("keys: FAIL tab (tabs=%zu want=%zu point=%u)\n",
+						   count_chr('\t'), nt0 + 1, view->getPoint());
 				fails++;
 			}
 			chord(true, false, false, GDK_KEY_Tab);       /* ctrl+tab */
@@ -7199,14 +7211,24 @@ static void tblopt_find_widgets(GtkWidget *checks[6], GtkWidget **page)
 	memset(checks, 0, sizeof(GtkWidget *) * 6);
 	if (page)
 		*page = nullptr;
+	static const char * const optLabels[6] = {
+		"Header Row", "Total Row", "Banded Rows",
+		"First Column", "Last Column", "Banded Columns"
+	};
 	sweep_guard([&] {
 		for (GtkWidget * w : tf_widgets::toplevels()) {
 			tf_widgets::for_each(w, [&](GtkWidget * c) {
 				if (GTK_IS_CHECK_BUTTON(c)) {
-					int idx = GPOINTER_TO_INT(g_object_get_data(
-						G_OBJECT(c), "abi-opt-idx"));
-					if (idx >= 0 && idx < 6 && !checks[idx])
-						checks[idx] = c;
+					/* idx 0 is stored as GINT_TO_POINTER(0) ==
+					 * NULL, indistinguishable from no-data on any
+					 * unrelated checkbutton — match the label,
+					 * which only the real six carry */
+					const char * lab = gtk_check_button_get_label(
+						GTK_CHECK_BUTTON(c));
+					if (lab)
+						for (int idx = 0; idx < 6; ++idx)
+							if (!strcmp(lab, optLabels[idx]) && !checks[idx])
+								checks[idx] = c;
 				}
 				if (page && !*page) {
 					const char *k = static_cast<const char *>(
@@ -7279,6 +7301,10 @@ static void tblopt_toggle(FV_View *view, GtkWidget *cb, int idx,
 	bool *flags[] = { &want.firstRow, &want.lastRow, &want.bandRow,
 					  &want.firstCol, &want.lastCol, &want.bandCol };
 	*flags[idx] = wantActive;
+	if (getenv("UI_DRIVE_TBLDEBUG"))
+		g_print("  tbldebug %s: pre-active=%d post-active=%d stored='%s' want='%s'\n",
+				step, !wantActive, gtk_check_button_get_active(GTK_CHECK_BUTTON(cb)),
+				tblopt_stored_look(view).c_str(), want.toString().c_str());
 	markup_check(fails,
 				 tblopt_stored_look(view) == want.toString(),
 				 step, "tbl-look written");
