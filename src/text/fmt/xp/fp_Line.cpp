@@ -51,6 +51,7 @@
 #include "fp_FootnoteContainer.h"
 #include "fp_FrameContainer.h"
 #include "pd_Document.h"
+#include "pd_Iterator.h"
 #include "ut_color.h"
 #include "ut_units.h"
 #include "pp_AttrProp.h"
@@ -3919,6 +3920,65 @@ UT_sint32 fp_Line::calculateWidthOfTrailingSpaces(void)
 	return iTrailingBlank;
 }
 
+/*!
+ * Spaces before the line's first visible character keep their width in
+ * justified and distributed lines (Word): scan the runs in visual order
+ * from the line start and record, per text run, how many of its leading
+ * spaces are exempt from justification. Transparent runs (bookmarks,
+ * format marks, direction markers, hyperlinks) do not end the leading
+ * region; any visible non-space content does.
+ */
+void fp_Line::_leadingSpaceExemptions(std::map<fp_TextRun *, UT_sint32> & exempt)
+{
+	const UT_BidiCharType iBlockDir = m_pBlock->getDominantDirection();
+	const UT_sint32 count = static_cast<UT_sint32>(m_vecRuns.size());
+
+	/* justification points are only ever counted after the line's
+	 * last tab, so a leading region before a tab is never part of
+	 * the counted set — exempting it would diverge the count from
+	 * the distribution. With any tab on the line there is no
+	 * countable leading region at all */
+	for (fp_Run * r : m_vecRuns)
+	{
+		if (r && r->getType() == FPRUN_TAB)
+			return;
+	}
+
+	for (UT_sint32 i = 0; i < count; ++i)
+	{
+		const UT_sint32 k = iBlockDir == UT_BIDI_LTR ? i : count - i - 1;
+		fp_Run * pRun = m_vecRuns[_getRunLogIndx(k)];
+		if (!pRun)
+			continue;
+		const auto t = pRun->getType();
+		if (t == FPRUN_DIRECTIONMARKER || t == FPRUN_FMTMARK ||
+			t == FPRUN_BOOKMARK || t == FPRUN_HYPERLINK)
+		{
+			continue;
+		}
+		if (t != FPRUN_TEXT)
+		{
+			break;
+		}
+		fp_TextRun * pTR = static_cast<fp_TextRun *>(pRun);
+		UT_sint32 n = 0;
+		UT_uint32 pos = pTR->getBlockOffset() + fl_BLOCK_STRUX_OFFSET;
+		PD_StruxIterator text(pTR->getBlock()->getStruxDocHandle(), pos);
+		const UT_uint32 len = pTR->getLength();
+		for (UT_uint32 c = 0; c < len && text.getStatus() == UTIter_OK;
+			 ++c, ++text)
+		{
+			if (text.getChar() != UCS_SPACE)
+				break;
+			++n;
+		}
+		if (n)
+			exempt[pTR] = n;
+		if (n < static_cast<UT_sint32>(len))
+			break;
+	}
+}
+
 UT_uint32 fp_Line::countJustificationPoints(void)
 {
 	UT_sint32 iCountRuns = static_cast<UT_sint32>(m_vecRuns.size());
@@ -3981,6 +4041,11 @@ UT_uint32 fp_Line::countJustificationPoints(void)
 			bStartFound = true;
 		}
 	}
+
+	std::map<fp_TextRun *, UT_sint32> exempt;
+	_leadingSpaceExemptions(exempt);
+	for (const auto & e : exempt)
+		iSpaceCount -= e.second;
 
 	return iSpaceCount;
 }
@@ -4045,6 +4110,9 @@ void fp_Line::justify(UT_sint32 iAmount)
 		{
 			bool bFoundStart = false;
 
+			std::map<fp_TextRun *, UT_sint32> exempt;
+			_leadingSpaceExemptions(exempt);
+
 			UT_BidiCharType iBlockDir = m_pBlock->getDominantDirection();
 			UT_sint32 count = static_cast<UT_sint32>(m_vecRuns.size());
 			UT_ASSERT(count);
@@ -4074,7 +4142,11 @@ void fp_Line::justify(UT_sint32 iAmount)
 
 					if(bFoundStart && iSpacesInText)
 					{
-						UT_uint32 iMySpaces = abs(iSpacesInText);
+						UT_sint32 iSkip = 0;
+						const auto ex = exempt.find(pTR);
+						if (ex != exempt.end())
+							iSkip = ex->second;
+						UT_uint32 iMySpaces = abs(iSpacesInText) - iSkip;
 						UT_sint32 iJustifyAmountForRun;						
 
 						if (iSpaceCount-1 > 0)
@@ -4086,7 +4158,7 @@ void fp_Line::justify(UT_sint32 iAmount)
 						// at least on win32 with Uniscribe we can have runs that contain
 						// only a space and that do count toward justification. Tomas
 						// if (iSpaceCount == 1) iJustifyAmountForRun = 0;
-						pTR->justify(iJustifyAmountForRun, iMySpaces);
+						pTR->justify(iJustifyAmountForRun, iMySpaces, iSkip);
 
 						iAmount -= iJustifyAmountForRun;
 						iSpaceCount -= iMySpaces;

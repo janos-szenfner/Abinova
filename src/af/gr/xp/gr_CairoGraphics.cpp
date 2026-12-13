@@ -2231,6 +2231,7 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 	UT_sint32 j; // text index
 
 	UT_sint32 iSpace = iExtraSpace/iPoints;
+	UT_sint32 iSkipLeading = RI.m_iJustifySkipLeading;
 	
 	if (iDir == UT_BIDI_LTR)
 	{
@@ -2245,6 +2246,12 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 		
 			if(c == UCS_SPACE)
 			{
+				if(iSkipLeading > 0)
+				{
+					--iSkipLeading;
+				}
+				else
+				{
 			
 
 				// iSpace is in layout units. Convert to pango units
@@ -2260,6 +2267,7 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 			
 				if(!iPoints)
 					break;
+				}
 			}
 
 
@@ -2296,6 +2304,12 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 		
 			if(c == UCS_SPACE)
 			{
+				if(iSkipLeading > 0)
+				{
+					--iSkipLeading;
+				}
+				else
+				{
 			
 				iPoints--;
 
@@ -2310,6 +2324,7 @@ void GR_CairoGraphics::justify(GR_RenderInfo & ri)
 			
 				if(!iPoints)
 					break;
+				}
 			}
 
 

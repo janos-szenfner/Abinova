@@ -218,6 +218,7 @@ class ABI_EXPORT GR_RenderInfo
 	      m_pGraphics(nullptr), m_pFont(nullptr),
 		  m_iJustificationPoints(0),
 		  m_iJustificationAmount(0),
+		  m_iJustifySkipLeading(0),
 		  m_bLastOnLine(false),
 		  m_pItem(nullptr),
 		  m_bInvalidateFontCache(false),
@@ -254,6 +255,11 @@ class ABI_EXPORT GR_RenderInfo
 
 	UT_sint32           m_iJustificationPoints;
 	UT_sint32           m_iJustificationAmount;
+	/* spaces at the line's visual start never stretch or shrink
+	 * (Word): the justify distribution skips this many leading
+	 * spaces of the run without counting them against the run's
+	 * justification points */
+	UT_sint32           m_iJustifySkipLeading;
 	bool                m_bLastOnLine;
 	const GR_Item *     m_pItem;
 	bool                m_bInvalidateFontCache;

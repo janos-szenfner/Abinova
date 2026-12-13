@@ -151,7 +151,9 @@ responsibility** — see `README.md`.
   overrun: at most a quarter of the spaces' width in all, and at most
   0.355 of the word's own width with the space before it, as measured
   in Word. A line with a tab counts only the spaces after its last
-  tab. The compressed line ends at the right edge instead of the
+  tab. Spaces before a line's first character never stretch or
+  shrink — space-indented text stays put in justified lines, as in
+  Word. The compressed line ends at the right edge instead of the
   word wrapping early, overfull last lines compress too (they still
   never stretch), and legacy modes never shrink. Left-aligned text and
   legacy-justified text break exactly as before.

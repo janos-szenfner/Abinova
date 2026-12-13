@@ -305,6 +305,7 @@ bool  GR_XPRenderInfo::split (GR_RenderInfo *&pri, bool bReverse)
 
 		m_iJustificationAmount = 0;
 		m_iJustificationPoints = 0;
+		m_iJustifySkipLeading = 0;
 
 		return true;
 	}

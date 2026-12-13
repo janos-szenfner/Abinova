@@ -77,7 +77,7 @@ public:
 	UT_sint32				simpleRecalcWidth(UT_sint32 iLength = Calculate_full_width);
 
 	void					resetJustification(bool bPermanent);
-	void					justify(UT_sint32 iAmount, UT_uint32 iSpacesInRun);
+	void					justify(UT_sint32 iAmount, UT_uint32 iSpacesInRun, UT_sint32 iSkipLeading = 0);
 	UT_sint32				countJustificationPoints(bool bLast) const;
 
 	bool					getCharacter(UT_uint32 run_offset, UT_UCS4Char &Character) const;

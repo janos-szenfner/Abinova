@@ -24,6 +24,7 @@
 #ifdef FMT_TEST
 #include <stdio.h>
 #include <vector>
+#include <map>
 #endif
 
 #include "ut_misc.h"
@@ -36,6 +37,7 @@
 //#include "fmt_Types.h"
 
 class fp_Run;
+class fp_TextRun;
 enum FP_RUN_TYPE : uint8_t;
 class GR_Graphics;
 class fp_Container;
@@ -291,6 +293,7 @@ private:
 
 	UT_uint32       _getRunVisIndx(UT_sint32 indx);
 	UT_uint32       _getRunLogIndx(UT_sint32 indx);
+	void            _leadingSpaceExemptions(std::map<fp_TextRun *, UT_sint32> & exempt);
 	UT_sint32       _createMapOfRuns();
 #ifdef USE_STATIC_MAP
 	static UT_Byte     * s_pEmbeddingLevels;

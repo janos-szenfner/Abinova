@@ -3036,7 +3036,7 @@ void fp_TextRun::resetJustification(bool bPermanent)
     \param UT_uint32 iSpacesInRun : the number of spaces in this run
 
 */
-void fp_TextRun::justify(UT_sint32 iAmount, UT_uint32 iSpacesInRun)
+void fp_TextRun::justify(UT_sint32 iAmount, UT_uint32 iSpacesInRun, UT_sint32 iSkipLeading)
 {
 	UT_return_if_fail(m_pRenderInfo);
 	UT_uint32 len = getLength();
@@ -3077,6 +3077,7 @@ void fp_TextRun::justify(UT_sint32 iAmount, UT_uint32 iSpacesInRun)
 
 		m_pRenderInfo->m_iJustificationPoints = iSpacesInRun;
 		m_pRenderInfo->m_iJustificationAmount = iAmount;
+		m_pRenderInfo->m_iJustifySkipLeading = iSkipLeading;
 		getGraphics()->justify(*m_pRenderInfo);
 
 #ifdef WITH_CAIRO

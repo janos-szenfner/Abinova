@@ -2189,6 +2189,48 @@ TFTEST_MAIN("justified lines shrink to fit one more word in modern mode")
 	TFPASS(sawShrink);
 }
 
+TFTEST_MAIN("leading spaces are not justification points")
+{
+	/* spaces before the line's first character keep their width in
+	 * justified lines (Word): identical content with and without
+	 * leading indentation must count the same justification points —
+	 * the four leading spaces add none, while the interior spaces
+	 * still count */
+	auto countFirst = [](AlignView &hv, const char *text, UT_uint32 &out) -> bool
+	{
+		if (!hv.load(text) || !hv.view)
+			return false;
+		FV_View * v = hv.view;
+		v->setPoint(2);
+		fl_BlockLayout * bl = v->getBlockAtPosition(2);
+		if (!bl)
+			return false;
+		hv.layout->formatAll();
+		std::vector<fp_Line *> lines = ar_blockLines(bl);
+		if (lines.empty())
+			return false;
+		out = lines[0]->countJustificationPoints();
+		return true;
+	};
+
+	UT_uint32 plain = 0, indented = 0, moreInterior = 0;
+	{
+		AlignView hv;
+		TFPASS(countFirst(hv, "aa bb cc", plain));
+	}
+	{
+		AlignView hv;
+		TFPASS(countFirst(hv, "    aa bb cc", indented));
+	}
+	{
+		AlignView hv;
+		TFPASS(countFirst(hv, "    aa bb cc dd", moreInterior));
+	}
+	TFPASS(plain == 2);
+	TFPASS(indented == plain);
+	TFPASS(moreInterior == plain + 1);
+}
+
 TFTEST_MAIN("a justified line never shrinks spaces before its last tab")
 {
 	/* Word shrinks a tabbed line counting only the spaces after its
