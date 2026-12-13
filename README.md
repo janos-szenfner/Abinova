@@ -5,7 +5,7 @@ processor (upstream base 3.1.90) taking its own direction: a
 GTK4-only toolkit port, a LibreOffice NotebookBar-style ribbon UI,
 all document formats compiled into the core library (no plugins),
 and a repository-wide audit of historical Debian/Launchpad bug
-reports. Current stable release: **4.0.18**; see `CHANGELOG.md`
+reports. Current stable release: **4.2.0**; see `CHANGELOG.md`
 for the categorized change list.
 
 The native format keeps the AWML vocabulary but writes it under
@@ -137,7 +137,7 @@ all.
 > damage, data loss, or other consequences arising from its use.
 > Use at your own risk.
 
-> **Version:** the current release is **4.0.18** — all major
+> **Version:** the current release is **4.2.0** — all major
 > features below are shipped. See `CHANGELOG.md` for the
 > per-release change list.
 
@@ -164,6 +164,20 @@ all.
 
 ### Document formats
 
+- **Charts and SmartArt diagrams** (4.2.0): DOCX charts import as
+  real embedded chart objects — bar/column, line, pie, scatter and
+  area render through Cairo from the cached literals, inline or as
+  positioned frames — and round-trip their original chart XML,
+  workbook, style and colour parts byte-for-byte.  ODF charts get
+  the same treatment through their embedded object directories.
+  Charts can be created from the ribbon (Insert → Illustrations →
+  Chart) and edited in-app as source text, with the edited values
+  written back into a literal DrawingML chart part.  On ODT export
+  DrawingML/native charts convert to real ODF chart objects rather
+  than degrading to bitmaps, readable by LibreOffice.  DOCX SmartArt
+  diagrams carrying the producer's pre-computed shape cache render
+  as scalable posters while their data/layout/style parts
+  round-trip verbatim.
 - **Built-in ODF core** (`src/wp/impexp/odf/`): the old `opendocument`
   plugin was removed and its implementation migrated into the core
   import/export library.
@@ -297,9 +311,10 @@ all.
   branches were parsed, duplicating textboxes/drawings produced by
   Word 2010+ and LibreOffice. `w:sdt`/`w:sdtContent` content
   controls and `w14`/`w15` extension namespaces were verified to
-  parse correctly.  Drawing payloads with no renderer — charts
-  (`c:chart`), SmartArt/diagrams (`dgm`), OLE objects
-  (`o:OLEObject`) — import their `mc:Fallback` VML/picture preview
+  parse correctly.  Charts (`c:chart`) and SmartArt diagrams
+  (`dgm`) import as real rendered objects — see the chart/diagram
+  highlight below.  OLE objects (`o:OLEObject`), which have no
+  renderer, import their `mc:Fallback` VML/picture preview
   (and `w:object` previews), keep the backing part's relationship
   reference as a property for round-trips, and leave a visible
   `[kind]`/`[ProgID]` marker when no preview exists instead of

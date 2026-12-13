@@ -6,7 +6,7 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
-## [Unreleased]
+## [4.2.0] — 2026-12-13
 
 ### New features
 
@@ -241,6 +241,52 @@ responsibility** — see `README.md`.
   bar chart was verified visually. Regression
   probes also confirmed the caret already skips wholly deleted
   paragraphs correctly in No Markup view.
+- Cross-format conversion is pinned by ODF05 (inline and positioned
+  conversion, manifest completeness, re-import of the synthesized
+  chart) plus `GR_Chart` ODF serialize/parse unit tests, and was
+  verified end-to-end in LibreOffice 26.8: converted bar, line, pie
+  and area charts render with correct data, page-anchored charts at
+  the right coordinates, single-series included.
+- Justification space-shrinking is pinned by sweep invariants
+  (legacy-justified, and left-aligned in either mode, break
+  identically at every column width; modern-justified never fits
+  fewer words; the shrink window engages), by compression-geometry
+  assertions (a shrunk line ends within 30 twips of the available
+  width), by the post-tab budget invariant, and by the leading-space
+  counting pins. End-to-end rendering comparisons over a column-width
+  sweep confirmed mode-15 documents fit fewer lines exactly in the
+  shrink window and never more, and that the first word after leading
+  spaces keeps its left-aligned x position under justification.
+- Release validation: `make check` testwrap **19,693 tests, 0
+  failures**; rtwrap, portwrap and dlgswrap wrappers all pass; the
+  rebuilt 4.2.0 binary re-verified green on the justif (498), tab
+  (203), OXML (335) and ODF (186) suites plus PDF/ODT conversion
+  smoke tests.
+
+### Known issues
+
+- **Styles dialog teardown can crash after list interaction** —
+  pre-existing in 4.1.x (the dialog, driver and GTK chain are
+  byte-identical): closing the Styles dialog after interacting with
+  its list can segfault inside GTK's widget-destruction recursion
+  (caught by the drvwrap interaction driver; plain open/close only
+  emits a teardown critical). No layout or document code is involved;
+  the fix needs a dedicated widget-lifecycle investigation and is
+  deliberately not rushed into this release.
+- **Pre-existing interactive-drive harness failures** — verified
+  byte-identical at the pre-release base commit, so none are 4.2.0
+  regressions, but documented honestly: the drvwrap keyboard leg
+  reports 10 chord-check failures involving clipboard cut/copy and
+  break/tab insertion chords (delivery of plain typing, undo/redo,
+  formatting and every dialog chord verifies fine — the failure
+  cluster needs a focus/injection investigation); the Table Design
+  drive reports the tbl-look write chain not persisting toggled
+  style-option bits in its harness probes; the ruler drag drive
+  cannot grab a cell mark under XTest injection. Whether these
+  reflect harness/xvfb artifacts or real functional breakage is
+  unresolved — all three predate this release (and 4.1.1 shipped
+  the same state) and none was regressed by it; they are tracked
+  for investigation rather than rushed into release week.
 
 ## [4.1.1] — 2026-12-07
 
