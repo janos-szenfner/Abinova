@@ -6,6 +6,48 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
+## [4.2.1] — 2026-12-13
+
+Maintenance release: interactive drive-infrastructure fixes and honest
+disposition of the remaining drvwrap legs. No production code changed.
+
+### Fixed
+
+- **tabledesign drive**: the six table-style-option checkbuttons are now
+  discovered by label. The harness previously collected them by the
+  `abi-opt-idx` gobject data, but idx 0 is stored as
+  `GINT_TO_POINTER(0)` == NULL — indistinguishable from no-data — so an
+  unrelated checkbutton claimed the Header Row slot and the toggle was
+  never driven. The write-chain checks failed spuriously while
+  production write-through (`cmdTableSetStyleOption`) was correct all
+  along; the `UI_DRIVE_TBLNEG` negative control correctly goes red.
+- **keys drive**: the main loop now pumps between injected key press
+  and release, and chord failures carry diagnostics (counts, caret,
+  selection state).
+
+### Known issues (unchanged from 4.2.0, root-caused this cycle)
+
+- **keys chord drive** still fails on Tab/BackSpace/Delete and
+  modified-Return chords under the xvfb harness. Investigation
+  established: the X server generates every keysym correctly under
+  XTest, and a minimal GTK4 application built against the same toolkit
+  receives all of them — yet inside the full application context those
+  keysyms never reach even the first key controller, while letters,
+  arrows and ctrl+letter chords arrive and act correctly. The failure
+  is byte-identical at the pre-4.2.0 base commit; production keyboard
+  input is unaffected.
+- **ruler drag drive** fails its cell-mark grabs under xvfb pointer
+  injection (identical at the base).
+- **dialog 1018 (Styles)** teardown trips a GTK dispose-cascade crash
+  in the GtkSortListModel/GtkSingleSelection teardown when the harness
+  destroys the dialog — teardown-only, pre-existing.
+- **stale version strings after a version bump**: dependency tracking
+  itself is sound; the stale `--version` object seen during 4.2.0 prep
+  was collateral of `config.status --recheck` failing without
+  `PKG_CONFIG_PATH` for the GTK dev prefix (see `AGENTS.md`). After
+  bumping the version, source `~/.local/abinova-gtk-dev/env.sh` before
+  `make`, or touch the version-embedding sources.
+
 ## [4.2.0] — 2026-12-13
 
 ### New features

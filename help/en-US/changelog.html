@@ -4,6 +4,20 @@
 <h1>Changelog</h1>
 <p>All notable changes in this experimental Abinova GTK4 fork, grouped by category. Based on upstream Abiword 3.1.90 (<code>5e3e1cc</code> import).</p>
 <p>This project is experimental and supplied <b>without any warranty or responsibility</b> — see <code>README.md</code>.</p>
+<h2>[4.2.1] — 2026-12-13</h2>
+<p>Maintenance release: interactive drive-infrastructure fixes and honest disposition of the remaining drvwrap legs. No production code changed.</p>
+<h3>Fixed</h3>
+<ul>
+<li><b>tabledesign drive</b>: the six table-style-option checkbuttons are now   discovered by label. The harness previously collected them by the   <code>abi-opt-idx</code> gobject data, but idx 0 is stored as   <code>GINT_TO_POINTER(0)</code> == NULL — indistinguishable from no-data — so an   unrelated checkbutton claimed the Header Row slot and the toggle was   never driven. The write-chain checks failed spuriously while   production write-through (<code>cmdTableSetStyleOption</code>) was correct all   along; the <code>UI_DRIVE_TBLNEG</code> negative control correctly goes red.</li>
+<li><b>keys drive</b>: the main loop now pumps between injected key press   and release, and chord failures carry diagnostics (counts, caret,   selection state).</li>
+</ul>
+<h3>Known issues (unchanged from 4.2.0, root-caused this cycle)</h3>
+<ul>
+<li><b>keys chord drive</b> still fails on Tab/BackSpace/Delete and   modified-Return chords under the xvfb harness. Investigation   established: the X server generates every keysym correctly under   XTest, and a minimal GTK4 application built against the same toolkit   receives all of them — yet inside the full application context those   keysyms never reach even the first key controller, while letters,   arrows and ctrl+letter chords arrive and act correctly. The failure   is byte-identical at the pre-4.2.0 base commit; production keyboard   input is unaffected.</li>
+<li><b>ruler drag drive</b> fails its cell-mark grabs under xvfb pointer   injection (identical at the base).</li>
+<li><b>dialog 1018 (Styles)</b> teardown trips a GTK dispose-cascade crash   in the GtkSortListModel/GtkSingleSelection teardown when the harness   destroys the dialog — teardown-only, pre-existing.</li>
+<li><b>stale version strings after a version bump</b>: dependency tracking   itself is sound; the stale <code>--version</code> object seen during 4.2.0 prep   was collateral of <code>config.status --recheck</code> failing without   <code>PKG_CONFIG_PATH</code> for the GTK dev prefix (see <code>AGENTS.md</code>). After   bumping the version, source <code>~/.local/abinova-gtk-dev/env.sh</code> before   <code>make</code>, or touch the version-embedding sources.</li>
+</ul>
 <h2>[4.2.0] — 2026-12-13</h2>
 <h3>New features</h3>
 <ul>
