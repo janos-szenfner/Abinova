@@ -41,3 +41,22 @@
   driven headless, documented FIXME) and 1018 (teardown-only GTK critical).
 - No gdb installed system-wide; ptrace-attach blocked by yama — launch
   debug targets as gdb children instead of attaching.
+
+## Dependency tracking — silent skew hazard
+
+- 381 of 714 `.deps/*.Plo` files were `# dummy` fossils for much of
+  the tree's life (objects compiled in broken environments never
+  rewrote them), so **header changes did not recompile dependents**.
+  Consequences hit in practice: the 4.2.0 stale `--version`, and a
+  dlgTabs crash where `ap_Dialog_Id.h` gained `AP_DIALOG_ID_CHART`
+  mid-enum but the dialog-factory table object was never rebuilt —
+  every id after the insertion shifted and `requestDialog` returned
+  wrong-type objects (valgrind: null write inside the callee).
+- Rule: after pulling or editing a **widely-included header** (anything
+  in xp/ especially enum/struct layout), force-rebuild the dependents
+  or the tree lies.  Cheap belt-and-braces for releases:
+  `find src -name "*.lo" ! -newermt "<header-change-date>" -delete`
+  then rebuild.
+- As of dec 14 the tree was force-rebuilt wholesale; dummies dropped
+  381→6 and new compiles write real deps again — but treat any dummy
+  resurgence (`head -c 20 file.Plo`) as a red flag.
