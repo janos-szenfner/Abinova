@@ -6,6 +6,55 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
+## [4.2.2] — 2026-12-14
+
+Interactive-drive release: every remaining drvwrap leg root-caused and
+fixed — keys, ruler and the Tabs-dialog crash — including one real
+production keyboard bug. drvwrap is green end-to-end for the first
+time: keys ✓ ruler ✓ tabledesign ✓ and 80/80 dialogs clean with no
+expected-failures.
+
+### Fixed (production)
+
+- **Paste-options popup no longer steals the keyboard mid-chord**
+  (7408f20b): pressing Ctrl as part of *any* chord after a paste opened
+  the paste-options popup, whose popover seat-grab swallowed the rest of
+  the chord — every Ctrl+Shift/BackSpace/Delete/Tab sequence after a
+  paste silently died. The popup now opens only on a bare Ctrl **tap**
+  (press-release with no intervening key), matching Word. This was
+  root-caused with an LD_PRELOAD XIGrabDevice shim: the missing keys
+  were active keyboard grabs by `gtk_popover_show`.
+- **The document canvas is now keyboard-focusable**: `GtkDrawingArea`
+  is not focusable by default in GTK4, so the canvas could never hold
+  focus and all typing depended on the window-level fallback path.
+
+### Fixed (build system)
+
+- **Dependency-tracking skew**: 381 of 714 `.deps/*.Plo` files were
+  `# dummy` fossils, so header changes silently recompiled nothing.
+  This caused the ruler-double-click crash: `AP_DIALOG_ID_CHART` was
+  inserted mid-enum while the dialog-factory table object was never
+  rebuilt, so `requestDialog` resolved the shifted id to a wrong-type
+  object. The tree has been force-rebuilt (dummies now 6/714) and the
+  hazard is documented in `AGENTS.md` — force-rebuild after touching
+  widely-included headers.
+
+### Fixed (test harness)
+
+- **keys chord drive — green**: selection-anchor hygiene at chord sites
+  (`cmdUnselectSelection`, never arrow-key collapse — it drifts the
+  caret) plus the production Ctrl-tap fix above.
+- **ruler drive — green**: the frame's page-width zoom was computed
+  while the fresh window was tiny (~21%), making the text column ~130
+  device px wide — the free-zone scan's 120px requirement was
+  geometrically impossible. Zoom is now pinned to 100% (with the
+  valgrind-verified lesson that `setZoomPercentage` replaces the
+  `FV_View` — cached view pointers dangle). Tab-kind placements moved
+  out of the margin/indent zone into the column interior.
+- **Styles dialog teardown** (dialog 1018): use-after-free of the
+  `GtkStringSorter` in the dialog dispose chain; dialog drive now
+  reports 80/80 clean with zero xfails.
+
 ## [4.2.1] — 2026-12-13
 
 Maintenance release: interactive drive-infrastructure fixes and honest

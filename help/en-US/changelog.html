@@ -4,6 +4,23 @@
 <h1>Changelog</h1>
 <p>All notable changes in this experimental Abinova GTK4 fork, grouped by category. Based on upstream Abiword 3.1.90 (<code>5e3e1cc</code> import).</p>
 <p>This project is experimental and supplied <b>without any warranty or responsibility</b> — see <code>README.md</code>.</p>
+<h2>[4.2.2] — 2026-12-14</h2>
+<p>Interactive-drive release: every remaining drvwrap leg root-caused and fixed — keys, ruler and the Tabs-dialog crash — including one real production keyboard bug. drvwrap is green end-to-end for the first time: keys ✓ ruler ✓ tabledesign ✓ and 80/80 dialogs clean with no expected-failures.</p>
+<h3>Fixed (production)</h3>
+<ul>
+<li><b>Paste-options popup no longer steals the keyboard mid-chord</b>   (7408f20b): pressing Ctrl as part of *any* chord after a paste opened   the paste-options popup, whose popover seat-grab swallowed the rest of   the chord — every Ctrl+Shift/BackSpace/Delete/Tab sequence after a   paste silently died. The popup now opens only on a bare Ctrl <b>tap</b>   (press-release with no intervening key), matching Word. This was   root-caused with an LD_PRELOAD XIGrabDevice shim: the missing keys   were active keyboard grabs by <code>gtk_popover_show</code>.</li>
+<li><b>The document canvas is now keyboard-focusable</b>: <code>GtkDrawingArea</code>   is not focusable by default in GTK4, so the canvas could never hold   focus and all typing depended on the window-level fallback path.</li>
+</ul>
+<h3>Fixed (build system)</h3>
+<ul>
+<li><b>Dependency-tracking skew</b>: 381 of 714 <code>.deps/*.Plo</code> files were   <code># dummy</code> fossils, so header changes silently recompiled nothing.   This caused the ruler-double-click crash: <code>AP_DIALOG_ID_CHART</code> was   inserted mid-enum while the dialog-factory table object was never   rebuilt, so <code>requestDialog</code> resolved the shifted id to a wrong-type   object. The tree has been force-rebuilt (dummies now 6/714) and the   hazard is documented in <code>AGENTS.md</code> — force-rebuild after touching   widely-included headers.</li>
+</ul>
+<h3>Fixed (test harness)</h3>
+<ul>
+<li><b>keys chord drive — green</b>: selection-anchor hygiene at chord sites   (<code>cmdUnselectSelection</code>, never arrow-key collapse — it drifts the   caret) plus the production Ctrl-tap fix above.</li>
+<li><b>ruler drive — green</b>: the frame's page-width zoom was computed   while the fresh window was tiny (~21%), making the text column ~130   device px wide — the free-zone scan's 120px requirement was   geometrically impossible. Zoom is now pinned to 100% (with the   valgrind-verified lesson that <code>setZoomPercentage</code> replaces the   <code>FV_View</code> — cached view pointers dangle). Tab-kind placements moved   out of the margin/indent zone into the column interior.</li>
+<li><b>Styles dialog teardown</b> (dialog 1018): use-after-free of the   <code>GtkStringSorter</code> in the dialog dispose chain; dialog drive now   reports 80/80 clean with zero xfails.</li>
+</ul>
 <h2>[4.2.1] — 2026-12-13</h2>
 <p>Maintenance release: interactive drive-infrastructure fixes and honest disposition of the remaining drvwrap legs. No production code changed.</p>
 <h3>Fixed</h3>
