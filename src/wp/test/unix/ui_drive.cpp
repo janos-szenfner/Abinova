@@ -1563,6 +1563,12 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 	const int kMinFreeRun = 120;
 	int runStart = -1, runLen = 0;
 	for (int px = 40; px < tw_w - 8; px += 2) {
+		/* every probe press on a free zone creates a pending tab and
+		 * the off-band release drops it, kicking a reformat — and a
+		 * press while the piece table is changing bails to DW_NOTHING,
+		 * so the scan poisons its own contiguity unless each probe
+		 * first waits the previous drop out */
+		wait_pt_idle(view);
 		UT_sint32 ti = 0;
 		bool free = (probe_top_ruler(tr, px, tw_h / 2, &ti) ==
 					 AP_TopRuler::DW_TABSTOP && ti < 0);
@@ -1582,7 +1588,25 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 		}
 	}
 	if (tabX < 0) {
-		g_printerr("FAIL ruler: no free tab-zone point found\n");
+		/* diagnose what the scan actually saw */
+		int histo[16] = {0};
+		int ptc = 0;
+		for (int px = 40; px < tw_w - 8; px += 10) {
+			if (view->getDocument()->isPieceTableChanging())
+				ptc++;
+			wait_pt_idle(view);
+			UT_sint32 ti = 0;
+			AP_TopRuler::DraggingWhat w = probe_top_ruler(tr, px, tw_h / 2, &ti);
+			if (w < 16)
+				histo[w]++;
+		}
+		g_printerr("FAIL ruler: no free tab-zone point found "
+				   "(histo:");
+		for (int i = 0; i < 16; i++)
+			if (histo[i])
+				g_printerr(" dw%d=%d", i, histo[i]);
+		g_printerr(" ptc-changing=%d tw_w=%d tw_h=%d)\n",
+				   ptc, tw_w, tw_h);
 		fails++;
 	} else {
 		/* the scan's own pending-tab drops leave the piece table
