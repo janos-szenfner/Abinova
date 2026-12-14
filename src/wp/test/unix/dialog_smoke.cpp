@@ -303,7 +303,7 @@ int main(int argc, char **argv)
 		sigaction(SIGABRT, &sa, nullptr);
 	}
 	/* last-resort watchdog; dlgswrap wraps us in `timeout` as well */
-	alarm(45);
+	alarm(getenv("SMOKE_NO_ALARM") ? 0 : 45);
 
 	bool wantList = false;
 	long wantId = -1;

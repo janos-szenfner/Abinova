@@ -614,14 +614,15 @@ void AP_UnixDialog_Styles::_populateCList(void)
 		GtkSorter *sorter = GTK_SORTER(gtk_string_sorter_new(
 			gtk_property_expression_new(XAP_TYPE_DROP_DOWN_ITEM,
 										nullptr, "text")));
-		/* gtk_sort_list_model_new() consumes the model ref it is given,
-		 * so hand it an extra ref and keep m_listStyles as our own
-		 * reference for later repopulation via g_list_store_remove_all()
-		 * + append */
+		/* gtk_sort_list_model_new() is transfer-full for BOTH the model
+		 * and the sorter — hand the model an extra ref and keep
+		 * m_listStyles as our own reference for later repopulation via
+		 * g_list_store_remove_all() + append; the sorter is owned by the
+		 * sort model from here on (unref'ing it here drops the sort
+		 * model's only reference and leaves it dangling) */
 		GtkSortListModel *sort =
 			gtk_sort_list_model_new(G_LIST_MODEL(g_object_ref(m_listStyles)),
 									sorter);
-		g_object_unref(sorter);
 
 		GtkSingleSelection *sel = gtk_single_selection_new(nullptr);
 		/* match the old GtkTreeSelection defaults — the model must

@@ -54,10 +54,6 @@ ids=$($LIBTOOL $BIN --list 2>/dev/null | grep -E '^[0-9]+$') || {
 # Expected failures — dialogs with known, documented defects.  Each
 # entry needs a FIXME-worthy reason; new ids may NOT be added here to
 # silence the test.
-#  1018 AP_UnixDialog_Styles — emits a single
-#       g_object_unref("G_IS_OBJECT failed") critical inside GTK4.14's
-#       model teardown when the window is destroyed; dialog is fully
-#       functional, teardown-only noise.
 #  8    XAP_UnixDialog_Print — gtk_print_operation_run drives its own
 #       recursive main loop, and with a document loaded the operation
 #       outlives every harness dismissal (response cancel/delete-event,
@@ -67,7 +63,7 @@ ids=$($LIBTOOL $BIN --list 2>/dev/null | grep -E '^[0-9]+$') || {
 #       interactive print path cannot be driven headless — it needs a
 #       live-session check, not a harness. FIXME: verify printing on a
 #       real desktop session before the next major release.
-XFAIL_IDS=" 1018 8 "
+XFAIL_IDS=" 8 "
 
 fails=0
 xfails=0
