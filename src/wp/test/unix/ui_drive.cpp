@@ -1440,7 +1440,17 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 				   "Xvfb\n");
 		return 77;
 	}
-	Display *dpy = xap_gdk_x11_display_get_xdisplay(gd);
+	Display *dpy = XOpenDisplay(nullptr);
+		/* XKeysymToKeycode on GDK4's own connection is unsafe: GDK runs
+		 * the connection in pure-xkb mode, and the legacy Xlib lookup
+		 * path (_XkbReloadDpy) both crashes (UAF in XkbFreeClientMap)
+		 * and mistranslates non-printable keysyms — a fresh connection
+		 * uses the legacy keymap path cleanly, and XTest injection is
+		 * server-global so the connection used does not matter */
+		if (!dpy) {
+			g_printerr("keys: skip - cannot open X display\n");
+			return 0;
+		}
 	void *xt = dlopen("libXtst.so.6", RTLD_NOW | RTLD_LOCAL);
 	if (!xt)
 		xt = dlopen("libXtst.so", RTLD_NOW | RTLD_LOCAL);
@@ -3135,7 +3145,17 @@ static int drive_ev(AP_UnixApp *app, const char *scratch)
 	EV_SECTION("real input",
 		GdkDisplay *gd = gdk_display_get_default();
 		if (GDK_IS_X11_DISPLAY(gd)) {
-			Display *dpy = xap_gdk_x11_display_get_xdisplay(gd);
+			Display *dpy = XOpenDisplay(nullptr);
+		/* XKeysymToKeycode on GDK4's own connection is unsafe: GDK runs
+		 * the connection in pure-xkb mode, and the legacy Xlib lookup
+		 * path (_XkbReloadDpy) both crashes (UAF in XkbFreeClientMap)
+		 * and mistranslates non-printable keysyms — a fresh connection
+		 * uses the legacy keymap path cleanly, and XTest injection is
+		 * server-global so the connection used does not matter */
+		if (!dpy) {
+			g_printerr("keys: skip - cannot open X display\n");
+			return 0;
+		}
 			void *xt = dlopen("libXtst.so.6", RTLD_NOW | RTLD_LOCAL);
 			if (!xt)
 				xt = dlopen("libXtst.so", RTLD_LOCAL);
@@ -3467,7 +3487,17 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 					   "(XTest injection unavailable)\n");
 			return 0;
 		}
-		Display *dpy = xap_gdk_x11_display_get_xdisplay(gd);
+		Display *dpy = XOpenDisplay(nullptr);
+		/* XKeysymToKeycode on GDK4's own connection is unsafe: GDK runs
+		 * the connection in pure-xkb mode, and the legacy Xlib lookup
+		 * path (_XkbReloadDpy) both crashes (UAF in XkbFreeClientMap)
+		 * and mistranslates non-printable keysyms — a fresh connection
+		 * uses the legacy keymap path cleanly, and XTest injection is
+		 * server-global so the connection used does not matter */
+		if (!dpy) {
+			g_printerr("keys: skip - cannot open X display\n");
+			return 0;
+		}
 		void *xt = dlopen("libXtst.so.6", RTLD_NOW | RTLD_LOCAL);
 		if (!xt)
 			xt = dlopen("libXtst.so", RTLD_LOCAL);
@@ -3498,6 +3528,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			 * re-arm and still gets caught) */
 			alarm(40);
 			KeyCode kc = XKeysymToKeycode(dpy, (KeySym)sym);
+			if (getenv("UI_DRIVE_KEYDBG"))
+				g_printerr("keydbg: sym=%#x kc=%d\n", sym, (int)kc);
 			if (kc) {
 				fakeKeyEv(dpy, kc, True, 0);
 				XFlush(dpy);
@@ -3578,6 +3610,13 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 
 		/* pass 1: plain Ctrl+A — whole editable document */
 		focus_canvas();
+		if (getenv("UI_DRIVE_FOCUSDBG")) {
+			GtkWidget *fw = gtk_window_get_focus(
+				GTK_WINDOW(gtk_widget_get_native(canvas)));
+			g_printerr("focusdbg: after click focus=%s canvas-focusable=%d\n",
+					   fw ? G_OBJECT_TYPE_NAME(fw) : "(null)",
+					   gtk_widget_get_focusable(canvas));
+		}
 		ctrl_a();
 		if (!check_whole("ctrl+a")) {
 			g_printerr("keys: FAIL — Ctrl+A selection is not the "
@@ -3646,6 +3685,24 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			}
 		};
 		auto chord = [&](bool ctrl, bool shift, bool alt, guint sym) {
+			if (getenv("ABI_DEBUG_KEYS")) {
+				GtkRoot *root = win ? gtk_widget_get_root(win) : nullptr;
+				GtkWidget *fo = root ? gtk_root_get_focus(root) : nullptr;
+				const char *lbl = nullptr;
+				if (fo && GTK_IS_BUTTON(fo)) {
+					GtkWidget *ch = gtk_button_get_child(GTK_BUTTON(fo));
+					if (ch && GTK_IS_LABEL(ch))
+						lbl = gtk_label_get_label(GTK_LABEL(ch));
+				}
+				GtkWidget *par = fo ? gtk_widget_get_parent(fo) : nullptr;
+				GtkWidget *gp = par ? gtk_widget_get_parent(par) : nullptr;
+				g_printerr("keydbg-chord pre sym=%#x focus=%s name=%s lbl=%s par=%s gp=%s\n",
+						   sym, fo ? G_OBJECT_TYPE_NAME(fo) : "(none)",
+						   fo ? gtk_widget_get_name(fo) : "-",
+						   lbl ? lbl : "-",
+						   par ? G_OBJECT_TYPE_NAME(par) : "-",
+						   gp ? G_OBJECT_TYPE_NAME(gp) : "-");
+			}
 			if (ctrl)
 				hold(GDK_KEY_Control_L, true);
 			if (alt)
@@ -4140,8 +4197,36 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 		/* clipboard: cut/copy/paste through ctrl and shift+ins */
 		{
 			goto_eed();
+			if (getenv("ABI_DEBUG_KEYS"))
+				g_printerr("keydbg-clip: after goto_eed point=%u\n",
+						   view->getPoint());
 			chord(true, true, false, GDK_KEY_Left);    /* sel "hotelx" */
+			if (getenv("ABI_DEBUG_KEYS")) {
+				std::string t = doc_text();
+				UT_UCS4Char *selraw = nullptr;
+				view->getSelectionText(selraw);
+				UT_UCS4String selbuf(selraw ? selraw : (const UT_UCS4Char *)"");
+				std::string selutf8 = selbuf.utf8_str();
+				delete [] selraw;  /* getSelectionText news the buffer */
+				for (auto & ch : selutf8)
+					if (ch == '\n') ch = '|';
+				std::string tt = t;
+				for (auto & ch : tt)
+					if (ch == '\n') ch = '|';
+				g_printerr("keydbg-clip: after sel point=%u selempty=%d anchor=%u sel='%s' len=%zu tail='%s'\n",
+						   view->getPoint(), (int)view->isSelectionEmpty(),
+						   view->getSelectionAnchor(), selutf8.c_str(), t.size(),
+						   tt.size() > 90 ? tt.c_str() + tt.size() - 90 : tt.c_str());
+			}
 			chord(true, false, false, GDK_KEY_x);      /* ctrl+x cut */
+			if (getenv("ABI_DEBUG_KEYS")) {
+				std::string t = doc_text();
+				std::string tt = t;
+				for (auto & ch : tt)
+					if (ch == '\n') ch = '|';
+				g_printerr("keydbg-clip: after cut point=%u count=%zu len=%zu text='%s'\n",
+						   view->getPoint(), count_str("hotelx"), t.size(), tt.c_str());
+			}
 			if (count_str("hotelx") != nHtx) {
 				g_printerr("keys: FAIL ctrl+x (count=%zu want=%zu selempty=%d point=%u)\n",
 						   count_str("hotelx"), nHtx,
@@ -4976,7 +5061,17 @@ static bool toc_drive_doc(AP_UnixApp *app, DriveCtx &ctx,
 		std::optional<UT_Rect> rect2 = line2
 			? line2->getScreenRect() : std::optional<UT_Rect>();
 		if (rect2 && win && GDK_IS_X11_DISPLAY(gd)) {
-			Display *dpy = xap_gdk_x11_display_get_xdisplay(gd);
+			Display *dpy = XOpenDisplay(nullptr);
+		/* XKeysymToKeycode on GDK4's own connection is unsafe: GDK runs
+		 * the connection in pure-xkb mode, and the legacy Xlib lookup
+		 * path (_XkbReloadDpy) both crashes (UAF in XkbFreeClientMap)
+		 * and mistranslates non-printable keysyms — a fresh connection
+		 * uses the legacy keymap path cleanly, and XTest injection is
+		 * server-global so the connection used does not matter */
+		if (!dpy) {
+			g_printerr("keys: skip - cannot open X display\n");
+			return 0;
+		}
 			void *xt = dlopen("libXtst.so.6", RTLD_NOW | RTLD_LOCAL);
 			if (!xt)
 				xt = dlopen("libXtst.so", RTLD_LOCAL);

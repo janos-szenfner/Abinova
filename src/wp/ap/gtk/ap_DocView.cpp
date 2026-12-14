@@ -324,6 +324,14 @@ ap_DocView_new (void)
 	UT_DEBUGMSG(("Constructing ApDocView \n"));
 	abi = static_cast<ApDocView *>(g_object_new (ap_DocView_get_type (), nullptr));
 
+	/* GtkDrawingArea is not focusable by default in GTK4, which makes
+	 * gtk_widget_grab_focus() a no-op: the document canvas can never
+	 * hold keyboard focus, keys reach it only through the window-level
+	 * fallback path, and gtk_window's capture-phase handling swallows
+	 * Tab/BackSpace/Delete-class keys before they ever arrive. The
+	 * canvas of a word processor is exactly what should own focus. */
+	gtk_widget_set_focusable(GTK_WIDGET (abi), TRUE);
+
 	return GTK_WIDGET (abi);
 }
 

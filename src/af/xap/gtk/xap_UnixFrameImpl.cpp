@@ -1310,6 +1310,21 @@ gboolean XAP_UnixFrameImpl::_fe::key_release_event(GtkEventControllerKey * c,
 	XAP_UnixFrameImpl * pUnixFrameImpl = static_cast<XAP_UnixFrameImpl *>(g_object_get_data(G_OBJECT(w), "user_data"));
 	GdkEvent * e = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(c));
 
+	/* complete the Ctrl tap: release with no intervening key while
+	 * the paste-options tag is armed opens its dropdown */
+	if (keyval == GDK_KEY_Control_L || keyval == GDK_KEY_Control_R)
+	{
+		XAP_Frame * pFr = pUnixFrameImpl->getFrame();
+		FV_View * pFV = pFr
+			? static_cast<FV_View*>(pFr->getCurrentView()) : nullptr;
+		if (pFV)
+		{
+			if (pFV->pasteTagCtrlPending() && pFV->hasPasteTag())
+				pFV->popupPasteTagMenu();
+			pFV->setPasteTagCtrlPending(false);
+		}
+	}
+
 	if (pUnixFrameImpl->_altDigitKeyEvent(false, keyval, state, e))
 		return TRUE;
 
@@ -1370,14 +1385,22 @@ gboolean XAP_UnixFrameImpl::_fe::key_press_event(GtkEventControllerKey * c,
 	if (pView && e)
 		pUnixKeyboard->keyPressEvent(pView, e);
 
-	/* Word parity: pressing Ctrl while the paste-options tag is
-	 * armed opens its dropdown without a click */
+	/* Word parity: tapping Ctrl while the paste-options tag is
+	 * armed opens its dropdown without a click.  It is a *tap*:
+	 * the menu opens on Ctrl release only when no other key was
+	 * pressed in between — opening on the press itself would fire
+	 * in the middle of every Ctrl chord (Ctrl+Shift+Left etc.)
+	 * and the grabbing popover would eat the rest of the chord. */
 	if (pView &&
 		(keyval == GDK_KEY_Control_L || keyval == GDK_KEY_Control_R))
 	{
 		FV_View * pFV = static_cast<FV_View*>(pView);
 		if (pFV->hasPasteTag())
-			pFV->popupPasteTagMenu();
+			pFV->setPasteTagCtrlPending(true);
+	}
+	else if (pView)
+	{
+		static_cast<FV_View*>(pView)->setPasteTagCtrlPending(false);
 	}
 
 	// claim keys that would take the focus away from the document widget

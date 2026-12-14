@@ -345,6 +345,7 @@ FV_View::FV_View(XAP_App * pApp, XAP_Frame * pParentData, FL_DocLayout* pLayout)
 		m_SelectionHandles(this, m_Selection),
 		m_PasteTag(this),
 		m_bPasteTagArmed(false),
+		m_bPasteTagCtrlPending(false),
 		m_posPasteTagStart(0),
 		m_posPasteTagEnd(0),
 		m_pViewDoubleBufferingObject(nullptr),

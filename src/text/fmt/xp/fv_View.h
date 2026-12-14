@@ -500,6 +500,8 @@ public:
 	bool			hasPasteTag(void) const { return m_bPasteTagArmed; }
 	void			dismissPasteTag(void);
 	void			popupPasteTagMenu(void);
+	bool			pasteTagCtrlPending(void) const { return m_bPasteTagCtrlPending; }
+	void			setPasteTagCtrlPending(bool b) { m_bPasteTagCtrlPending = b; }
 	void			applyPasteTagOption(PasteTagOption opt);
 
 	void            pasteFromLocalTo(PT_DocPosition pos);
@@ -1712,6 +1714,7 @@ private:
 	FV_UnixSelectionHandles m_SelectionHandles;
 	FV_UnixPasteTag      m_PasteTag;
 	bool                 m_bPasteTagArmed;
+	bool                 m_bPasteTagCtrlPending;
 	PT_DocPosition       m_posPasteTagStart;
 	PT_DocPosition       m_posPasteTagEnd;
 
