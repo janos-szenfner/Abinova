@@ -4202,8 +4202,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 			 * stale selection instead of starting fresh (setPoint does
 			 * not touch the selection; a plain arrow is how real input
 			 * collapses it) */
-			key(GDK_KEY_Right);
-			key(GDK_KEY_Left);
+			if (!view->isSelectionEmpty())
+				view->cmdUnselectSelection();
 			chord(true, true, false, GDK_KEY_Left);    /* sel "hotelx" */
 			if (getenv("ABI_DEBUG_KEYS")) {
 				std::string t = doc_text();
@@ -4242,10 +4242,15 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 				g_printerr("keys: FAIL ctrl+v\n");
 				fails++;
 			}
-			key(GDK_KEY_Right);
-			key(GDK_KEY_Left);
+			if (!view->isSelectionEmpty())
+				view->cmdUnselectSelection();
 			chord(true, true, false, GDK_KEY_Left);    /* re-select */
 			chord(true, false, false, GDK_KEY_Insert); /* ctrl+ins copy */
+			/* copy leaves the selection active; without clearing it
+			 * the typed space below REPLACES the selected hotelx
+			 * instead of inserting after it */
+			if (!view->isSelectionEmpty())
+				view->cmdUnselectSelection();
 			goto_eed();
 			key(GDK_KEY_space);
 			chord(false, true, false, GDK_KEY_Insert); /* shift+ins paste */
@@ -4254,12 +4259,20 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 				fails++;
 			}
 			/* shift+del cuts too */
-			key(GDK_KEY_Right);
-			key(GDK_KEY_Left);
+			if (!view->isSelectionEmpty())
+				view->cmdUnselectSelection();
+			if (getenv("ABI_DEBUG_KEYS"))
+				g_printerr("keydbg-sd: pre point=%u count=%zu\n",
+						   view->getPoint(), count_str("hotelx"));
 			chord(true, true, false, GDK_KEY_Left);    /* sel pasted */
+			if (getenv("ABI_DEBUG_KEYS"))
+				g_printerr("keydbg-sd: postsel point=%u anchor=%u selempty=%d\n",
+						   view->getPoint(), view->getSelectionAnchor(),
+						   (int)view->isSelectionEmpty());
 			chord(false, true, false, GDK_KEY_Delete); /* shift+del cut */
 			if (count_str("hotelx") != nHtx + 1) {
-				g_printerr("keys: FAIL shift+del\n");
+				g_printerr("keys: FAIL shift+del (count=%zu want=%zu point=%u)\n",
+						   count_str("hotelx"), nHtx + 1, view->getPoint());
 				fails++;
 			}
 		}
