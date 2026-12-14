@@ -1528,6 +1528,20 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 	 * size can't flake the run */
 	XResizeWindow(dpy, inj.xid, 1100, 800);
 	tf_guard::pump_for(500);
+	/* the frame's default zoom type is page-width, and the zoom
+	 * percentage is computed while the freshly-mapped window is still
+	 * tiny (~21% observed) — at that zoom the whole 6.5in text column
+	 * is ~130 device px wide and the scan's 120px contiguous free-run
+	 * is geometrically impossible no matter where the probes land.
+	 * Pin zoom to 100 like a real editing session and let the reflow
+	 * settle before measuring anything. */
+	frame->setZoomType(XAP_Frame::z_100);
+	frame->setZoomPercentage(100);
+	tf_guard::pump_for(600);
+	/* setZoomPercentage goes through _showDocument/_replaceView — the
+	 * old FV_View is DELETED and a new one created; every cached view
+	 * pointer is dangling from here on (valgrind-verified UAF) */
+	view = static_cast<FV_View *>(frame->getCurrentView());
 	int tw_w = gtk_widget_get_width(tw), tw_h = gtk_widget_get_height(tw);
 	int lw_w = gtk_widget_get_width(lw), lw_h = gtk_widget_get_height(lw);
 	if (tw_w < 200 || tw_h < 10 || lw_h < 200 || lw_w < 10) {
@@ -1591,6 +1605,7 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 		/* diagnose what the scan actually saw */
 		int histo[16] = {0};
 		int ptc = 0;
+		std::string hitmap;
 		for (int px = 40; px < tw_w - 8; px += 10) {
 			if (view->getDocument()->isPieceTableChanging())
 				ptc++;
@@ -1599,7 +1614,12 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 			AP_TopRuler::DraggingWhat w = probe_top_ruler(tr, px, tw_h / 2, &ti);
 			if (w < 16)
 				histo[w]++;
+			char c = (w == AP_TopRuler::DW_TABSTOP)
+				? (ti < 0 ? 'N' : 'T')
+				: (w == AP_TopRuler::DW_NOTHING ? '.' : 'x');
+			hitmap += c;
 		}
+		g_printerr("hitmap[40..%d step10]: %s\n", tw_w - 8, hitmap.c_str());
 		g_printerr("FAIL ruler: no free tab-zone point found "
 				   "(histo:");
 		for (int i = 0; i < 16; i++)
@@ -1955,12 +1975,24 @@ static int drive_ruler(AP_UnixApp *app, const char *scratch)
 			 * each must commit all five kinds (Word order
 			 * Left,Center,Right,Decimal,Bar — reaching Bar proves the
 			 * selector doesn't stop at the classic three) */
-			const int baseX = tw_w / 4;
+			/* placements must land inside the text column: at 100%
+			 * zoom on the resized frame the column starts ~260 device
+			 * px in (page-view margin + fixed gutter + 1in margin) —
+			 * tw_w/4 (=241) is still in the left margin and the press
+			 * grabs nothing.  Start a third in and step tighter so all
+			 * five land in column interior. */
+			/* drain any reformat backlog the scan churn queued before
+			 * the first real press — a press dispatched while the
+			 * piece table churns early-outs and grabs nothing */
+			tf_guard::pump_for(700);
+			wait_pt_idle(view);
+			tf_guard::pump_for(200);
+			const int baseX = 2 * tw_w / 5;
 			for (int k = 0; k < 5; k++) {
 				wait_pt_idle(view);
 				probe_top_ruler(tr, tgx, tgy, nullptr);
 				wait_pt_idle(view);
-				int x = baseX + k * (tw_w / 10);
+				int x = baseX + k * (tw_w / 12);
 				rul_move(inj, tw, x, tw_h / 2);
 				wait_pt_idle(view);
 				rul_btn(inj, true);
