@@ -4197,9 +4197,13 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 		/* clipboard: cut/copy/paste through ctrl and shift+ins */
 		{
 			goto_eed();
-			if (getenv("ABI_DEBUG_KEYS"))
-				g_printerr("keydbg-clip: after goto_eed point=%u\n",
-						   view->getPoint());
+			/* collapse the selection the formatting chords leave
+			 * active — with a live anchor the chord below EXTENDS the
+			 * stale selection instead of starting fresh (setPoint does
+			 * not touch the selection; a plain arrow is how real input
+			 * collapses it) */
+			key(GDK_KEY_Right);
+			key(GDK_KEY_Left);
 			chord(true, true, false, GDK_KEY_Left);    /* sel "hotelx" */
 			if (getenv("ABI_DEBUG_KEYS")) {
 				std::string t = doc_text();
@@ -4238,6 +4242,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 				g_printerr("keys: FAIL ctrl+v\n");
 				fails++;
 			}
+			key(GDK_KEY_Right);
+			key(GDK_KEY_Left);
 			chord(true, true, false, GDK_KEY_Left);    /* re-select */
 			chord(true, false, false, GDK_KEY_Insert); /* ctrl+ins copy */
 			goto_eed();
@@ -4248,6 +4254,8 @@ static int drive_keys(AP_UnixApp *app, const char *scratch)
 				fails++;
 			}
 			/* shift+del cuts too */
+			key(GDK_KEY_Right);
+			key(GDK_KEY_Left);
 			chord(true, true, false, GDK_KEY_Left);    /* sel pasted */
 			chord(false, true, false, GDK_KEY_Delete); /* shift+del cut */
 			if (count_str("hotelx") != nHtx + 1) {
