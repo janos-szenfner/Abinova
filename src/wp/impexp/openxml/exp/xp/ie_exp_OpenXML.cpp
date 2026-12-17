@@ -1752,6 +1752,38 @@ UT_Error IE_Exp_OpenXML::setTableBorder(int target, const char* border, const ch
 }
 
 /**
+ * Starts table-level cell margins (w:tblCellMar)
+ */
+UT_Error IE_Exp_OpenXML::startTableCellMargins(int target)
+{
+	return writeTargetStream(target, "<w:tblCellMar>");
+}
+
+/**
+ * Finishes table-level cell margins
+ */
+UT_Error IE_Exp_OpenXML::finishTableCellMargins(int target)
+{
+	return writeTargetStream(target, "</w:tblCellMar>");
+}
+
+/**
+ * Writes one side of w:tblCellMar; the value is any dimension string,
+ * written as twips
+ */
+UT_Error IE_Exp_OpenXML::setTableCellMargin(int target, const char* side, const char* value)
+{
+	UT_return_val_if_fail(side && value, UT_OK);
+
+	std::string str("<w:");
+	str += side;
+	str += " w:w=\"";
+	str += convertToPositiveTwips(value);
+	str += "\" w:type=\"dxa\"/>";
+	return writeTargetStream(target, str.c_str());
+}
+
+/**
  * Sets table row height to some exact value
  */
 UT_Error IE_Exp_OpenXML::setRowHeight(int target, const char* height)

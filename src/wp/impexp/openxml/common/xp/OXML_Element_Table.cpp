@@ -27,6 +27,7 @@
 #include "pp_Revision.h"
 #include "ie_exp_OpenXML.h"
 #include "OXML_Element_Table.h"
+#include "OXML_Document.h"
 
 OXML_Element_Table::OXML_Element_Table(const std::string & id)
 	: OXML_Element(id, TBL_TAG, TABLE),
@@ -298,6 +299,41 @@ UT_Error OXML_Element_Table::serializeProperties(IE_Exp_OpenXML* exporter)
 	if(err != UT_OK)
 		return err;
 
+	/* cell margins: CT_TblCellMar orders the sides top, left, bottom,
+	 * right inside tblCellMar, and tblCellMar sits after tblBorders in
+	 * CT_TblPrBase */
+	{
+		static const char * marSides[] = { "top", "left", "bottom", "right" };
+		bool bAny = false;
+		for (auto side : marSides)
+		{
+			std::string propName("tblcellmar-");
+			propName += side;
+			const gchar * marVal = nullptr;
+			if(getProperty(propName.c_str(), marVal) == UT_OK &&
+			   marVal && *marVal)
+			{
+				if(!bAny)
+				{
+					err = exporter->startTableCellMargins(TARGET_DOCUMENT);
+					if(err != UT_OK)
+						return err;
+					bAny = true;
+				}
+				err = exporter->setTableCellMargin(TARGET_DOCUMENT,
+												   side, marVal);
+				if(err != UT_OK)
+					return err;
+			}
+		}
+		if(bAny)
+		{
+			err = exporter->finishTableCellMargins(TARGET_DOCUMENT);
+			if(err != UT_OK)
+				return err;
+		}
+	}
+
 	/* a captured w:tblPrChange rides the table strux AP as an inert
 	 * "tblPrChange"="!id{props}{attrs}" attribute — replay the
 	 * snapshot through a scratch table's tblPr emit (CT_TblPrBase
@@ -418,6 +454,45 @@ UT_Error OXML_Element_Table::addToPT(PD_Document * pDocument)
 						 existing && *existing))
 						continue;
 					cell->setProperty(cellProp.c_str(), marVal);
+				}
+			}
+		}
+	}
+
+	/* a table from a file with no default table style and no cell
+	 * margins of its own or from its style shows Word's zero cell
+	 * margins — pin them as explicit zeros so they survive saving
+	 * instead of reopening padded wherever a default table style
+	 * happens to be present */
+	{
+		bool bAnyMargin = false;
+		for (auto side : tblCellMarSides)
+		{
+			std::string tblProp("tblcellmar-");
+			tblProp += side;
+			const gchar * marVal = nullptr;
+			if(getProperty(tblProp.c_str(), marVal) == UT_OK &&
+			   marVal && *marVal)
+			{
+				bAnyMargin = true;
+				break;
+			}
+		}
+		if(!bAnyMargin)
+		{
+			OXML_Document * odoc = OXML_Document::getInstance();
+			const gchar * hasDefStyle = nullptr;
+			bool bHasDefault = odoc &&
+				odoc->getAttribute("has-default-table-style",
+								   hasDefStyle) == UT_OK &&
+				hasDefStyle && *hasDefStyle;
+			if(!bHasDefault)
+			{
+				for (auto side : tblCellMarSides)
+				{
+					std::string tblProp("tblcellmar-");
+					tblProp += side;
+					setProperty(tblProp.c_str(), "0pt");
 				}
 			}
 		}

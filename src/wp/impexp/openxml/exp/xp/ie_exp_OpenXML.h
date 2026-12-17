@@ -174,6 +174,9 @@ public:
 	UT_Error setGridSpan(int target, UT_sint32 hspan);
 	UT_Error setVerticalMerge(int target, const char* vmerge);
 	UT_Error setTableBorder(int target, const char* border, const char* type, const char* color, const char* size);
+	UT_Error startTableCellMargins(int target);
+	UT_Error finishTableCellMargins(int target);
+	UT_Error setTableCellMargin(int target, const char* side, const char* value);
 	UT_Error setGridCol(int target, const char* column);
 	UT_Error setColumnWidth(int target, const char* width);
 	UT_Error setRowHeight(int target, const char* height);

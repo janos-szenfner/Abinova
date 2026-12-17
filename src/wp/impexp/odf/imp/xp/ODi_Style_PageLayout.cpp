@@ -285,8 +285,16 @@ std::string ODi_Style_PageLayout::_buildSectionPropsString(bool hasHeader, bool 
         sectionProps += styValue; \
     }
 
-    APPEND_STYLE("page-margin-left", m_marginLeft);
-    APPEND_STYLE("page-margin-right", m_marginRight);
+    /* ODF refers the margins a page layout doesn't state to XSL §7.10,
+     * whose initial value is 0 — a marginless layout means zero
+     * margins, not the application's default page setup */
+    const std::string zeroMargin("0cm");
+    const std::string & effMarginLeft = m_marginLeft.empty() ? zeroMargin : m_marginLeft;
+    const std::string & effMarginRight = m_marginRight.empty() ? zeroMargin : m_marginRight;
+    const std::string & effMarginTop = m_marginTop.empty() ? zeroMargin : m_marginTop;
+    const std::string & effMarginBottom = m_marginBottom.empty() ? zeroMargin : m_marginBottom;
+    APPEND_STYLE("page-margin-left", effMarginLeft);
+    APPEND_STYLE("page-margin-right", effMarginRight);
     APPEND_STYLE("page-width",m_pageWidth);
     APPEND_STYLE("page-height",m_pageHeight);
     APPEND_STYLE("page-orientation",m_printOrientation);
@@ -294,7 +302,7 @@ std::string ODi_Style_PageLayout::_buildSectionPropsString(bool hasHeader, bool 
     if (!hasHeader) {
         // We don't have a header.
         // The property maps directly.
-        APPEND_STYLE("page-margin-top", m_marginTop);
+        APPEND_STYLE("page-margin-top", effMarginTop);
     } else {
         // We do have a header.
         // Abi's page-margin-top = OD's page fo:margin-top +
@@ -328,7 +336,7 @@ std::string ODi_Style_PageLayout::_buildSectionPropsString(bool hasHeader, bool 
     if (!hasFooter) {
         // We don't have a footer.
         // The property maps directly.
-        APPEND_STYLE("page-margin-bottom", m_marginBottom);
+        APPEND_STYLE("page-margin-bottom", effMarginBottom);
     } else {
         // We do have a footer.
         // Abi's page-margin-bottom = OD's page fo:margin-bottom +

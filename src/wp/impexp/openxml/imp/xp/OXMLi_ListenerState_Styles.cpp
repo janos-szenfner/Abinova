@@ -134,6 +134,19 @@ void OXMLi_ListenerState_Styles::startElement (OXMLi_StartElementRequest * rqst)
 		else if (!strcmp(type, "character")) {
 			type = "C"; //Type is C for "character"
 		} else {
+			if (!strcmp(type, "table")) {
+				/* a table style marked w:default supplies implicit
+				 * formatting (notably w:tblCellMar) to tables that
+				 * name no style; its presence decides whether margin-
+				 * less tables keep Word's zero cell margins or take
+				 * the style's, so record it for the import */
+				const gchar * def = attrMatches(NS_W_KEY, "default", rqst->ppAtts);
+				if (def && (!strcmp(def, "1") || !strcmp(def, "true") || !strcmp(def, "on"))) {
+					OXML_Document * odoc = OXML_Document::getInstance();
+					if (odoc)
+						odoc->setAttribute("has-default-table-style", "1");
+				}
+			}
 			type = "P"; //Type is P for "paragraph", "numbering", and "table"
 		}
 		m_pCurrentStyle->setAttribute(PT_TYPE_ATTRIBUTE_NAME, type);

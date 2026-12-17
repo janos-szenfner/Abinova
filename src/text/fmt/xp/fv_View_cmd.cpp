@@ -5685,6 +5685,13 @@ void FV_View::cmdCharDelete(bool bForward, UT_uint32 count)
 {
 	STD_DOUBLE_BUFFERING_FOR_THIS_FUNCTION
 
+	/* formatting carried by a single-character backward delete,
+	 * captured before the text goes and armed only after every
+	 * caret repositioning inside this command has finished */
+	PP_AttrProp apCarriedFmt;
+	PT_DocPosition posCarriedFmt = 0;
+	bool bCaptureCarry = false;
+
 	bool bisList = false;
 	fl_BlockLayout * curBlock = nullptr;
 	fl_BlockLayout * nBlock = nullptr;
@@ -6137,6 +6144,37 @@ void FV_View::cmdCharDelete(bool bForward, UT_uint32 count)
 		}
 		if (amt > 0)
 		{
+			/* a single-character backward delete carries the deleted
+			 * character's formatting for the typing that follows (Word
+			 * #6518): capture it before the text goes — but not for a
+			 * paragraph join, an object or a break, which carry
+			 * nothing; a multi-character backward delete (a word)
+			 * drops formatting carried earlier instead */
+			if(!bForward && count == 1)
+			{
+				PT_DocPosition posCaretBeforeDel = posCur + amt;
+				fl_BlockLayout * pCarryBlock =
+					_findBlockAtPosition(posCaretBeforeDel);
+				if(pCarryBlock &&
+				   posCaretBeforeDel > pCarryBlock->getPosition() &&
+				   posCaretBeforeDel >= 1)
+				{
+					UT_uint32 iOff = static_cast<UT_uint32>(
+						posCaretBeforeDel - 1 - pCarryBlock->getPosition());
+					fp_Run * pCarryRun = pCarryBlock->findRunAtOffset(iOff);
+					if(pCarryRun &&
+					   (pCarryRun->getType() == FPRUN_TEXT ||
+						pCarryRun->getType() == FPRUN_TAB))
+					{
+						posCarriedFmt = posCur;
+						bCaptureCarry = true;
+					}
+				}
+			}
+			else if(!bForward)
+			{
+				m_bCarriedDelFmt = false;
+			}
 			m_pDoc->disableListUpdates();
 
 			nBlock = _findBlockAtPosition(getPoint());
@@ -6162,18 +6200,24 @@ void FV_View::cmdCharDelete(bool bForward, UT_uint32 count)
 				else if(bisList == true)
 				{
 
-					m_pDoc->deleteSpan(posCur, posCur+amt,nullptr, iRealDeleteCount);
+					m_pDoc->deleteSpan(posCur, posCur+amt,
+									   bCaptureCarry ? &apCarriedFmt : nullptr,
+									   iRealDeleteCount);
 					nBlock->remItemFromList();
 				}
 				else
 				{
-					m_pDoc->deleteSpan(posCur, posCur+amt,nullptr, iRealDeleteCount);
+					m_pDoc->deleteSpan(posCur, posCur+amt,
+									   bCaptureCarry ? &apCarriedFmt : nullptr,
+									   iRealDeleteCount);
 				}
 			}
 			else
 			{
 				UT_DEBUGMSG(("deleteSpan - 2: posCur %d amt %d \n",posCur,amt));
-				m_pDoc->deleteSpan(posCur, posCur+amt,nullptr, iRealDeleteCount);
+				m_pDoc->deleteSpan(posCur, posCur+amt,
+								   bCaptureCarry ? &apCarriedFmt : nullptr,
+								   iRealDeleteCount);
 			}
 
 			if(fontFlag)
@@ -6226,6 +6270,12 @@ void FV_View::cmdCharDelete(bool bForward, UT_uint32 count)
 	// Signal PieceTable Changes have finished
 	_restorePieceTableState();
 	_setPoint(getPoint());
+	if(bCaptureCarry)
+	{
+		m_apCarriedDelFmt = apCarriedFmt;
+		m_posCarriedDelFmt = posCarriedFmt;
+		m_bCarriedDelFmt = true;
+	}
 	if(!bSimple)
 		notifyListeners(AV_CHG_MOTION | AV_CHG_ALL);
 	else

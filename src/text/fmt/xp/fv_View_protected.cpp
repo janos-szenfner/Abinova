@@ -5348,6 +5348,11 @@ void FV_View::_setPoint(PT_DocPosition pt, bool bEOL)
 	 * paste-options tag (Word parity) */
 	if (m_bPasteTagArmed && pt != m_posPasteTagEnd)
 		_disarmPasteTag();
+	/* a caret move drops formatting carried by Backspace — the
+	 * deletion itself re-arms it after its own repositioning, so
+	 * clearing here does not race the capture */
+	if (m_bCarriedDelFmt)
+		m_bCarriedDelFmt = false;
 	m_Selection.checkSelectAll();
 	m_bInsertAtTablePending = false;
 	m_iPosAtTable = 0;
@@ -6912,6 +6917,15 @@ bool FV_View::_charInsert(const UT_UCS4Char * text, UT_uint32 count, bool bForce
 			insertParaBreakIfNeededAtPos(getPoint());
 			const fl_BlockLayout * pBL = getCurrentBlock();
 			const PP_AttrProp * pSpanAP = getAttrPropForPoint();
+			/* formatting carried by the Backspace that just deleted a
+			 * character here takes precedence over the point's own —
+			 * valid only at the exact deletion end position, consumed
+			 * by the first insertion */
+			if(m_bCarriedDelFmt && m_posCarriedDelFmt == getPoint())
+			{
+				pSpanAP = &m_apCarriedDelFmt;
+			}
+			m_bCarriedDelFmt = false;
 			bResult = m_pDoc->insertSpan(getPoint(), text, count,pSpanAP);
 
 			if(!bResult)

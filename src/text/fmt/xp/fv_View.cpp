@@ -348,6 +348,8 @@ FV_View::FV_View(XAP_App * pApp, XAP_Frame * pParentData, FL_DocLayout* pLayout)
 		m_bPasteTagCtrlPending(false),
 		m_posPasteTagStart(0),
 		m_posPasteTagEnd(0),
+		m_bCarriedDelFmt(false),
+		m_posCarriedDelFmt(0),
 		m_pViewDoubleBufferingObject(nullptr),
 		m_posEditBurstEnd(0),
 		m_iGoBackIndex(-1),

@@ -1718,6 +1718,15 @@ private:
 	PT_DocPosition       m_posPasteTagStart;
 	PT_DocPosition       m_posPasteTagEnd;
 
+	/* formatting carried by a single-character backward delete: typing
+	 * at the exact position where the deletion ended takes the deleted
+	 * character's formatting instead of the point's; any caret move
+	 * (or intervening edit, which shifts the caret off the position)
+	 * voids it by position mismatch */
+	bool                m_bCarriedDelFmt;
+	PP_AttrProp         m_apCarriedDelFmt;
+	PT_DocPosition      m_posCarriedDelFmt;
+
 public:
 	bool registerDoubleBufferingObject(FV_ViewDoubleBuffering *obj);
 	bool unregisterDoubleBufferingObject(FV_ViewDoubleBuffering *obj);

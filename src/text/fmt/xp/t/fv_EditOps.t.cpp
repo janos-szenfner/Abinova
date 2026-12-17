@@ -882,3 +882,68 @@ TFTEST_MAIN("undo history enumerates labelled ops and undoes N steps")
 	v->cmdRedoOps(2);
 	TFPASS(eo_doc_text(v) == "bseAC");
 }
+
+TFTEST_MAIN("typing after backspace carries the deleted character's formatting (#6518)")
+{
+	/* abX with X bold: Backspace deletes X, typed Y must be bold —
+	 * the deleted character's formatting, not the plain b's */
+	EditOpsView hv;
+	TFPASS(hv.load("abX"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	/* positions: 2..4 'a','b','X'; select X and bold it */
+	v->cmdSelect(4, 5);
+	const PP_PropertyVector bold = { "font-weight", "bold" };
+	TFPASS(v->setCharFormat(bold));
+	v->cmdUnselectSelection();
+	/* caret after X (text starts at position 2, eod = 5+...) */
+	v->setPoint(hv.eod());
+	v->cmdCharDelete(false, 1);
+	UT_UCS4Char y[] = { 'Y' };
+	TFPASS(v->cmdCharInsert(y, 1));
+	/* select the typed Y so the format query is unambiguous */
+	v->cmdSelect(hv.eod() - 1, hv.eod());
+	PP_PropertyVector got;
+	TFPASS(v->getCharFormat(got));
+	TFPASS(PP_getAttribute("font-weight", got) == "bold");
+	TFPASS(eo_doc_text(v).find("abY") != std::string::npos);
+
+	/* counter-case: deleting the plain space before plain text —
+	 * the typed character stays plain even though bold precedes it */
+	EditOpsView hv2;
+	TFPASS(hv2.load("Ab cd"));
+	FV_View * v2 = hv2.view;
+	v2->cmdSelect(2, 4);
+	TFPASS(v2->setCharFormat(bold));
+	v2->cmdUnselectSelection();
+	/* caret right after the space (position of 'c' minus... the space
+	 * is at index 4; caret after it) — backspace deletes the space */
+	v2->setPoint(hv2.eod());
+	v2->cmdCharDelete(false, 1); /* deletes 'd' */
+	v2->cmdCharDelete(false, 1); /* deletes 'c' */
+	v2->cmdCharDelete(false, 1); /* deletes the plain space */
+	TFPASS(v2->cmdCharInsert(y, 1));
+	v2->cmdSelect(hv2.eod() - 1, hv2.eod());
+	PP_PropertyVector got2;
+	TFPASS(v2->getCharFormat(got2));
+	TFPASS(PP_getAttribute("font-weight", got2) != "bold");
+
+	/* moving the caret drops the carry: backspace, caret elsewhere,
+	 * back at the spot, typing takes the point's own formatting */
+	EditOpsView hv3;
+	TFPASS(hv3.load("abX"));
+	FV_View * v3 = hv3.view;
+	v3->cmdSelect(4, 5);
+	TFPASS(v3->setCharFormat(bold));
+	v3->cmdUnselectSelection();
+	v3->setPoint(hv3.eod());
+	v3->cmdCharDelete(false, 1);
+	v3->setPoint(2);          /* caret away — drops the carry */
+	v3->setPoint(hv3.eod());  /* even coming back does not restore it */
+	TFPASS(v3->cmdCharInsert(y, 1));
+	v3->cmdSelect(hv3.eod() - 1, hv3.eod());
+	PP_PropertyVector got3;
+	TFPASS(v3->getCharFormat(got3));
+	TFPASS(PP_getAttribute("font-weight", got3) != "bold");
+}
