@@ -435,8 +435,9 @@ UT_sint32 fb_LineBreaker::_moveBackToFirstNonBlankData(fp_Run *pCurrentRun, fp_R
  * keeping everything up to the next break opportunity overruns the
  * line by little enough that compressing the line's spaces absorbs
  * it — at most a quarter of the spaces' width in total, and at most
- * 0.355 of the word's own width with the space before it, as measured
- * in Word. When both limits hold, the split is rewritten to the next
+ * 0.3337 + 0.215/n of the word's own width with the space before it,
+ * n the line's spaces, as measured in Word. When both limits hold,
+ * the split is rewritten to the next
  * opportunity: the line ends after the word, overfull, and negative
  * justification compresses its spaces. Anything even slightly
  * off-model (unjustified block, legacy compatibility mode, no room
@@ -532,9 +533,14 @@ static void s_shrinkWordOntoLine(fp_Run *pOffendingRun,
 		return;
 	}
 
-	/* and at most 0.355 of the word's width with the space before it */
+	/* and at most 0.3337 + 0.215/n of the word's width with the space
+	 * before it, n the line's spaces — Word for Mac 16.114.4 measured
+	 * over 23 twip-stepped sweeps (0.350 at 13 spaces, 0.338 at 50):
+	 * the allowance tightens as the line gets spacier, where the flat
+	 * 0.355 let words stay that Word wraps */
 	const double dWordCap =
-		0.355 * static_cast<double>(
+		(0.3337 + 0.215 / static_cast<double>(iSpaceCount)) *
+		static_cast<double>(
 			(splitInfo.iNextLeftWidth - splitInfo.iLeftWidth) +
 			splitInfo.iSpaceWidth);
 	if(static_cast<double>(iOverrun) > dWordCap)

@@ -79,6 +79,9 @@
 #include "gr_DrawArgs.h"
 #include "ie_types.h"
 #include "xap_App.h"
+#include "xap_EncodingManager.h"
+#include "xap_Prefs.h"
+#include "xap_Prefs_SchemeIds.h"
 #include "xap_Frame.h"
 #include "xap_Clipboard.h"
 #include "ap_TopRuler.h"
@@ -3754,6 +3757,176 @@ FV_View::_findReplaceReverse(UT_uint32* pPrefix, bool& bDoneEntireDocument, bool
 	return bRes;
 }
 
+/* Word parity for Replace (#7307): with smart quotes on, a quote
+ * typed in "Replace with" curls by the typing rule — opening at a
+ * paragraph's start or after a space, an opening bracket, a dash or
+ * the other opening quote, closing otherwise.  The character before
+ * the match decides for the first quote; the replacement's own text
+ * decides for later ones.  A match that already reads exactly like
+ * the curled replacement is left alone and not counted, so an
+ * apostrophe set on purpose doesn't become an opening quote. */
+static bool s_repOpensAfter(UT_UCS4Char prev, UT_UCS4Char c)
+{
+	if (UT_UCS4_isspace(prev))
+		return true;
+	switch (prev)
+	{
+	case '(': case '[': case '{': case '<':
+	case UCS_EN_DASH: case UCS_EM_DASH:
+	case 0x00AB:  // left-pointing double guillemet
+	case 0x2039:  // single left-pointing guillemet
+	case 0x201E:  // double low-9 quotation mark
+	case 0x201A:  // single low-9 quotation mark
+		return true;
+	case UCS_LDBLQUOTE:
+		return c == '\'' || c == '`';  // nested single after opening double
+	case UCS_LQUOTE:
+		return c == '"';                // nested double after opening single
+	default:
+		return false;
+	}
+}
+
+/* the character before pos in document order, or 0 at a paragraph or
+ * document start — direction marks are invisible, so they are skipped */
+static UT_UCS4Char s_docCharBefore(FV_View * pView, PT_DocPosition pos,
+								   bool & bHave)
+{
+	bHave = false;
+	if (!pView || pos <= 2)
+		return 0;
+	fl_BlockLayout * pBlock = pView->getBlockAtPosition(pos);
+	if (!pBlock)
+		return 0;
+	UT_GrowBuf gb(256);
+	pBlock->getBlockBuf(&gb);
+	if (gb.getLength() == 0)
+		return 0;
+	UT_sint32 k = static_cast<UT_sint32>(pos - pBlock->getPosition(false)) - 1;
+	if (k >= static_cast<UT_sint32>(gb.getLength()))
+		k = static_cast<UT_sint32>(gb.getLength()) - 1;
+	while (k >= 0)
+	{
+		UT_UCS4Char c = *gb.getPointer(k);
+		if (c != UCS_LRM && c != UCS_RLM)
+		{
+			bHave = true;
+			return c;
+		}
+		--k;
+	}
+	return 0;
+}
+
+/* curl the straight quotes of a replacement string by the typing
+ * rule, using the document character before posIns for the first
+ * quote; returns nullptr when smart quotes are off or nothing curls.
+ * Caller frees. */
+static UT_UCS4Char * s_curlReplacement(FV_View * pView, PD_Document * pDoc,
+									   const UT_UCS4Char * pReplace,
+									   PT_DocPosition posIns)
+{
+	if (!pView || !pDoc || !pReplace)
+		return nullptr;
+	if (!pView->getLayout() || !pView->getLayout()->getSmartQuotes())
+		return nullptr;
+	const UT_uint32 len = UT_UCS4_strlen(pReplace);
+	bool bAny = false;
+	for (UT_uint32 i = 0; i < len; ++i)
+	{
+		if (pReplace[i] == '\'' || pReplace[i] == '"')
+		{
+			bAny = true;
+			break;
+		}
+	}
+	if (!bAny)
+		return nullptr;
+
+	/* quote style lookup, mirroring considerSmartQuoteCandidateAt:
+	 * custom styles when enabled, else the document language at the
+	 * caret, else English */
+	gint nOuterQuoteStyleIndex = 0;
+	gint nInnerQuoteStyleIndex = 1;
+	bool bUseCustomQuotes = false;
+	bool bOK2 = false;
+	XAP_Prefs * pPrefs = XAP_App::getApp()->getPrefs();
+	if (pPrefs)
+	{
+		bOK2 = pPrefs->getPrefsValueBool(XAP_PREF_KEY_CustomSmartQuotes,
+										 bUseCustomQuotes);
+		if (bOK2 && bUseCustomQuotes)
+		{
+			if (!pPrefs->getPrefsValueInt(XAP_PREF_KEY_OuterQuoteStyle,
+										nOuterQuoteStyleIndex))
+				nOuterQuoteStyleIndex = 0;
+			if (!pPrefs->getPrefsValueInt(XAP_PREF_KEY_InnerQuoteStyle,
+										nInnerQuoteStyleIndex))
+				nInnerQuoteStyleIndex = 1;
+		}
+	}
+	if (!bOK2 || !bUseCustomQuotes)
+	{
+		PP_PropertyVector props_in;
+		if (pView->getCharFormat(props_in))
+		{
+			const std::string & lang = PP_getAttribute("lang", props_in);
+			if (!lang.empty())
+			{
+				const XAP_LangInfo * found =
+					XAP_EncodingManager::findLangInfoByLocale(lang.c_str());
+				if (found)
+				{
+					nOuterQuoteStyleIndex = static_cast<gint>(found->outerQuoteIdx);
+					nInnerQuoteStyleIndex = static_cast<gint>(found->innerQuoteIdx);
+				}
+			}
+		}
+	}
+	if (nOuterQuoteStyleIndex < 0 || nInnerQuoteStyleIndex < 0)
+	{
+		nOuterQuoteStyleIndex = 0;
+		nInnerQuoteStyleIndex = 1;
+	}
+
+	UT_UCS4Char * pOut = static_cast<UT_UCS4Char *>(
+		UT_calloc(len + 1, sizeof(UT_UCS4Char)));
+	if (!pOut)
+		return nullptr;
+
+	bool bHave = false;
+	UT_UCS4Char prev = s_docCharBefore(pView, posIns, bHave);
+	bool bPrevValid = bHave;
+	for (UT_uint32 i = 0; i < len; ++i)
+	{
+		const UT_UCS4Char c = pReplace[i];
+		if (c == '\'' || c == '"')
+		{
+			const bool opening = !bPrevValid || s_repOpensAfter(prev, c);
+			if (c == '"')
+			{
+				pOut[i] = opening
+					? XAP_EncodingManager::smartQuoteStyles[nOuterQuoteStyleIndex].leftQuote
+					: XAP_EncodingManager::smartQuoteStyles[nOuterQuoteStyleIndex].rightQuote;
+			}
+			else
+			{
+				pOut[i] = opening
+					? XAP_EncodingManager::smartQuoteStyles[nInnerQuoteStyleIndex].leftQuote
+					: XAP_EncodingManager::smartQuoteStyles[nInnerQuoteStyleIndex].rightQuote;
+			}
+		}
+		else
+		{
+			pOut[i] = c;
+		}
+		prev = pOut[i];
+		bPrevValid = true;
+	}
+	return pOut;
+}
+
+
 /*!
  Find and replace text unit
  \param pFind String to find
@@ -3783,7 +3956,45 @@ FV_View::_findReplace(UT_uint32* pPrefix, bool& bDoneEntireDocument, bool bNoUpd
 		bRes = true;
 
 		const UT_UCS4Char * pReplace = _findCurrentReplace();
-		const UT_uint32 replaceLen = pReplace ? UT_UCS4_strlen(pReplace) : 0;
+		UT_uint32 replaceLen = pReplace ? UT_UCS4_strlen(pReplace) : 0;
+
+		/* Word parity (#7307): curl typed quotes in the replacement
+		 * by the typing rule.  The insertion lands at the match's
+		 * start, so the context character is the one before it */
+		UT_UCS4Char * pCurled = nullptr;
+		PT_DocPosition posMatchStart = getPoint();
+		if (!isSelectionEmpty())
+		{
+			const PT_DocPosition posAnchor = getSelectionAnchor();
+			if (posAnchor < posMatchStart)
+				posMatchStart = posAnchor;
+		}
+		if (pReplace && replaceLen && m_eFindPatternKind == UFP_LITERAL &&
+			m_bAllowSmartQuoteReplacement)
+		{
+			pCurled = s_curlReplacement(this, m_pDoc, pReplace,
+										posMatchStart);
+		}
+		if (pCurled)
+		{
+			/* a match that already reads as the curled replacement is
+			 * left as it is and not counted */
+			UT_UCS4Char * pMatchText = nullptr;
+			getSelectionText(pMatchText);
+			if (pMatchText && UT_UCS4_strlen(pMatchText) == replaceLen &&
+				UT_UCS4_strcmp(pMatchText, pCurled) == 0)
+			{
+				FREEP(pMatchText);
+				FREEP(pCurled);
+				m_pDoc->endUserAtomicGlob();
+				_restorePieceTableState();
+				_findNext(pPrefix, bDoneEntireDocument);
+				return false;
+			}
+			FREEP(pMatchText);
+			pReplace = pCurled;
+			replaceLen = UT_UCS4_strlen(pReplace);
+		}
 
 		PP_AttrProp AttrProp_Before;
 
@@ -3801,6 +4012,8 @@ FV_View::_findReplace(UT_uint32* pPrefix, bool& bDoneEntireDocument, bool bNoUpd
 		if (replaceLen)
 			bRes = m_pDoc->insertSpan(getPoint(), pReplace, replaceLen,
 									  &AttrProp_Before);
+
+		FREEP(pCurled);
 
 		// Do not increase the insertion point index, since the insert
 		// span will leave us at the correct place.

@@ -1405,6 +1405,8 @@ UT_go_file_atomic_replace (const gchar *tmp_path,
 	/* keep the old file's permissions if it already existed */
 	struct stat st;
 	const bool bHadOld = (::stat (final_path, &st) == 0);
+	struct stat stTmp;
+	const bool bHaveTmp = (::stat (tmp_path, &stTmp) == 0);
 
 	if (::rename (tmp_path, final_path) != 0) {
 		(void)::unlink (tmp_path);
@@ -1415,7 +1417,11 @@ UT_go_file_atomic_replace (const gchar *tmp_path,
 		return FALSE;
 	}
 
-	if (bHadOld)
+	/* skip the chmod when the staged file already carries the
+	 * destination mode — some SMB shares refuse the redundant
+	 * operation outright */
+	if (bHadOld &&
+		!(bHaveTmp && (stTmp.st_mode & 07777) == (st.st_mode & 07777)))
 		(void)::chmod (final_path, st.st_mode);
 
 	/* fsync the file and its directory so the rename is durable

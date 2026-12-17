@@ -1147,12 +1147,43 @@ UT_sint32 fb_ColumnBreaker::_breakSection(fp_Page * pStartPage)
 				fp_Line* pKeptLine = static_cast<fp_Line *>(pLastContainerToKeep);
 				fl_BlockLayout* pKeptBlock = pKeptLine->getBlock();
 				if(!pKeptBlock || !pKeptBlock->getProp_KeepWithNext() ||
-				   !pKeptLine->isLastLineInBlock() ||
-				   pKeptLine->containsForcedPageBreak() ||
-				   pKeptLine->containsForcedColumnBreak())
+				   !pKeptLine->isLastLineInBlock())
 				{
 					break;
 				}
+				/* a paragraph holding a page or column break anywhere
+				 * is never moved by keep-with-next and ends a kept
+				 * chain: the paragraph after it starts after the break
+				 * wherever it goes, so moving it would only leave the
+				 * column empty (wordcraft #6919; Google Docs exports
+				 * put their page breaks inside keep-with-next Heading
+				 * 1 paragraphs).  The scan stops at the first
+				 * break-holding line, so the break is usually in the
+				 * boundary line itself, but a break followed only by
+				 * invisible content can sit in an earlier line of the
+				 * block — check them all. */
+				bool bHoldsBreak = false;
+				{
+					fp_Container* pFirstL = pKeptBlock->getFirstContainer();
+					for(fp_Container* pCL = pFirstL; pCL;
+						pCL = pCL->getNextContainerInSection())
+					{
+						if(pCL->getContainerType() != FP_CONTAINER_LINE ||
+						   static_cast<fp_Line *>(pCL)->getBlock() != pKeptBlock)
+							break;
+						fp_Line* pBL = static_cast<fp_Line *>(pCL);
+						if(pBL->containsForcedPageBreak() ||
+						   pBL->containsForcedColumnBreak())
+						{
+							bHoldsBreak = true;
+							break;
+						}
+						if(pBL == pKeptLine)
+							break;
+					}
+				}
+				if(bHoldsBreak)
+					break;
 				// Find the last container before the kept block,
 				// stopping at the column's first container: a block
 				// that reaches the top of the column either starts

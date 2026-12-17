@@ -233,6 +233,13 @@ bool UT_isWordDelimiter(UT_UCS4Char currentChar, UT_UCS4Char followChar, UT_UCS4
 		case G_UNICODE_OTHER_PUNCTUATION:
 		case G_UNICODE_INITIAL_PUNCTUATION:
 		case G_UNICODE_FINAL_PUNCTUATION:
+			/* apostrophes are part of the word at either end, as in
+			 * Word: "don't", "dogs'" and "'tis" are whole words — the
+			 * typographic apostrophe U+2019 AutoCorrect types behaves
+			 * like the straight one (a hyphen still ends a word) */
+			if ((currentChar == 0x0027 || currentChar == UCS_RQUOTE) &&
+				(UT_UCS4_isalpha(followChar) || UT_UCS4_isalpha(prevChar)))
+				return false;
 			switch (currentChar)
 			{
 				// some punctuation can be internal in word

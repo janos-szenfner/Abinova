@@ -3956,7 +3956,35 @@ void fp_ImageRun::_lookupProperties(const PP_AttrProp * pSpanAP,
 
 bool fp_ImageRun::canBreakAfter(void) const
 {
-	return true;
+	/* Word glue: an inline object that takes room on the line and the
+	 * word right after it, with no space between, stay on one line —
+	 * so a break right after the object is refused when the text
+	 * following it starts with a non-space.  Touching objects (only
+	 * bookmarks or other markers between them) move with that word,
+	 * so the scan looks through a run of objects and zero-width
+	 * markers to the text beyond; a space after the object is still a
+	 * place to wrap, and a zero-size object (a float anchor) keeps
+	 * its break. */
+	if (getWidth() == 0)
+		return true;
+	const fp_Run * pNext = getNextRun();
+	while (pNext && pNext->getType() != FPRUN_TEXT)
+	{
+		const bool bMarker = pNext->getWidth() == 0;
+		const bool bObject = (pNext->getType() == FPRUN_IMAGE);
+		if (!bMarker && !bObject)
+			return true;
+		pNext = pNext->getNextRun();
+	}
+	if (!pNext)
+		return true;
+	if (pNext->getLength() == 0)
+		return true;
+	const fp_TextRun * pText = static_cast<const fp_TextRun *>(pNext);
+	UT_UCS4Char cFirst = 0;
+	if (!pText->getCharacter(0, cFirst))
+		return true;
+	return cFirst == UCS_SPACE;
 }
 
 bool fp_ImageRun::canBreakBefore(void) const

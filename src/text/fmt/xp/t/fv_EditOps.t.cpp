@@ -690,9 +690,60 @@ size_t eo_count(const std::string & hay, const std::string & needle)
 
 }
 
+TFTEST_MAIN("a page break gets a paragraph of its own (#3403)")
+{
+	/* Ctrl+Enter mid-paragraph: text splits as before | <FF> | after —
+	 * the break holds a paragraph of its own and the caret continues
+	 * in the paragraph after it, on the new page */
+	EditOpsView hv;
+	TFPASS(hv.load("before after"));
+	if (!hv.view)
+		return;
+	FV_View * v = hv.view;
+	/* caret between "before" and " after" */
+	v->setPoint(2 + 7);
+	const UT_UCS4Char ff[] = { UCS_FF };
+	TFPASS(v->cmdCharInsert(ff, 1));
+	TFPASS(eo_count_blocks(hv.layout) == 3);
+	const std::string t = eo_doc_text(v);
+	TFPASS(t.find("before") != std::string::npos);
+	TFPASS(t.find("after") != std::string::npos);
+	/* the break paragraph holds only the FF: blocks are
+	 * "before" | "\x0c" | " after" — the caret sits in the third */
+	fl_BlockLayout * bl = v->getBlockAtPosition(v->getPoint());
+	TFPASS(bl != nullptr);
+	if (bl)
+	{
+		UT_GrowBuf gb(16);
+		bl->getBlockBuf(&gb);
+		std::string utf;
+		for (UT_uint32 k = 0; k < gb.getLength(); ++k)
+		{
+			UT_UCS4Char c = *gb.getPointer(k);
+			if (c < 0x80)
+				utf += static_cast<char>(c);
+		}
+		TFPASS(utf.find("after") != std::string::npos);
+	}
+
+	/* at a paragraph end the break still gets its own paragraph:
+	 * text | <FF> | following empty caret paragraph */
+	EditOpsView hv2;
+	TFPASS(hv2.load("tail"));
+	FV_View * v2 = hv2.view;
+	v2->setPoint(hv2.eod());
+	TFPASS(v2->cmdCharInsert(ff, 1));
+	TFPASS(eo_count_blocks(hv2.layout) == 3);
+	/* one undo step takes the whole insertion back */
+	v2->cmdUndo(1);
+	TFPASS(eo_doc_text(v2) == "tail");
+	TFPASS(eo_count_blocks(hv2.layout) == 1);
+}
+
 TFTEST_MAIN("=rand()/=lorem() expand to sample paragraphs on Enter")
 {
-	/* =rand(2,3) -> 2 blocks x 3 pangram sentences, one undo step */
+	/* =rand(2,3) -> 2 blocks x 3 pangram sentences plus the trailing
+	 * empty paragraph the caret continues in (#1067), one undo step */
 	EditOpsView hv;
 	TFPASS(hv.load("=rand(2,3)"));
 	if (!hv.view)
@@ -704,23 +755,33 @@ TFTEST_MAIN("=rand()/=lorem() expand to sample paragraphs on Enter")
 		const std::string t = eo_doc_text(v);
 		TFPASS(eo_count(t, "The quick brown fox jumps over the lazy dog.") == 6);
 		TFPASS(t.find("=rand") == std::string::npos);
-		TFPASS(eo_count_blocks(hv.layout) == 2);
+		TFPASS(eo_count_blocks(hv.layout) == 3);
 	}
 	v->cmdUndo(1);
 	TFPASS(eo_doc_text(v) == "=rand(2,3)");
 	TFPASS(eo_count_blocks(hv.layout) == 1);
 
-	/* =rand() defaults to Word's 3 paragraphs x 3 sentences */
+	/* =rand() defaults to five paragraphs of three sentences (#1067) */
 	EditOpsView hv2;
 	TFPASS(hv2.load("=rand()"));
 	FV_View * v2 = hv2.view;
 	v2->setPoint(hv2.eod());
 	v2->insertParagraphBreak();
 	TFPASS(eo_count(eo_doc_text(v2),
-		"The quick brown fox jumps over the lazy dog.") == 9);
-	TFPASS(eo_count_blocks(hv2.layout) == 3);
+		"The quick brown fox jumps over the lazy dog.") == 15);
+	TFPASS(eo_count_blocks(hv2.layout) == 6);
 
-	/* =lorem(2,1) -> 2 blocks of lorem ipsum */
+	/* an out-of-range count reverts BOTH counts to 5/3 (#1067) */
+	EditOpsView hv2b;
+	TFPASS(hv2b.load("=rand(2,0)"));
+	FV_View * v2b = hv2b.view;
+	v2b->setPoint(hv2b.eod());
+	v2b->insertParagraphBreak();
+	TFPASS(eo_count(eo_doc_text(v2b),
+		"The quick brown fox jumps over the lazy dog.") == 15);
+	TFPASS(eo_count_blocks(hv2b.layout) == 6);
+
+	/* =lorem(2,1) -> 2 blocks of lorem ipsum plus the empty one */
 	EditOpsView hv3;
 	TFPASS(hv3.load("=lorem(2,1)"));
 	FV_View * v3 = hv3.view;
@@ -729,7 +790,7 @@ TFTEST_MAIN("=rand()/=lorem() expand to sample paragraphs on Enter")
 	{
 		const std::string t = eo_doc_text(v3);
 		TFPASS(eo_count(t, "Lorem ipsum dolor sit amet") == 1);
-		TFPASS(eo_count_blocks(hv3.layout) == 2);
+		TFPASS(eo_count_blocks(hv3.layout) == 3);
 	}
 	v3->cmdUndo(1);
 	TFPASS(eo_doc_text(v3) == "=lorem(2,1)");

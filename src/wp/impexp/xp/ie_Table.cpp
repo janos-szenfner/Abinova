@@ -2146,6 +2146,44 @@ bool IE_Imp_TableHelper::tableEnd ()
 		trEnd ();
 	}
 
+	/* grow rowspan=0 cells through the remaining rows of their row
+	 * group (HTML), capped at a 1000-row span.  Zone row indices are
+	 * global: the head ends at m_rows_head, the foot at m_rows_foot
+	 * and the body runs to the table's last row. */
+	{
+		const UT_sint32 iTableRows = m_row_next;
+		struct ZoneSpan { std::vector<CellHelper *> * vec; UT_sint32 end; };
+		ZoneSpan zones[3] = {
+			{ &m_thead, m_rows_head },
+			{ &m_tfoot, m_rows_foot },
+			{ &m_tbody, iTableRows }
+		};
+		for (const ZoneSpan & z : zones)
+		{
+			for (CellHelper * pCell : *z.vec)
+			{
+				if (!pCell || pCell->m_rowspan != 0)
+					continue;
+				UT_sint32 span = z.end - pCell->m_top;
+				if (span > 1000)
+					span = 1000;
+				if (span < 1)
+					span = 1;
+				pCell->m_bottom = pCell->m_top + span;
+				/* the cell strux went in with the provisional span —
+				 * rewrite its attachment props to the grown one */
+				if (pCell->m_pfsCell)
+				{
+					pCell->setProp("bot-attach",
+								   UT_std_string_sprintf("%d", pCell->m_bottom));
+					getDoc()->changeStruxAttsNoUpdate(pCell->m_pfsCell,
+													  "props",
+													  pCell->m_sCellProps.c_str());
+				}
+			}
+		}
+	}
+
 	// TODO: unset frag - & other clean-up?
 	m_pfsTableEnd = nullptr;
 	m_pfsInsertionPoint = nullptr;
@@ -2442,7 +2480,11 @@ bool IE_Imp_TableHelper::tdEnd(void) const
 	m_current->m_left = m_col_next;
 	m_current->m_right = m_col_next+colspan;
 	m_current->m_top = m_row_next;
-	m_current->m_bottom = m_row_next+rowspan;
+	/* rowspan 0 (HTML "span to the end of the row group") provisionally
+	 * spans the 1000-row cap, so the rows below place their cells
+	 * around it; tableEnd() clamps it to the group's real end once
+	 * the row count is known */
+	m_current->m_bottom = m_row_next + (rowspan ? rowspan : 1000);
 	m_current->m_sCellProps = "";
 	m_current->m_tzone = m_tzone;
 	std::vector<CellHelper *>* pVecCells = nullptr;

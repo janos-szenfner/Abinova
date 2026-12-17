@@ -5320,9 +5320,11 @@ bool FV_View::_autoFormatTableOnEnter(void)
  * Word-style "=rand(p,s)" / "=lorem(p,s)" sample-text expansion. If the
  * block ending at the insertion point consists solely of one of those
  * commands — "=rand()" / "=lorem()" with optional paragraph and
- * sentence counts — replace it with that many sample paragraphs and
- * consume the Enter. Counts default to Word's 3x3 and are clamped to
- * Word's own bounds (200 paragraphs, 99 sentences). Called from
+ * sentence counts — replace it with that many sample paragraphs,
+ * consume the Enter and leave the caret in a following empty
+ * paragraph. Counts accept 1-200; an invalid or out-of-range count
+ * reverts both to the bare-formula default of 5 paragraphs of 3
+ * sentences (#1067). Called from
  * insertParagraphBreak() while a user atomic glob and disabled list
  * updates are already in effect.
  */
@@ -5391,11 +5393,14 @@ bool FV_View::_expandSampleTextOnEnter(void)
 	auto isWs = [](UT_UCS4Char c) { return c == ' ' || c == UCS_TAB; };
 	auto isDigit = [](UT_UCS4Char c) { return c >= '0' && c <= '9'; };
 	auto skipWs = [&]() { while (i < len && isWs(pText[i])) i++; };
+	bool bDigits = false;
 	auto readNum = [&]() -> UT_uint32 {
 		UT_uint32 n = 0;
+		bDigits = false;
 		while (i < len && isDigit(pText[i]))
 		{
 			n = UT_MIN(n * 10 + (pText[i] - '0'), 999u);
+			bDigits = true;
 			i++;
 		}
 		return n;
@@ -5408,13 +5413,16 @@ bool FV_View::_expandSampleTextOnEnter(void)
 	i++;
 	skipWs();
 	UT_uint32 iParas = readNum();
+	bool bHaveParas = bDigits;
 	skipWs();
 	UT_uint32 iSents = 0;
+	bool bHaveSents = false;
 	if (i < len && pText[i] == ',')
 	{
 		i++;
 		skipWs();
 		iSents = readNum();
+		bHaveSents = bDigits;
 		skipWs();
 	}
 	if (i >= len || pText[i] != ')')
@@ -5427,14 +5435,25 @@ bool FV_View::_expandSampleTextOnEnter(void)
 	{
 		return false;
 	}
-	if (iParas == 0)
-		iParas = 3;
-	else
-		iParas = UT_MIN(iParas, 200u);
-	if (iSents == 0)
-		iSents = 3;
-	else
-		iSents = UT_MIN(iSents, 99u);
+	/* Word parity (#1067): counts accept 1-200 each; either parameter
+	 * invalid or outside the range reverts BOTH to the bare-formula
+	 * default of five paragraphs of three sentences */
+	{
+		const bool bParasBad = (bHaveParas && (iParas < 1 || iParas > 200));
+		const bool bSentsBad = (bHaveSents && (iSents < 1 || iSents > 200));
+		if (bParasBad || bSentsBad)
+		{
+			iParas = 5;
+			iSents = 3;
+		}
+		else
+		{
+			if (!bHaveParas)
+				iParas = 5;
+			if (!bHaveSents)
+				iSents = 3;
+		}
+	}
 
 	static const char * const s_szRandSentence =
 		"The quick brown fox jumps over the lazy dog.";
@@ -5476,6 +5495,13 @@ bool FV_View::_expandSampleTextOnEnter(void)
 			m_pDoc->insertStrux(pos, PTX_Block);
 			setPoint(pos + 1);
 		}
+	}
+	/* the Enter the formula consumed still opens a paragraph: the
+	 * caret goes on in a following empty one (#1067) */
+	{
+		PT_DocPosition pos = getPoint();
+		m_pDoc->insertStrux(pos, PTX_Block);
+		setPoint(pos + 1);
 	}
 	return true;
 }
@@ -5595,20 +5621,17 @@ bool FV_View::cmdCharInsert(const UT_UCS4Char * text, UT_uint32 count, bool bFor
 			}
 		}
 	}
-	else if(count == 1 && text[0] == UCS_FF)
+	else if(count == 1 && (text[0] == UCS_FF || text[0] == UCS_VTAB))
 	{
+		/* Word parity (#3403): a page or column break gets a paragraph
+		 * of its own and the caret goes on in the paragraph after it,
+		 * on the new page — mid-paragraph text splits as
+		 * "before" | "<break>" | "after".  Splitting first keeps the
+		 * break out of the text paragraphs; the trailing split then
+		 * isolates it.  Backspace/Delete by it join paragraphs as
+		 * usual, needing no special casing. */
 		m_pDoc->beginUserAtomicGlob();
-		bool b = _charInsert(text, count, bForce);
-		if(b)
-		{
-			insertParagraphBreak();
-		}
-		m_pDoc->endUserAtomicGlob();
-		return b;
-	}
-	else if(count == 1 && text[0] == UCS_VTAB)
-	{
-		m_pDoc->beginUserAtomicGlob();
+		insertParagraphBreak();
 		bool b = _charInsert(text, count, bForce);
 		if(b)
 		{

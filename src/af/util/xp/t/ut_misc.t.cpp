@@ -227,8 +227,9 @@ TFTEST_MAIN("word helpers")
 	TFPASS(UT_HeadingDepth("123") == 123);
 
 	// UT_isWordDelimiter: letters/digits are word chars, '_' is a
-	// separator, and an apostrophe between two letters is INTERNAL
-	// to the word ("don't" -> one word; "'quote" -> word after ')
+	// separator, and an apostrophe next to a letter is part of the
+	// word at either end, as in Word ("don't", "dogs'" and "'tis"
+	// are whole words; a hyphen still ends one)
 	TFPASS(!UT_isWordDelimiter('a', 0, 0));
 	TFPASS(!UT_isWordDelimiter('Z', 0, 0));
 	TFPASS(!UT_isWordDelimiter('5', 0, 0));
@@ -236,8 +237,10 @@ TFTEST_MAIN("word helpers")
 	TFPASS(UT_isWordDelimiter(' ', 'a', 'b'));
 	TFPASS(UT_isWordDelimiter('-', 'a', 'b'));
 	TFPASS(!UT_isWordDelimiter('\'', 'e', 'n'));   // don't
-	TFPASS(UT_isWordDelimiter('\'', 0, 'b'));      // leading '
-	TFPASS(UT_isWordDelimiter('\'', 'a', 0));      // trailing '
+	TFPASS(!UT_isWordDelimiter('\'', 0, 's'));     // trailing ' in dogs'
+	TFPASS(!UT_isWordDelimiter('\'', 't', 0));     // leading ' in 'tis
+	TFPASS(UT_isWordDelimiter('\'', 0, 0));        // a lone apostrophe
+	TFPASS(UT_isWordDelimiter('\'', ' ', ' '));    // spaced apostrophe
 
 	// UT_addOrReplacePathSuffix replaces a trailing ".ext", else appends
 	std::string p = "/a/b/name.png";

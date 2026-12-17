@@ -1642,6 +1642,12 @@ void IE_Imp_XHTML::startElement(const gchar *name,
 					if (span > 1) {
 						rowspan = static_cast<UT_uint32>(span);
 					}
+					else if (span == 0) {
+						/* HTML: rowspan="0" spans to the end of the
+						 * row group; resolved in the table helper
+						 * once the group is complete */
+						rowspan = 0;
+					}
 				}
 			m_TableHelperStack->tdStart (rowspan, colspan, szStyle.c_str());
 		}

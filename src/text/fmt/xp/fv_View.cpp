@@ -9915,8 +9915,11 @@ FV_View::findReplaceAll()
 			m_bDontNotifyListeners = true;
 		}
 		
-		_findReplace(pPrefix, bDoneEntireDocument, bDontUpdate);
-		iReplaced++;
+		/* skip-aware counting: a match that already reads as the
+		 * curled replacement is left alone and not counted (#7307);
+		 * the search advances either way, so the loop still ends */
+		if (_findReplace(pPrefix, bDoneEntireDocument, bDontUpdate))
+			iReplaced++;
 	}
 
 	m_pDoc->endUserAtomicGlob();

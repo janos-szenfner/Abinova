@@ -1933,6 +1933,11 @@ bool GR_CairoGraphics::canBreak(GR_RenderInfo & ri, UT_sint32 &iNext,
 		const UT_UCS4Char cAfterNext = charAt(idx + 1);
 		if(cPrev == '-' &&
 		   (UT_UCS4_isdigit(cNext) || cNext == '-' ||
+			cNext == 0x00ab || /* opening guillemet: UAX #14 keeps a
+								  hyphen with a quotation mark, Word
+								  breaks ("Ural-" / "«Branch»") — the
+								  non-breaking hyphen U+2011 never
+								  reaches this arm */
 			(cNext == '/' && UT_UCS4_isalpha(cAfterNext))))
 			return TailoredBreak::Allow;
 		if(cPrev == '/')
