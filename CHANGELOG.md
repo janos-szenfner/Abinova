@@ -6,6 +6,71 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
+## [Unreleased] — Word parity mining (wordcraft spec batch)
+
+Behaviors mined from the storytold/wordcraft parity specifications
+(layout-parity.md, typing-parity.md, file-format-parity.md,
+odf-interpretation.md, post-0.21). Word-observed behaviors, license-clean
+spec mining as before.
+
+### Typing and editing
+
+- **Backspace carries the deleted character's formatting** (#6518):
+  typing right after a single-character backward delete takes the
+  deleted character's formatting — bold text backspaced away is typed
+  back bold, a plain space backspaced out of bold text types plain.
+  A paragraph join, object or break carries nothing, a word-delete
+  drops an earlier carry, and any caret move drops it.
+- **A page or column break gets a paragraph of its own** (#3403):
+  Ctrl+Enter mid-paragraph splits as before | break | after, the caret
+  continuing in the paragraph after the break, as in Word.
+- **Typographic apostrophes are part of the word** (#6517): word
+  selection treats apostrophes next to a letter as word characters at
+  either end — `don't`, `dogs'`, `'tis` select whole.
+- **Smart-quote-aware Replace** (#7307): a quote typed in "Replace
+  with" curls by the typing rule when smart quotes are on, so stray
+  straight quotes can be bulk-curled; matches already curled the same
+  kind are left alone.
+- **=rand()/=lorem() counts** accept 1–200, invalid input reverts to
+  the 5/3 default, the caret landing in a following empty paragraph.
+
+### Line breaking and pagination
+
+- **Justified-line overrun is space-count-dependent** — the last word
+  may overrun by at most 0.3337 + 0.215/n of its width (n the line's
+  spaces), replacing the flat 0.355, as measured in Word for Mac
+  16.114.4.
+- **A hyphen before an opening guillemet is a break opportunity**
+  («North Ural»-); the non-breaking hyphen stays unbreakable.
+- **Keep-with-next never moves a break-holding paragraph** and such a
+  paragraph ends a kept chain (#6919) — Google Docs exports put page
+  breaks inside keep-with-next headings.
+- **Inline objects glue to the following word**: a picture or object
+  with room on the line and the word right after it stay on one line.
+
+### File formats
+
+- **DOCX cell margins round-trip** (#craft-libs 1278): tables from
+  files with no default table style keep Word's zero cell margins as
+  an explicit four-side `w:tblCellMar`; margins are now exported at
+  all (they were silently dropped before).
+- **ODT unstated page margins mean zero** — ODF refers them to XSL
+  §7.10, initial value 0, not the application default page setup.
+- **HTML `rowspan="0"`** spans to the end of its row group on import,
+  per the HTML spec.
+- **Unix atomic save skips the redundant chmod** when the staged file
+  already carries the destination mode — some SMB shares refuse it
+  (#10086).
+
+### Not applicable to Abinova (documented during mining)
+
+- Repeated table header rows moving on with kept rows (#6870) —
+  Abinova has no repeated-header-row layout feature.
+- Tagged-PDF line-number artifacts — Abinova has no tagged PDF output.
+- In-front pictures in table-cell vertical alignment (#6939) and
+  keep-with-next reserving a table's top margin (#8395) — Abinova has
+  no cell vertical alignment or table space-before in its layout model.
+
 ## [4.2.2] — 2026-12-14
 
 Interactive-drive release: every remaining drvwrap leg root-caused and
