@@ -4,6 +4,36 @@
 <h1>Changelog</h1>
 <p>All notable changes in this experimental Abinova GTK4 fork, grouped by category. Based on upstream Abiword 3.1.90 (<code>5e3e1cc</code> import).</p>
 <p>This project is experimental and supplied <b>without any warranty or responsibility</b> — see <code>README.md</code>.</p>
+<h2>[4.2.3] — 2026-12-17</h2>
+<p>Word parity mining release: thirteen behaviors mined from the storytold/wordcraft parity specifications (layout-parity.md, typing-parity.md, file-format-parity.md, odf-interpretation.md, post-0.21). Word-observed behaviors, license-clean spec mining as before.</p>
+<h3>Typing and editing</h3>
+<ul>
+<li><b>Backspace carries the deleted character's formatting</b> (#6518):   typing right after a single-character backward delete takes the   deleted character's formatting — bold text backspaced away is typed   back bold, a plain space backspaced out of bold text types plain.   A paragraph join, object or break carries nothing, a word-delete   drops an earlier carry, and any caret move drops it.</li>
+<li><b>A page or column break gets a paragraph of its own</b> (#3403):   Ctrl+Enter mid-paragraph splits as before | break | after, the caret   continuing in the paragraph after the break, as in Word.</li>
+<li><b>Typographic apostrophes are part of the word</b> (#6517): word   selection treats apostrophes next to a letter as word characters at   either end — <code>don't</code>, <code>dogs'</code>, <code>'tis</code> select whole.</li>
+<li><b>Smart-quote-aware Replace</b> (#7307): a quote typed in "Replace   with" curls by the typing rule when smart quotes are on, so stray   straight quotes can be bulk-curled; matches already curled the same   kind are left alone.</li>
+<li><b>=rand()/=lorem() counts</b> accept 1–200, invalid input reverts to   the 5/3 default, the caret landing in a following empty paragraph.</li>
+</ul>
+<h3>Line breaking and pagination</h3>
+<ul>
+<li><b>Justified-line overrun is space-count-dependent</b> — the last word   may overrun by at most 0.3337 + 0.215/n of its width (n the line's   spaces), replacing the flat 0.355, as measured in Word for Mac   16.114.4.</li>
+<li><b>A hyphen before an opening guillemet is a break opportunity</b>   («North Ural»-); the non-breaking hyphen stays unbreakable.</li>
+<li><b>Keep-with-next never moves a break-holding paragraph</b> and such a   paragraph ends a kept chain (#6919) — Google Docs exports put page   breaks inside keep-with-next headings.</li>
+<li><b>Inline objects glue to the following word</b>: a picture or object   with room on the line and the word right after it stay on one line.</li>
+</ul>
+<h3>File formats</h3>
+<ul>
+<li><b>DOCX cell margins round-trip</b> (#craft-libs 1278): tables from   files with no default table style keep Word's zero cell margins as   an explicit four-side <code>w:tblCellMar</code>; margins are now exported at   all (they were silently dropped before).</li>
+<li><b>ODT unstated page margins mean zero</b> — ODF refers them to XSL   §7.10, initial value 0, not the application default page setup.</li>
+<li><b>HTML <code>rowspan="0"</code></b> spans to the end of its row group on import,   per the HTML spec.</li>
+<li><b>Unix atomic save skips the redundant chmod</b> when the staged file   already carries the destination mode — some SMB shares refuse it   (#10086).</li>
+</ul>
+<h3>Not applicable to Abinova (documented during mining)</h3>
+<ul>
+<li>Repeated table header rows moving on with kept rows (#6870) —   Abinova has no repeated-header-row layout feature.</li>
+<li>Tagged-PDF line-number artifacts — Abinova has no tagged PDF output.</li>
+<li>In-front pictures in table-cell vertical alignment (#6939) and   keep-with-next reserving a table's top margin (#8395) — Abinova has   no cell vertical alignment or table space-before in its layout model.</li>
+</ul>
 <h2>[4.2.2] — 2026-12-14</h2>
 <p>Interactive-drive release: every remaining drvwrap leg root-caused and fixed — keys, ruler and the Tabs-dialog crash — including one real production keyboard bug. drvwrap is green end-to-end for the first time: keys ✓ ruler ✓ tabledesign ✓ and 80/80 dialogs clean with no expected-failures.</p>
 <h3>Fixed (production)</h3>

@@ -6,12 +6,13 @@ category. Based on upstream Abiword 3.1.90 (`5e3e1cc` import).
 This project is experimental and supplied **without any warranty or
 responsibility** — see `README.md`.
 
-## [Unreleased] — Word parity mining (wordcraft spec batch)
+## [4.2.3] — 2026-12-17
 
-Behaviors mined from the storytold/wordcraft parity specifications
-(layout-parity.md, typing-parity.md, file-format-parity.md,
-odf-interpretation.md, post-0.21). Word-observed behaviors, license-clean
-spec mining as before.
+Word parity mining release: thirteen behaviors mined from the
+storytold/wordcraft parity specifications (layout-parity.md,
+typing-parity.md, file-format-parity.md, odf-interpretation.md,
+post-0.21). Word-observed behaviors, license-clean spec mining as
+before.
 
 ### Typing and editing
 
